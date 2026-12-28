@@ -226,7 +226,11 @@ func Build(ctx context.Context, host Host, parts ...New) (Built, error) {
 	directory := newDirectory(queries, host.Site)
 
 	host.Switches, host.NameChat = switches, directory.chat
-	all := &assembly{host: host, app: &app{places: places, directory: directory}, switches: switches, carrier: Carrier{places: places}}
+	activity := activity{queries: queries, keeps: host.Site, log: host.Log}
+	all := &assembly{
+		host: host, app: &app{places: places, directory: directory, activity: activity},
+		switches: switches, carrier: Carrier{places: places},
+	}
 	all.toolbox.request = Request{Prefix: host.Prefix, isOwner: host.IsOwner, forget: places.forget}
 
 	for _, part := range parts {
@@ -428,6 +432,7 @@ type app struct {
 	tools     []Tool
 	places    *places
 	directory *directory
+	activity  activity
 	screens   []screen
 	listeners []listener
 	overhear  []func(ctx context.Context, heard messaging.Overheard) error
@@ -505,19 +510,13 @@ func (a *app) Handle(ctx context.Context, msg messaging.Message, chat *messaging
 		return err
 	}
 
-	if a.IsCommand(msg) {
-		return a.router.Handle(ctx, msg, chat) //nolint:wrapcheck // app is the Router with more.
+	err = a.answer(ctx, msg, chat)
+
+	if chat.Answered() {
+		a.activity.count(ctx, msg)
 	}
 
-	var failures []error
-
-	for _, l := range a.listeners {
-		if l.takes(msg) {
-			failures = append(failures, l.handle(ctx, msg, chat))
-		}
-	}
-
-	return errors.Join(failures...)
+	return err
 }
 
 // Observe implements messaging.Observer.
@@ -584,3 +583,19 @@ func (a *app) HandleJoin(ctx context.Context, join messaging.MemberJoined, chat 
 
 // IsCommand implements messaging.Commander.
 func (a *app) IsCommand(msg messaging.Message) bool { return a.router != nil && a.router.Wants(msg) }
+
+func (a *app) answer(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {
+	if a.IsCommand(msg) {
+		return a.router.Handle(ctx, msg, chat) //nolint:wrapcheck // app is the Router with more.
+	}
+
+	var failures []error
+
+	for _, l := range a.listeners {
+		if l.takes(msg) {
+			failures = append(failures, l.handle(ctx, msg, chat))
+		}
+	}
+
+	return errors.Join(failures...)
+}

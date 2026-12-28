@@ -1,5 +1,6 @@
+import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button } from "@risinghq/ui/solid/button";
-import { Spinner, Status } from "@risinghq/ui/solid/elements";
+import { Status } from "@risinghq/ui/solid/elements";
 import {
   Errored,
   For,
@@ -12,19 +13,24 @@ import {
   refresh,
 } from "solid-js";
 
-import { getOverview, type Account, type Glance } from "./api.ts";
+import { Answers, BusyChats } from "./Activity.tsx";
+import {
+  getOverview,
+  type Account,
+  type Glance,
+  type Overview as State,
+} from "./api.ts";
 import { ConnectAgain, LinkAccount } from "./LinkAccount.tsx";
-import { PageHead } from "./PageHead.tsx";
 import { linkTo, linkToSettings } from "./route.ts";
 import { Row, RowGroup } from "./Rows.tsx";
-import { reason, titled } from "./words.ts";
+import { OverviewWaits } from "./Waits.tsx";
+import { listed, reason, titled } from "./words.ts";
 import "./Overview.css";
 
-/** Whether the bot is online, as whom, and what it has done and kept. */
-export function Overview() {
+/** Whether the bot is fine, and what it has done. */
+export function Overview(props: { bot: string; hasChats: boolean }) {
   return (
-    <>
-      <PageHead title="Overview" />
+    <div class="overview">
       <Errored
         fallback={(error, reset) => (
           <div role="alert">
@@ -33,20 +39,30 @@ export function Overview() {
           </div>
         )}
       >
-        <Loading fallback={<Spinner label="Asking how the bot is" />}>
-          <State />
+        <Loading fallback={<OverviewWaits />}>
+          <Report bot={props.bot} hasChats={props.hasChats} />
         </Loading>
       </Errored>
-    </>
+    </div>
   );
 }
 
-function State() {
+const isOnline = (state: State) =>
+  state.missing.length === 0 && state.accounts.every((one) => one.connected);
+
+/** Something is wrong that the bot cannot mend by itself. */
+const needsOperator = (state: State) =>
+  state.missing.length > 0 ||
+  state.accounts.some((one) => one.linkable || one.remedy);
+
+function Report(props: { bot: string; hasChats: boolean }) {
   const overview = createMemo(() => getOverview());
   const missing = () => overview().missing;
+  const chats = () => overview().activity.chats;
 
   return (
     <>
+      <Head bot={props.bot} state={overview()} />
       <Show when={missing().length > 0}>
         <RowGroup
           title="Finish the setup"
@@ -63,27 +79,63 @@ function State() {
           </For>
         </RowGroup>
       </Show>
-      <RowGroup title="Accounts">
-        <For each={overview().accounts}>
-          {(account) => (
-            <AccountRow
-              account={account}
-              isWaiting={missing().length > 0}
-              onChange={() => refresh(overview)}
-            />
-          )}
-        </For>
-      </RowGroup>
-      <Show when={overview().glances.length > 0}>
-        <RowGroup title="Activity">
-          <For each={overview().glances}>
-            {(glance) => <GlanceRow glance={glance} />}
+      <Show when={!isOnline(overview())}>
+        <RowGroup title="Accounts">
+          <For each={overview().accounts}>
+            {(account) => (
+              <AccountRow
+                account={account}
+                isWaiting={missing().length > 0}
+                onChange={() => refresh(overview)}
+              />
+            )}
           </For>
         </RowGroup>
       </Show>
+      <Show when={isOnline(overview()) || chats().length > 0}>
+        <Answers activity={overview().activity} hasChats={props.hasChats} />
+      </Show>
+      <div class="overview-pair">
+        <Show when={chats().length > 0}>
+          <BusyChats chats={chats()} />
+        </Show>
+        <Show when={overview().glances.length > 0}>
+          <Kept glances={overview().glances} />
+        </Show>
+      </div>
     </>
   );
 }
+
+/** Which bot it is, and whether it is online, as whom. */
+function Head(props: { bot: string; state: State }) {
+  const accounts = () => props.state.accounts;
+
+  return (
+    <header class="overview-head">
+      <Avatar name={props.bot} />
+      <h1>{titled(props.bot)}</h1>
+      <p>
+        <Switch fallback={<Status tone="danger">Offline, trying again</Status>}>
+          <Match when={isOnline(props.state)}>
+            <Status tone="success">
+              Online on {listed(accounts().map((one) => one.service))}
+            </Status>
+            <Show when={accounts().length === 1}>
+              <span>{identity(accounts()[0])}</span>
+            </Show>
+          </Match>
+          <Match when={needsOperator(props.state)}>
+            <Status tone="warning">Needs you</Status>
+          </Match>
+        </Switch>
+      </p>
+    </header>
+  );
+}
+
+const identity = (account?: Account) =>
+  [account?.name, account?.handle].filter(Boolean).join(", ");
 
 function AccountRow(props: {
   account: Account;
@@ -91,8 +143,6 @@ function AccountRow(props: {
   isWaiting: boolean;
   onChange: () => void;
 }) {
-  const identity = () =>
-    [props.account.name, props.account.handle].filter(Boolean).join(", ");
   const isTrying = () =>
     !props.account.connected &&
     !props.account.linkable &&
@@ -100,10 +150,12 @@ function AccountRow(props: {
     !props.isWaiting;
 
   const detail = () => {
+    const who = identity(props.account);
+
     if (props.account.linkable) return "The bot has no account here yet.";
-    if (props.account.connected) return identity();
+    if (props.account.connected) return who;
     if (props.account.remedy) return `Needs you: ${props.account.remedy}.`;
-    if (props.isWaiting) return identity() || "Waits for the setup.";
+    if (props.isWaiting) return who || "Waits for the setup.";
 
     return "The bot tries again by itself.";
   };
@@ -154,23 +206,33 @@ function LookAgain(props: { onLook: () => void }) {
   return null;
 }
 
-function GlanceRow(props: { glance: Glance }) {
+/** What the features say of themselves. */
+function Kept(props: { glances: Glance[] }) {
   return (
-    <Row
-      title={titled(props.glance.feature)}
-      href={props.glance.page ? linkTo(props.glance.feature) : undefined}
-      end={
-        <dl class="glance">
-          <For each={props.glance.figures}>
-            {(figure) => (
-              <div>
-                <dt>{figure.label}</dt>
-                <dd>{figure.value}</dd>
-              </div>
-            )}
-          </For>
-        </dl>
-      }
-    />
+    <section class="kept">
+      <h2>What it keeps</h2>
+      <dl>
+        <For each={props.glances}>
+          {(glance) => (
+            <For each={glance.figures}>
+              {(figure) => (
+                <div>
+                  <dt>
+                    <Show when={glance.page} fallback={figure.label}>
+                      <a href={linkTo(glance.feature)}>{figure.label}</a>
+                    </Show>
+                    {/* One figure names its feature; several need the name. */}
+                    <Show when={glance.figures.length > 1}>
+                      <small>{titled(glance.feature)}</small>
+                    </Show>
+                  </dt>
+                  <dd>{figure.value}</dd>
+                </div>
+              )}
+            </For>
+          )}
+        </For>
+      </dl>
+    </section>
   );
 }

@@ -229,11 +229,12 @@ func columns(t *testing.T, database *sql.DB, match func(column) bool) []column {
 // field is a column as SQLite describes it. parent is the table it refers to.
 type field struct {
 	name, kind, parent string
-	key                int
+	// isKey says that this field alone is the key.
+	isKey bool
 }
 
 // isNumbered says that SQLite numbers the rows by this field.
-func (f field) isNumbered() bool { return f.kind == integer && f.key == 1 && f.parent == "" }
+func (f field) isNumbered() bool { return f.kind == integer && f.isKey && f.parent == "" }
 
 func fields(t *testing.T, database *sql.DB, table string) []field {
 	t.Helper()
@@ -243,10 +244,10 @@ func fields(t *testing.T, database *sql.DB, table string) []field {
 	query(t, database, func(scan func(...any)) {
 		var each field
 
-		scan(&each.name, &each.kind, &each.key, &each.parent)
+		scan(&each.name, &each.kind, &each.isKey, &each.parent)
 
 		found = append(found, each)
-	}, `SELECT c.name, c.type, c.pk, coalesce(f."table", '')
+	}, `SELECT c.name, c.type, c.pk = 1 AND (SELECT max(pk) FROM pragma_table_info(?1)) = 1, coalesce(f."table", '')
 FROM pragma_table_info(?1) c LEFT JOIN pragma_foreign_key_list(?1) f ON f."from" = c.name ORDER BY c.cid`, table)
 
 	return found

@@ -7,9 +7,20 @@
   outline: none;
 
   & > div:last-child {
-    max-width: 52rem;
+    max-width: 56rem;
     margin-inline: auto;
   }
+}
+
+/* The bot has no picture, so its initial stands on the accent. */
+[data-slot="avatar"] {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+/* The bot stands on the same edge as the icons under it. */
+.app-sidebar > header:has([data-slot="avatar"]) {
+  padding-inline: 0;
 }
 
 .frame-foot {

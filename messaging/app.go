@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 )
 
@@ -87,9 +88,10 @@ type JoinHandler interface {
 // builds one per event around the Transport it was given. Once the session has
 // ended, every method fails with the session's *SessionEndedError.
 type Chat struct {
-	client  Transport
-	msg     Message
-	runtime Runtime
+	client   Transport
+	msg      Message
+	runtime  Runtime
+	answered atomic.Bool
 }
 
 // Runtime is what a Chat needs of the runtime that built it.
@@ -122,6 +124,10 @@ func NewUnaskedChat(transport Transport, place Message) *Chat {
 	})
 }
 
+// Answered reports whether the bot has sent an answer to the message. A reaction
+// is none.
+func (c *Chat) Answered() bool { return c.answered.Load() }
+
 // Ask sends question and returns the next message the same user writes in the
 // same chat, which no other handler gets. A command is not an answer: it runs,
 // and the question still waits. The answer may be a picture without text.
@@ -138,7 +144,7 @@ func (c *Chat) Ask(ctx context.Context, question string, wait time.Duration) (Me
 
 	send := func() error {
 		_, err := AskText(ctx, c.client, c.msg, question)
-		if err != nil {
+		if c.answer(err) != nil {
 			return fmt.Errorf("send a question: %w", err)
 		}
 
@@ -176,7 +182,7 @@ func (c *Chat) Post(ctx context.Context, text string) (Sent, error) {
 	}
 
 	sent, err := ReplyText(ctx, c.client, c.msg, text)
-	if err != nil {
+	if c.answer(err) != nil {
 		return sent, fmt.Errorf("send text: %w", err)
 	}
 
@@ -342,7 +348,7 @@ func (c *Chat) SendImage(ctx context.Context, img Image) error {
 		return err
 	}
 
-	err = ReplyImage(ctx, c.client, c.msg, img)
+	err = c.answer(ReplyImage(ctx, c.client, c.msg, img))
 	if err != nil {
 		return fmt.Errorf("send image: %w", err)
 	}
@@ -357,7 +363,7 @@ func (c *Chat) SendSticker(ctx context.Context, sticker Sticker) error {
 		return err
 	}
 
-	err = ReplySticker(ctx, c.client, c.msg, sticker)
+	err = c.answer(ReplySticker(ctx, c.client, c.msg, sticker))
 	if err != nil {
 		return fmt.Errorf("send sticker: %w", err)
 	}
@@ -373,7 +379,7 @@ func (c *Chat) SendPoll(ctx context.Context, poll Poll) error {
 		return err
 	}
 
-	err = ReplyPoll(ctx, c.client, c.msg, poll)
+	err = c.answer(ReplyPoll(ctx, c.client, c.msg, poll))
 	if err != nil {
 		return fmt.Errorf("send poll: %w", err)
 	}
@@ -389,7 +395,7 @@ func (c *Chat) SendButtons(ctx context.Context, text string, buttons ...Button) 
 		return err
 	}
 
-	err = ReplyButtons(ctx, c.client, c.msg, text, buttons)
+	err = c.answer(ReplyButtons(ctx, c.client, c.msg, text, buttons))
 	if err != nil {
 		return fmt.Errorf("send buttons: %w", err)
 	}
@@ -404,7 +410,7 @@ func (c *Chat) SendAudio(ctx context.Context, audio Audio) error {
 		return err
 	}
 
-	err = ReplyAudio(ctx, c.client, c.msg, audio)
+	err = c.answer(ReplyAudio(ctx, c.client, c.msg, audio))
 	if err != nil {
 		return fmt.Errorf("send audio: %w", err)
 	}
@@ -430,7 +436,7 @@ func (c *Chat) SendFile(ctx context.Context, file File) error {
 		return err
 	}
 
-	err = ReplyFile(ctx, c.client, c.msg, file)
+	err = c.answer(ReplyFile(ctx, c.client, c.msg, file))
 	if err != nil {
 		return fmt.Errorf("send file: %w", err)
 	}
@@ -507,4 +513,13 @@ func (c *Chat) check() error {
 	}
 
 	return nil
+}
+
+// answer notes that an answer went out, unless err says that it did not.
+func (c *Chat) answer(err error) error {
+	if err == nil {
+		c.answered.Store(true)
+	}
+
+	return err
 }

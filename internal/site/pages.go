@@ -15,6 +15,8 @@ import (
 type botView struct {
 	Name     string        `json:"name"`
 	Features []featureView `json:"features"`
+	// Groups are the headings for the features, if the bot has any.
+	Groups []module.Group `json:"groups,omitempty"`
 	// Moves is set when the bot keeps something that can go to another chat.
 	Moves bool `json:"moves,omitempty"`
 }
@@ -75,7 +77,7 @@ type actionView struct {
 }
 
 func (s *site) describe(*http.Request) (any, error) {
-	view := botView{Name: s.bot.Name, Features: []featureView{}, Moves: s.bot.Carrier.CanCarry()}
+	view := botView{Name: s.bot.Name, Features: []featureView{}, Groups: s.bot.Groups, Moves: s.bot.Carrier.CanCarry()}
 
 	for _, feature := range s.bot.Switches.List() {
 		view.Features = append(view.Features, featureView{

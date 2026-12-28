@@ -55,6 +55,8 @@ type Command struct {
 	HTTP bool
 	// Site serves the website of the bot at the same address.
 	Site bool
+	// Groups are as in botkit.Bot.
+	Groups []module.Group
 	// RateLimit is the bot's own default for the rate-limit settings, which the
 	// BOTKIT_RATE_LIMIT_* keys still override. The zero value keeps the shared
 	// default.
@@ -107,6 +109,7 @@ type configuration struct {
 	ownLimits bool
 	name      string
 	site      bool
+	groups    []module.Group
 	http      config.HTTP
 	setup     Setup
 	// chosen are the groups that the operator chooses on the website, or nil.
@@ -162,6 +165,7 @@ func read(cmd Command, env *config.Env) configuration {
 		rounds:    cmd.Rounds,
 		community: cmd.Community,
 		ownLimits: cmd.OwnLimits,
+		groups:    cmd.Groups,
 		setup:     cmd.Configure(env),
 		env:       env,
 		startJobs: cmd.StartJobs,

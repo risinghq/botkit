@@ -45,6 +45,9 @@ type Bot struct {
 	// Site gives the bot a website, where its operator switches the modules off and
 	// on and sees what they keep. It opens once the operator sets BOTKIT_HTTP_ADDR.
 	Site bool
+	// Groups are the headings that the website lists the modules under, in this
+	// order. A module that no group names comes last. Nil is one list.
+	Groups []module.Group
 }
 
 // Main runs the command line of b and exits. The exit status is 0 after SIGINT

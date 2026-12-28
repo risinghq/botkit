@@ -1,4 +1,9 @@
 .day-bars {
   --chart-height: 10rem;
   margin-block-start: var(--space-4);
+
+  /* The name of the last day is wider than its bar on a phone. */
+  @media (max-width: 48rem) {
+    padding-inline-end: var(--space-3);
+  }
 }

@@ -1,5 +1,5 @@
 import { Button } from "@risinghq/ui/solid/button";
-import { Spinner, Status } from "@risinghq/ui/solid/elements";
+import { Status } from "@risinghq/ui/solid/elements";
 import {
   Errored,
   For,
@@ -15,7 +15,8 @@ import { PageHead } from "./PageHead.tsx";
 import { SETTINGS, linkToSettings, settingGroup } from "./route.ts";
 import { Row, RowGroup } from "./Rows.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
-import { reason } from "./words.ts";
+import { ListWaits } from "./Waits.tsx";
+import { listed, reason } from "./words.ts";
 
 /** What the operator decides about the bot: the subjects, or the open one. */
 export function Settings() {
@@ -29,7 +30,7 @@ export function Settings() {
         </div>
       )}
     >
-      <Loading fallback={<Spinner label="Asking for the settings" />}>
+      <Loading fallback={<ListWaits label="Asking for the settings" />}>
         <Subjects />
       </Loading>
     </Errored>
@@ -57,6 +58,14 @@ function Subjects() {
   );
 }
 
+const NAMED = 3;
+
+/** The first few names, and how many more there are. */
+const inShort = (names: string[]) =>
+  names.length > NAMED + 1
+    ? `${names.slice(0, NAMED).join(", ")} and ${names.length - NAMED} more`
+    : listed(names);
+
 function SubjectList(props: { groups: Accessor<SettingGroup[]> }) {
   return (
     <>
@@ -66,9 +75,7 @@ function SubjectList(props: { groups: Accessor<SettingGroup[]> }) {
           {(group) => (
             <Row
               title={group().title}
-              detail={group()
-                .settings.map((one) => one.title)
-                .join(", ")}
+              detail={inShort(group().settings.map((one) => one.title))}
               href={linkToSettings(group().title)}
               end={
                 group().settings.some((one) => one.missing) && (

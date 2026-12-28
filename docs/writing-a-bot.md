@@ -188,8 +188,20 @@ a switch of their own. They are off while the whole is off. For an ability that
 is a branch in the code of the whole, ask `host.Switches.On("name of the part")`
 there.
 
-The website opens on an overview: which accounts the bot runs as, whether they
-are connected, and what each module says of itself:
+Features lists the modules in one list. `Groups` in the `Bot` puts them under
+headings, by their names:
+
+```go
+Groups: []module.Group{
+	{Title: "Everyday help", Features: []string{"notes", "polls"}},
+},
+```
+
+A module that no group names comes last, under More.
+
+The website opens on an overview: whether the bot is connected and as whom, how
+many messages it answered on each of the last 14 days and in which chats, and
+what each module says of itself:
 
 - `Glance` reads one to three figures, such as how many notes there are. They
   link to the page of the module.

@@ -1,0 +1,85 @@
+.answers {
+  & > h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    color: var(--fg-muted);
+    font-size: var(--text-base);
+    font-weight: 400;
+
+    & > strong {
+      color: var(--fg);
+      font-size: 3.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+  }
+
+  & > p {
+    max-width: 30rem;
+    margin-block-start: var(--space-3);
+    color: var(--fg-muted);
+  }
+}
+
+.busy {
+  & > h2 {
+    font-size: var(--text-base);
+    font-weight: 600;
+  }
+
+  & > ol {
+    display: grid;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  & li {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 3rem;
+    align-items: baseline;
+    gap: var(--space-4);
+    border-block-start: 1px solid var(--border);
+    padding: var(--space-3) var(--space-2);
+
+    /* The share of the busiest chat. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: var(--space-1);
+      inset-inline-start: 0;
+      z-index: -1;
+      width: calc(var(--share) * 100%);
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+    }
+  }
+
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & time {
+    color: var(--fg-muted);
+  }
+
+  & strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  & > p {
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+}

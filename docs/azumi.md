@@ -427,10 +427,11 @@ group, and has your `AZUMI_CHIP_IN`. A change shows there within ten minutes.
 
 The operator signs in at `/dashboard`, with the password or
 [a link](configuration.md#website). Overview shows what the setup still lacks,
-the accounts of the bot and whether they are connected, how many memories,
-reminders, stickers and open checklist items there are, and what the answers
-cost. Chats, Features, Move data and Settings have a screen each. A feature that
-lacks a setting or a program is listed under Features with what it needs.
+the accounts of the bot and whether they are connected, how much it answered in
+the last 14 days and where, how many memories, reminders, stickers and open
+checklist items there are, and what the answers cost. Chats, Features, Move data
+and Settings have a screen each. A feature that lacks a setting or a program is
+listed under Features with what it needs.
 
 The operator turns these off and on under Features:
 

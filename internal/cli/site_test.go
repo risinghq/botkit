@@ -23,6 +23,9 @@ const (
 
 	// dashboard is in the page of the dashboard app.
 	dashboard = "<script"
+
+	// notesFeature names the feature that notes returns.
+	notesFeature = "notes"
 )
 
 type noteForm struct {
@@ -52,7 +55,7 @@ func notes() module.Module {
 	}
 
 	return module.Module{
-		Name: "notes", About: "Keeps notes.",
+		Name: notesFeature, About: "Keeps notes.",
 		Glance: func(context.Context, module.Visit) ([]module.Figure, error) {
 			return []module.Figure{{Label: "Notes", Value: strconv.Itoa(len(kept))}}, nil
 		},
@@ -121,6 +124,7 @@ func (v *visitor) ask(method, path, body string, headers ...string) (status int,
 func siteBot() cli.Command {
 	cmd := runCommand(nil)
 	cmd.HTTP, cmd.Site, cmd.Rounds = true, true, 1
+	cmd.Groups = []module.Group{{Title: "Writing", Features: []string{notesFeature}}}
 	cmd.Configure = serving(notes())
 
 	return cmd
@@ -212,7 +216,7 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 	}{
 		{name: "a stranger gets the app", method: http.MethodGet, path: app, status: http.StatusOK, has: dashboard},
 		{name: "also at the address itself", method: http.MethodGet, path: "/", status: http.StatusOK, has: dashboard},
-		{name: "but no list", method: http.MethodGet, path: bot, status: http.StatusUnauthorized, lacks: "notes"},
+		{name: "but no list", method: http.MethodGet, path: bot, status: http.StatusUnauthorized, lacks: notesFeature},
 		{name: "no overview", method: http.MethodGet, path: home, status: http.StatusUnauthorized, lacks: "Kit"},
 		{name: "no page", method: http.MethodGet, path: page, status: http.StatusUnauthorized, lacks: "bread"},
 		{name: "and no action", method: http.MethodPost, path: remove, body: `{"row":"1","input":{}}`, status: http.StatusUnauthorized},
@@ -229,6 +233,10 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 				`{"name":"ink","about":"Is there.","of":"notes","fixed":true,"on":true,"page":false}`,
 		},
 		{
+			name: "their headings", method: http.MethodGet, path: bot, status: http.StatusOK,
+			has: `"groups":[{"title":"Writing","features":["notes"]}]`,
+		},
+		{
 			name: "neither has a switch", method: http.MethodPut, path: "/site/features/paper", body: `{"on":true}`,
 			status: http.StatusUnprocessableEntity, has: "needs a printer",
 		},
@@ -239,7 +247,8 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 		{
 			name: "the overview", method: http.MethodGet, path: home, status: http.StatusOK,
 			has: `{"accounts":[{"service":"WhatsApp","name":"Kit","handle":"+51900000000","connected":true}],` +
-				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true}],"missing":[]}`,
+				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true}],"missing":[],` +
+				`"activity":{"hours":[],"chats":[]}}`,
 		},
 		{name: "the page", method: http.MethodGet, path: page, status: http.StatusOK, has: `"cells":["Buy bread",{"at":"2026-05-04T10:00:00Z"}]`},
 		{

@@ -13,5 +13,7 @@
   :root {
     --hue: 160;
     --accent-hue: 160;
+    /* In the dark, a list is lighter than the screen it lies on. */
+    --shell-main-bg: var(--surface);
   }
 }
