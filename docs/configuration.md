@@ -90,6 +90,11 @@ server or WhatsApp community as `community`.
 With `BOTKIT_OWN_MESSAGES`, a message typed on the bot's own account is answered
 only in a listed group or in the direct chat with a listed user.
 
+A WhatsApp bot can share the account of a person. A reply wakes the bot only
+when the bot itself sent the message, and not when the person typed it on a
+phone. A tag of the account always wakes it. After you link the bot again, it no
+longer knows the messages it sent before.
+
 ### Post to WhatsApp channels
 
 `BOTKIT_WHATSAPP_CHANNELS` is a comma-separated list of channel invite links,

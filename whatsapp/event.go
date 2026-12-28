@@ -242,7 +242,7 @@ func (s self) quoted(info *waE2E.ContextInfo) *messaging.Quoted {
 	if err == nil && !author.IsEmpty() {
 		quoted.Sender = address(author.ToNonAD())
 		quoted.User = quoted.Sender
-		quoted.FromBot = s.is(author)
+		quoted.FromBot = s.is(author) && s.wrote(quoted.ID)
 	}
 
 	return quoted

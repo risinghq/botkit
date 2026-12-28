@@ -20,6 +20,9 @@ func Translate(evt any, phone, lid types.JID) (messaging.Event, bool) {
 	return translate(evt, self{phone: phone, lid: lid})
 }
 
+// NewID returns the ID of a message that the linked device phone sends.
+func NewID(phone types.JID) types.MessageID { return self{phone: phone}.newID() }
+
 //nolint:ireturn // the tests drive the logger through whatsmeow's interface.
 func NewLogger(log *slog.Logger, module string) waLog.Logger {
 	return waLogger{log: log, module: module}
