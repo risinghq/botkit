@@ -24,6 +24,10 @@ func In(text string) []string {
 	return words
 }
 
+// minStem is the length in bytes from which a word also finds longer ones. A
+// shorter one, such as le, is the start of too many others.
+const minStem = 4
+
 // Hits counts the words that text has, also as the start of a longer word, so
 // that a singular finds its plural. The words are those of In.
 func Hits(text string, words []string) int {
@@ -31,7 +35,8 @@ func Hits(text string, words []string) int {
 	count := 0
 
 	for _, word := range words {
-		if slices.ContainsFunc(has, func(other string) bool { return strings.HasPrefix(other, word) }) {
+		starts := func(other string) bool { return len(word) >= minStem && strings.HasPrefix(other, word) }
+		if slices.Contains(has, word) || slices.ContainsFunc(has, starts) {
 			count++
 		}
 	}

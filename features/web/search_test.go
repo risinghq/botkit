@@ -114,6 +114,10 @@ func TestASearchFindsTheNewsOfTheFeeds(t *testing.T) {
 		t.Errorf("pages without all the words gave %q", got)
 	}
 
+	if got := search(room, "do cot"); !strings.HasPrefix(got, "error: This search found nothing") {
+		t.Errorf("the starts of two words gave %q", got)
+	}
+
 	room.SkipAhead(web.KeptFor)
 	room.Advance(web.RefreshEvery)
 
