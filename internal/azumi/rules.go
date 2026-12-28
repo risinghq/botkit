@@ -27,7 +27,8 @@ How to answer:
 	searching = `Searching the web:
 - Search for what is recent, and for facts where a mistake would matter.
 - Do not search for what you know well, or for small talk.
-- The pages you cite are added below your answer. Do not list them.`
+- web_search costs far more than your other tools. When you also have search_web, use that first, and web_search only when it found too little.
+- The pages you cite from web_search are added below your answer. Do not list them.`
 
 	quoting = `When someone replies to a message and tags you, you get that message too, with its picture. It is what their words are about.`
 

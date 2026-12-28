@@ -135,6 +135,9 @@ People ask for all of these in their own words:
   today, in the last 7 days, and in all. It counts the characters it spoke and
   the stickers it drew, but not what those cost.
 - **Stickers.** It sends one of [those it keeps](#stickers), or makes one.
+- **The web.** It reads the pages that people link, and searches Wikipedia and
+  your news feeds. It goes to the search of Claude, which costs a cent each
+  time, when those have too little ([settings](assistant-bot.md#web-search)).
 - **Files.** It sends a picture, a video, a recording or a document
   [from the web](#files-and-voice-notes).
 - **Voice notes.** It says something aloud.
@@ -480,7 +483,8 @@ The operator turns these off and on under Features:
 | -------------------- | ------------------------------------------------------- |
 | `limits`             | Nobody has a limit.                                     |
 | `quoted messages`    | The bot does not see the message someone replies to.    |
-| `web search`         | The bot answers without searching the web.              |
+| `web`                | The bot has no search of its own, and reads no links.   |
+| `web search`         | The bot does not use the paid search of Claude.         |
 | `memory`             | The bot neither uses nor changes what it remembers.     |
 | `tone`               | The bot sounds as usual in every chat.                  |
 | `checklist`          | The bot neither sees nor changes the lists.             |
