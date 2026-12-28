@@ -55,7 +55,7 @@ func (c *Chats) readChosen(ctx context.Context, visit module.Visit) (module.Cont
 func (c *Chats) readOthers(ctx context.Context, visit module.Visit) (module.Content, error) {
 	lister, ok := visit.Transport.(messaging.GroupLister)
 	if !ok {
-		return module.Content{Empty: "This service does not tell the bot its groups. List them in BOTKIT_CHATS."}, nil
+		return module.Content{Empty: "This service does not tell the bot which groups it is in, so you cannot choose them here. Ask the person who set up the bot to list them."}, nil
 	}
 
 	groups, err := lister.Groups(ctx)

@@ -36,6 +36,7 @@ type sessions struct {
 	waiting chan struct{}
 	turn    chan struct{}
 	now     func() time.Time
+	used    usedLinks
 }
 
 func newSessions(password string) *sessions {
@@ -91,23 +92,52 @@ func (s *sessions) sign(text string) string {
 }
 
 func (s *sessions) valid(cookie string) bool {
-	cut := strings.LastIndexByte(cookie, '.')
-	if cut < 0 || !hmac.Equal([]byte(cookie[cut+1:]), []byte(s.sign(cookie[:cut]))) {
-		return false
-	}
+	_, isRunning := s.endOf(cookie)
 
-	end, _, _ := strings.Cut(cookie, ".")
-	seconds, err := strconv.ParseInt(end, 10, 64)
-
-	return err == nil && s.now().Before(time.Unix(seconds, 0))
+	return isRunning && s.isSigned(cookie)
 }
 
+// isSigned reports whether the last part of text is the signature of the rest.
+func (s *sessions) isSigned(text string) bool {
+	cut := strings.LastIndexByte(text, '.')
+
+	return cut >= 0 && hmac.Equal([]byte(text[cut+1:]), []byte(s.sign(text[:cut])))
+}
+
+// endOf reads the time that text starts with, and reports whether it is to come.
+func (s *sessions) endOf(text string) (end time.Time, isRunning bool) {
+	first, _, _ := strings.Cut(text, ".")
+
+	seconds, err := strconv.ParseInt(first, 10, 64)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	end = time.Unix(seconds, 0)
+
+	return end, s.now().Before(end)
+}
+
+// signIn takes the password, or a link that the sign-in command printed.
 func (s *site) signIn(writer http.ResponseWriter, request *http.Request) {
 	given, err := read[struct {
 		Password string `json:"password"`
+		Link     string `json:"link"`
 	}](request)
 	if err != nil {
 		s.fail(writer, request, err)
+
+		return
+	}
+
+	if given.Link != "" {
+		if !s.sessions.openLink(given.Link) {
+			s.send(writer, request, http.StatusUnauthorized, failure{Error: "That link no longer works. Ask for a new one, or type the password."})
+
+			return
+		}
+
+		s.letIn(writer, request)
 
 		return
 	}
@@ -126,6 +156,10 @@ func (s *site) signIn(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	s.letIn(writer, request)
+}
+
+func (s *site) letIn(writer http.ResponseWriter, request *http.Request) {
 	http.SetCookie(writer, cookie(request, s.sessions.issue(), int(lasts.Seconds())))
 	s.send(writer, request, http.StatusOK, struct{}{})
 }

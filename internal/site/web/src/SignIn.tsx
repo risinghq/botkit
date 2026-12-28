@@ -1,8 +1,9 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { PasswordField } from "@risinghq/ui/solid/password-field";
-import { createSignal } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
 
 import { signIn } from "./api.ts";
+import { takeLink } from "./route.ts";
 import { reason } from "./words.ts";
 import "./SignIn.css";
 
@@ -11,15 +12,12 @@ export function SignIn(props: { onDone: () => void }) {
   const [error, setError] = createSignal("");
   const [isBusy, setBusy] = createSignal(false);
 
-  const submit = async (event: SubmitEvent) => {
-    event.preventDefault();
-    if (isBusy()) return;
-
+  const enter = async (proof: Parameters<typeof signIn>[0]) => {
     setBusy(true);
     setError("");
 
     try {
-      await signIn(password());
+      await signIn(proof);
       props.onDone();
     } catch (failure) {
       setError(reason(failure));
@@ -28,13 +26,23 @@ export function SignIn(props: { onDone: () => void }) {
     }
   };
 
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    if (!isBusy()) void enter({ password: password() });
+  };
+
+  onSettled(() => {
+    const link = takeLink();
+    if (link) void enter({ link });
+  });
+
   return (
     <main class="alone">
       <form class="sign-in" onSubmit={submit}>
         <h1>Sign in to your bot</h1>
         <PasswordField
           label="Password"
-          description="It is BOTKIT_SITE_PASSWORD in the settings of the bot."
+          description="The person who set up the bot chose it. They can also send you a link that signs you in without it."
           autoComplete="current-password"
           error={error()}
           value={password()}

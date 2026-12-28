@@ -10,6 +10,19 @@ const FEATURES = `${HOME}/features/`;
 
 const [path, setPath] = createSignal(location.pathname);
 
+let link = location.hash.startsWith("#link.") ? location.hash.slice(1) : "";
+
+// It signs in, so it stays neither in the address bar nor in the history.
+if (link) history.replaceState(null, "", location.pathname);
+
+/** The link that opened the page and signs in, or "". It works once. */
+export function takeLink() {
+  const taken = link;
+  link = "";
+
+  return taken;
+}
+
 /** The path of the open screen. */
 export { path };
 

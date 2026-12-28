@@ -42,11 +42,13 @@ second process, beside the running bot.
 latex bot has `user` and `group` ([latex bot](latex-bot.md#access)); the flow
 bot has `handoff` ([flow bot](flow-bot.md#fallbacks-and-hand-off)). Each prints
 what it did and exits with status 0, 1 when it fails, or 2 for bad arguments.
+Every bot with a website also has `sign-in`, which prints
+[a link that signs in](configuration.md#website) and opens no database.
 
-They open an existing database only. When `BOTKIT_STORE_PATH`, or the default
-`botkit.db` in the current directory, names no file, the command fails with
-`store does not exist` and the path, and creates nothing. Run them in the bot's
-working directory or with the bot's environment. For the shipped unit:
+The others open an existing database only. When `BOTKIT_STORE_PATH`, or the
+default `botkit.db` in the current directory, names no file, the command fails
+with `store does not exist` and the path, and creates nothing. Run them in the
+bot's working directory or with the bot's environment. For the shipped unit:
 
 ```bash
 sudo -u botkit sh -c 'cd /var/lib/botkit-latex && set -a && . /etc/botkit/latex.env && botkit-latex user list'

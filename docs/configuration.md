@@ -168,8 +168,18 @@ with the name of it.
 
 The connection is not encrypted, so keep the address on `127.0.0.1`. To reach it
 from elsewhere, put a proxy or a tunnel that adds TLS in front, and set
-`BOTKIT_HTTP_URL` to its address. Only a bot that other services answer to needs
-that setting.
+`BOTKIT_HTTP_URL` to its address. The bot gives that address to other services,
+and puts it in the links that sign in.
+
+To let someone in without the password, run the bot's binary with `sign-in`, in
+the environment of the bot:
+
+```bash
+mise exec -- bin/botkit-azumi sign-in
+```
+
+It prints a link that signs in whoever opens it, once and within 15 minutes.
+Send it only to a person who may run the bot. They stay signed in for 30 days.
 
 A new password signs everybody out. It also protects the keys that you type on
 the website, so after a change you type those again.

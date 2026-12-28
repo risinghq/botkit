@@ -131,8 +131,8 @@ export const getOverview = () => ask<Overview>("GET", "overview");
 export const getPage = (feature: string) =>
   ask<Page>("GET", `pages/${part(feature)}`);
 
-export const signIn = (password: string) =>
-  ask("POST", "session", { password });
+export const signIn = (proof: { password: string } | { link: string }) =>
+  ask("POST", "session", proof);
 
 export const signOut = () => ask("DELETE", "session");
 
