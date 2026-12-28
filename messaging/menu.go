@@ -15,8 +15,8 @@ type CommandMenu interface {
 	OfferCommands(specs []CommandSpec)
 }
 
-// Replier is an optional Transport interface for a service where some messages
-// are answered in a place of their own, and not by writing in the chat.
+// Replier is an optional Transport interface for a service where an answer can
+// show which message it is for, or has a place of its own.
 type Replier interface {
 	ReplyText(ctx context.Context, msg Message, text string) (Sent, error)
 	ReplyImage(ctx context.Context, msg Message, img Image) error

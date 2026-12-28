@@ -41,6 +41,12 @@ var (
 	_ messaging.Identified  = (*Client)(nil)
 	_ messaging.Notifier    = (*Client)(nil)
 	_ messaging.ReadMarker  = (*Client)(nil)
+
+	_ messaging.Replier        = (*Client)(nil)
+	_ messaging.StickerReplier = (*Client)(nil)
+	_ messaging.AudioReplier   = (*Client)(nil)
+	_ messaging.FileReplier    = (*Client)(nil)
+	_ messaging.PollReplier    = (*Client)(nil)
 )
 
 // Client is a WhatsApp session whose keys live in the bot's SQLite database.
@@ -195,22 +201,6 @@ func (c *Client) Accounts() []messaging.Account {
 	return []messaging.Account{account}
 }
 
-func (c *Client) SendText(
-	ctx context.Context, recipient messaging.Address, text string,
-) (messaging.Sent, error) {
-	return c.sendText(ctx, recipient, text)
-}
-
-// NotifyText implements messaging.Notifier.
-func (c *Client) NotifyText(ctx context.Context, msg messaging.Message, text string) (messaging.Sent, error) {
-	sender, err := parseJID(msg.Sender)
-	if err != nil {
-		return messaging.Sent{}, err
-	}
-
-	return c.sendText(ctx, msg.Chat, text, sender)
-}
-
 // MarkRead implements messaging.ReadMarker.
 func (c *Client) MarkRead(ctx context.Context, msg messaging.Message) error {
 	sender, err := parseJID(msg.Sender)
@@ -259,90 +249,6 @@ func (c *Client) EditText(ctx context.Context, sent messaging.Sent, text string)
 	return sent, nil
 }
 
-func (c *Client) SendImage(ctx context.Context, recipient messaging.Address, img messaging.Image) error {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return err
-	}
-
-	// A channel takes unencrypted media, which needs another upload.
-	if jid.Server == types.NewsletterServer {
-		return errImageInChannel
-	}
-
-	uploaded, err := c.wa.Upload(ctx, img.Data, whatsmeow.MediaImage)
-	if err != nil {
-		return fmt.Errorf("upload image for %s: %w", recipient, err)
-	}
-
-	msg := &waE2E.ImageMessage{
-		Mimetype:      new(img.MIME),
-		URL:           &uploaded.URL,
-		DirectPath:    &uploaded.DirectPath,
-		MediaKey:      uploaded.MediaKey,
-		FileEncSHA256: uploaded.FileEncSHA256,
-		FileSHA256:    uploaded.FileSHA256,
-		FileLength:    new(uint64(len(img.Data))),
-	}
-	if img.Caption != "" {
-		msg.Caption = new(format(img.Caption))
-	}
-
-	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{ImageMessage: msg}, c.marked())
-	if err != nil {
-		return fmt.Errorf("send image to %s: %w", recipient, err)
-	}
-
-	return nil
-}
-
-func (c *Client) SendSticker(ctx context.Context, recipient messaging.Address, sticker messaging.Sticker) error {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return err
-	}
-
-	if jid.Server == types.NewsletterServer {
-		return errStickerInChannel
-	}
-
-	uploaded, err := c.wa.Upload(ctx, sticker.Data, whatsmeow.MediaImage)
-	if err != nil {
-		return fmt.Errorf("upload sticker for %s: %w", recipient, err)
-	}
-
-	picture := &waE2E.StickerMessage{
-		Mimetype:      new(stickerMIME),
-		URL:           &uploaded.URL,
-		DirectPath:    &uploaded.DirectPath,
-		MediaKey:      uploaded.MediaKey,
-		FileEncSHA256: uploaded.FileEncSHA256,
-		FileSHA256:    uploaded.FileSHA256,
-		FileLength:    new(uint64(len(sticker.Data))),
-		Width:         new(uint32(stickerDimension)),
-		Height:        new(uint32(stickerDimension)),
-		IsAnimated:    new(sticker.Animated),
-	}
-
-	msg := &waE2E.Message{StickerMessage: picture}
-
-	if sticker.Sound != nil {
-		sound, err := c.uploadAudio(ctx, recipient, *sticker.Sound)
-		if err != nil {
-			return err
-		}
-
-		msg = withSound(picture, sound)
-	}
-
-	_, err = c.wa.SendMessage(ctx, jid, msg, c.marked())
-	if err != nil {
-		return fmt.Errorf("send sticker to %s: %w", recipient, err)
-	}
-
-	return nil
-}
-
 // withSound is the message of a sticker that plays sound. WhatsApp reads the sound
 // only inside an AudioStickerMessage.
 func withSound(picture *waE2E.StickerMessage, sound *waE2E.AudioMessage) *waE2E.Message {
@@ -353,62 +259,10 @@ func withSound(picture *waE2E.StickerMessage, sound *waE2E.AudioMessage) *waE2E.
 	}}
 }
 
-func (c *Client) SendAudio(ctx context.Context, recipient messaging.Address, audio messaging.Audio) error {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return err
-	}
-
-	if jid.Server == types.NewsletterServer {
-		return errAudioInChannel
-	}
-
-	msg, err := c.uploadAudio(ctx, recipient, audio)
-	if err != nil {
-		return err
-	}
-
-	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{AudioMessage: msg}, c.marked())
-	if err != nil {
-		return fmt.Errorf("send audio to %s: %w", recipient, err)
-	}
-
-	return nil
-}
-
 // Limits are those of the WhatsApp apps. A document may be larger, but the library
 // holds the whole file in memory.
 func (*Client) Limits() messaging.Limits {
 	return messaging.Limits{File: 64 << 20, PollOptions: 12, PollQuestion: 255, PollOption: 100} //nolint:mnd // The fields name them.
-}
-
-// SendFile sends a video or a document.
-func (c *Client) SendFile(ctx context.Context, recipient messaging.Address, file messaging.File) error {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return err
-	}
-
-	if jid.Server == types.NewsletterServer {
-		return errFileInChannel
-	}
-
-	kind := whatsmeow.MediaDocument
-	if file.Plays() {
-		kind = whatsmeow.MediaVideo
-	}
-
-	uploaded, err := c.wa.Upload(ctx, file.Data, kind)
-	if err != nil {
-		return fmt.Errorf("upload file for %s: %w", recipient, err)
-	}
-
-	_, err = c.wa.SendMessage(ctx, jid, fileMessage(file, &uploaded), c.marked())
-	if err != nil {
-		return fmt.Errorf("send file to %s: %w", recipient, err)
-	}
-
-	return nil
 }
 
 func fileMessage(file messaging.File, uploaded *whatsmeow.UploadResponse) *waE2E.Message {
@@ -455,26 +309,6 @@ func fileMessage(file messaging.File, uploaded *whatsmeow.UploadResponse) *waE2E
 
 	// WhatsApp shows the caption of a document only in this wrapper.
 	return &waE2E.Message{DocumentWithCaptionMessage: &waE2E.FutureProofMessage{Message: document}}
-}
-
-// SendPoll sends a poll of WhatsApp.
-func (c *Client) SendPoll(ctx context.Context, recipient messaging.Address, poll messaging.Poll) error {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return err
-	}
-
-	choices := 1
-	if poll.Several {
-		choices = len(poll.Options)
-	}
-
-	_, err = c.wa.SendMessage(ctx, jid, c.wa.BuildPollCreation(poll.Question, poll.Options, choices), c.marked())
-	if err != nil {
-		return fmt.Errorf("send poll to %s: %w", recipient, err)
-	}
-
-	return nil
 }
 
 func (c *Client) React(ctx context.Context, msg messaging.Message, emoji string) error {
@@ -539,31 +373,6 @@ func (c *Client) Download(ctx context.Context, media *messaging.Media) ([]byte, 
 	}
 
 	return data, nil
-}
-
-// sendText sends text, and notifies members of a group whom it does not name.
-func (c *Client) sendText(
-	ctx context.Context, recipient messaging.Address, text string, notified ...types.JID,
-) (messaging.Sent, error) {
-	jid, err := parseJID(recipient)
-	if err != nil {
-		return messaging.Sent{}, err
-	}
-
-	// Asked again for a scheduled post, which may be older than the setting.
-	if jid.Server == types.NewsletterServer {
-		err = c.checkChannel(ctx, jid)
-		if err != nil {
-			return messaging.Sent{}, err
-		}
-	}
-
-	response, err := c.wa.SendMessage(ctx, jid, c.textMessage(ctx, jid, text, notified...), c.marked())
-	if err != nil {
-		return messaging.Sent{}, fmt.Errorf("send text to %s: %w", recipient, err)
-	}
-
-	return messaging.Sent{Chat: recipient, IDs: []string{response.ID}}, nil
 }
 
 func (c *Client) uploadAudio(ctx context.Context, recipient messaging.Address, audio messaging.Audio) (*waE2E.AudioMessage, error) {
@@ -634,7 +443,7 @@ func (c *Client) receiver(ctx context.Context, own types.JID, handle func(messag
 			c.forget(ctx, own)
 		}
 
-		evt, ok := translate(raw, c.self())
+		evt, ok := translate(c.opened(ctx, raw), c.self())
 		if !ok {
 			return
 		}

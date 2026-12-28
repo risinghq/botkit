@@ -518,9 +518,10 @@ module.Module{
 ```
 
 It gets one message at a time, so keep it short. An edited message comes again,
-with `msg.Edited` set, and reaches nothing but `Screen`. It also sees the
-messages the bot does not answer, and the same ones `Overhear` would. A `Screen`
-that fails lets the message through.
+with `msg.Edited` set. The rest of the bot gets an edit only when it turns a
+message the bot ignored into one for it, such as by adding the mention, within
+15 minutes. `Screen` also sees the messages the bot does not answer, and the
+same ones `Overhear` would. A `Screen` that fails lets the message through.
 
 To ban whoever wrote it, ask the community for `messaging.Bans`. Discord and
 Telegram have bans and WhatsApp has none:

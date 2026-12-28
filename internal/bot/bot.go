@@ -121,6 +121,7 @@ type Bot struct {
 	screened chan messaging.Message
 	// questions are the Chat.Ask that wait, guarded by mu.
 	questions map[asked]*question
+	unwanted  *unwanted
 
 	started atomic.Bool
 
@@ -176,6 +177,7 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 		observed: make(chan messaging.Message, observeQueue),
 
 		questions: make(map[asked]*question),
+		unwanted:  &unwanted{times: make(map[written]time.Time)},
 	}
 }
 
@@ -281,8 +283,8 @@ func (b *Bot) onMessage(msg messaging.Message) {
 	b.beginWork()
 
 	reason := b.filter(msg)
-	if msg.Edited && (reason != "" || b.screened == nil) {
-		// It was answered or dropped when it was new.
+	if msg.Edited && reason != "" {
+		// It was dropped when it was new.
 		b.endWork()
 
 		return
@@ -314,14 +316,11 @@ func (b *Bot) screenAll(ctx context.Context, screener messaging.Screener) {
 		case <-ctx.Done():
 			return
 		case msg := <-b.screened:
-			switch {
-			case !b.keeps(ctx, screener, msg):
+			if b.keeps(ctx, screener, msg) {
+				b.dispatch(msg, "")
+			} else {
 				b.endWork()
 				b.drop(msg, dropScreened)
-			case msg.Edited:
-				b.endWork()
-			default:
-				b.dispatch(msg, "")
 			}
 		}
 	}
@@ -349,6 +348,12 @@ func (b *Bot) keeps(ctx context.Context, screener messaging.Screener, msg messag
 
 // dispatch gives msg to what answers it, unless reason says to drop it.
 func (b *Bot) dispatch(msg messaging.Message, reason string) {
+	if msg.Edited {
+		b.revise(msg)
+
+		return
+	}
+
 	if reason == "" {
 		b.observe(msg)
 	}
@@ -358,6 +363,8 @@ func (b *Bot) dispatch(msg messaging.Message, reason string) {
 	}
 
 	if reason == "" && !b.wants(msg) {
+		b.unwanted.add(msg)
+
 		reason = dropNotWanted
 	}
 

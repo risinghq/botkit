@@ -6,12 +6,15 @@ import (
 	"log/slog"
 	"os"
 
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waAdv"
+	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waWa6"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/risinghq/botkit/messaging"
 )
@@ -93,6 +96,38 @@ func (c *Client) UseChannels(server newsletters, invites ...string) {
 // sender.
 func (c *Client) TextMessage(ctx context.Context, recipient types.JID, text string, notified ...types.JID) *waE2E.Message {
 	return c.textMessage(ctx, recipient, text, notified...)
+}
+
+// Replying returns message as c sends it to answer msg.
+func Replying(message *waE2E.Message, msg messaging.Message) *waE2E.Message {
+	return quoting(message, quoteOf(msg))
+}
+
+// SealEdit returns message as WhatsApp encrypts the edit of first, which sender
+// wrote in chat.
+func (c *Client) SealEdit(ctx context.Context, chat, sender types.JID, first types.MessageID, message *waE2E.Message) (*waE2E.Message, error) {
+	err := c.wa.Store.MsgSecrets.PutMessageSecret(ctx, chat, sender, first, make([]byte, 32))
+	if err != nil {
+		return nil, fmt.Errorf("store the secret: %w", err)
+	}
+
+	plain, err := proto.Marshal(message)
+	if err != nil {
+		return nil, fmt.Errorf("marshal: %w", err)
+	}
+
+	//nolint:staticcheck // whatsmeow only reads such an edit.
+	payload, nonce, err := c.wa.DangerousInternals().EncryptMsgSecret(ctx, sender, chat, sender, first, whatsmeow.EncSecretMessageEdit, plain)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt: %w", err)
+	}
+
+	return &waE2E.Message{SecretEncryptedMessage: &waE2E.SecretEncryptedMessage{
+		TargetMessageKey: &waCommon.MessageKey{ID: &first, Participant: new(sender.String()), RemoteJID: new(chat.String())},
+		EncPayload:       payload,
+		EncIV:            nonce,
+		SecretEncType:    waE2E.SecretEncryptedMessage_MESSAGE_EDIT.Enum(),
+	}}, nil
 }
 
 // Dispatch hands evt to the handlers whatsmeow has registered, as its socket
