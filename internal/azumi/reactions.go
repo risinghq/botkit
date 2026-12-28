@@ -53,7 +53,9 @@ func (r reactions) react(ctx context.Context, req module.Request, emoji string, 
 		return "", messaging.Refuse("That is more than one emoji.")
 	}
 
-	set := req.Chat.React
+	set := func(ctx context.Context, emoji string) error {
+		return insteadOfWorking(ctx, func() error { return req.Chat.React(ctx, emoji) })
+	}
 
 	switch {
 	case isOnQuoted && req.Message.Quoted == nil:

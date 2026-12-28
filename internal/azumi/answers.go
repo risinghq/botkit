@@ -59,16 +59,19 @@ type answers struct {
 	zone    *time.Location
 	direct  bool
 	timeout time.Duration
-	log     *slog.Logger
+	// patience is how long an answer takes before the bot shows that it is at work.
+	patience time.Duration
+	log      *slog.Logger
 }
 
 // newAnswers is a module.New.
 func newAnswers(ctx context.Context, host module.Host) (module.Module, error) {
-	return build(ctx, host, outside{allowed: openweb.IsPublic, ytdlp: youtube.Find()})
+	return build(ctx, host, outside{allowed: openweb.IsPublic, ytdlp: youtube.Find(), patience: patience})
 }
 
-// outside is what the bot reaches the web through.
+// outside is what differs between the bot and one in a test.
 type outside struct {
+	patience time.Duration
 	// allowed accepts the addresses that the bot may open.
 	allowed func(netip.AddrPort) bool
 	// ytdlp is the path of yt-dlp, or "" without one.
@@ -88,21 +91,25 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 	stored := tables.NewStore(host.Database)
 	helped := supporters{store: supportersStore{tables: stored}, chipIn: strings.TrimSpace(host.Env.String("AZUMI_CHIP_IN", ""))}
 	perMinute := host.Env.Int("AZUMI_PER_MINUTE", 1, 1)
+	used := usage{store: usageStore{tables: stored}, zone: zone, log: host.Log}
 
 	bot := &answers{
 		model:    model,
 		switches: host.Switches,
 		history:  history{tables: stored},
 		limits: limits{
-			store: limitsStore{tables: stored}, supporters: helped.store, perMinute: perMinute,
+			store: limitsStore{tables: stored}, supporters: helped.store, usage: used, perMinute: perMinute,
 			forSupporters: max(host.Env.Int("AZUMI_PER_MINUTE_SUPPORTERS", supportersPerMinute, 1), perMinute),
+			perGroup:      host.Env.Int("AZUMI_PER_MINUTE_GROUP", groupPerMinute, 0),
+			perDay:        ai.Cents(host.Env.Int("AZUMI_CENTS_PER_DAY", 0, 0)),
 		},
-		usage:   usage{store: usageStore{tables: stored}, zone: zone, log: host.Log},
-		hearing: hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
-		zone:    zone,
-		direct:  host.Env.Bool("AZUMI_DIRECT_CHATS", false),
-		timeout: host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
-		log:     host.Log,
+		usage:    used,
+		hearing:  hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
+		zone:     zone,
+		direct:   host.Env.Bool("AZUMI_DIRECT_CHATS", false),
+		timeout:  host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
+		patience: world.patience,
+		log:      host.Log,
 	}
 	bot.about = about{model: name, direct: bot.direct}
 	files := openweb.NewFiles(world.allowed)
@@ -235,14 +242,14 @@ func (a *answers) handle(ctx context.Context, msg messaging.Message, chat *messa
 	return a.answer(ctx, msg, chat)
 }
 
-// allow reports whether the author may ask now. It tells them how long to wait
-// once, and leaves what else they write in that minute unanswered.
+// allow reports whether the author may ask now. It tells them to wait once, and
+// leaves what else they write in that minute unanswered.
 func (a *answers) allow(ctx context.Context, msg messaging.Message, chat *messaging.Chat) (bool, error) {
-	if !a.switches.On(limitsFeature) {
-		return true, nil
+	refused, err := a.limits.askMoney(ctx, msg)
+	if err == nil && refused == nil && a.switches.On(limitsFeature) {
+		refused, err = a.limits.ask(ctx, msg)
 	}
 
-	refused, err := a.limits.ask(ctx, msg.User, msg.Time)
 	if err != nil || refused == nil {
 		return err == nil, err
 	}
@@ -251,9 +258,7 @@ func (a *answers) allow(ctx context.Context, msg messaging.Message, chat *messag
 		return false, nil
 	}
 
-	_, err = chat.Notify(ctx, refused.String())
-
-	return false, err
+	return false, signal(ctx, chat, refused.emoji, refused.text)
 }
 
 func (a *answers) reset(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {
@@ -262,22 +267,25 @@ func (a *answers) reset(ctx context.Context, msg messaging.Message, chat *messag
 		return err
 	}
 
-	_, err = chat.Notify(ctx, resetDone)
-
-	return err
+	return signal(ctx, chat, signDone, resetDone)
 }
 
 func (a *answers) answer(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {
-	stop := chat.ShowTyping(ctx)
-	defer stop()
+	stopTyping := chat.ShowTyping(ctx)
+	defer stopTyping()
+
+	ctx, stopWorking := showWorking(ctx, chat, a.patience, a.log)
+	defer stopWorking()
 
 	reply, failure := a.think(ctx, forAnswer, ai.Prompt{
 		Message: msg, Chat: chat, Asked: a.question(ctx, msg, chat), Tools: a.tools,
 	})
 
-	stop()
+	stopTyping()
 
 	if failure != nil {
+		stopWorking()
+
 		return errors.Join(failure, a.apologize(ctx, reply, chat))
 	}
 
@@ -328,6 +336,11 @@ func (a *answers) carryOut(ctx context.Context, transport messaging.Transport, d
 func (a *answers) joinIn(
 	ctx context.Context, transport messaging.Transport, place messaging.Message, heard, note string,
 ) (string, error) {
+	isSpent, err := a.limits.isSpent(ctx, place.Time)
+	if err != nil || isSpent {
+		return "", err
+	}
+
 	chat := messaging.NewUnaskedChat(transport, place)
 
 	reply, err := a.think(ctx, forJoining, ai.Prompt{
@@ -438,9 +451,7 @@ func (a *answers) apologize(ctx context.Context, reply ai.Reply, chat *messaging
 		return nil
 	}
 
-	_, err := chat.Notify(ctx, tangled)
-
-	return err
+	return signal(ctx, chat, signFailed, tangled)
 }
 
 // withSources adds the pages that the answer cites and does not name. They are bare

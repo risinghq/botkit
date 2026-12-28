@@ -71,8 +71,8 @@ func (a *answers) itself() string {
 
 	if a.switches.On(limitsFeature) {
 		lines = append(lines, fmt.Sprintf("- Each person gets %s a minute from you, and %d if they chipped in, unless your operator gave them another limit. "+
-			"Whoever asks for more is told how long to wait. You cannot change a limit.",
-			counted(a.limits.perMinute, "answer"), a.limits.forSupporters))
+			"Whoever asks for more gets a %s on their message, and can ask again within a minute. You cannot change a limit.",
+			counted(a.limits.perMinute, "answer"), a.limits.forSupporters, signWait))
 	}
 
 	lines = append(lines, a.abilities(), "- "+discretion)

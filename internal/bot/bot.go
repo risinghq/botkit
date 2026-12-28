@@ -23,6 +23,10 @@ const (
 	// DefaultMaxInFlight applies when Options.MaxInFlight is not positive.
 	DefaultMaxInFlight = 10
 
+	// maxWaiting bounds the messages that wait for a slot, so that a flood is
+	// refused while its answers would still be of use.
+	maxWaiting = 100
+
 	// shutdownGrace is how long Run waits for handlers to return once they
 	// have been told to stop.
 	shutdownGrace = 10 * time.Second
@@ -89,9 +93,10 @@ type Options struct {
 	// Recorder receives the runtime's events. Nil logs them at debug level.
 	Recorder Recorder
 	// MaxInFlight caps concurrent Handle calls. A message that arrives at the
-	// cap is dropped, and answered with a notice only while fewer than four
-	// replies to refused messages are running. The same holds for a message
-	// the Limiter refuses. DefaultMaxInFlight if not positive.
+	// cap waits. When a hundred wait already it is dropped, and answered with a
+	// notice only while fewer than four replies to refused messages are running.
+	// The same holds for a message the Limiter refuses. DefaultMaxInFlight if
+	// not positive.
 	MaxInFlight int
 	// AfterFunc runs f once d has passed, unless stop is called first. Nil is
 	// time.AfterFunc; a test brings its own clock.
@@ -108,6 +113,8 @@ type Bot struct {
 	rec     Recorder
 	grace   time.Duration
 	slots   chan struct{}
+	// line holds one token per message that waits for a slot.
+	line chan struct{}
 	// refusals holds one token per running reply to a refused message. A
 	// refusal that finds it full is dropped without a reply.
 	refusals chan struct{}
@@ -171,6 +178,7 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 		rec:     rec,
 		grace:   shutdownGrace,
 		slots:   make(chan struct{}, opts.MaxInFlight),
+		line:    make(chan struct{}, maxWaiting),
 
 		refusals: make(chan struct{}, refusalSlots),
 		joins:    make(chan struct{}, joinSlots),
@@ -432,9 +440,8 @@ func (b *Bot) serve(msg messaging.Message) {
 		}
 	}
 
-	select {
-	case b.slots <- struct{}{}:
-	default:
+	place := b.takePlace()
+	if place == nil {
 		b.drop(msg, dropBusy)
 
 		if !b.refuse(func(ctx context.Context) {
@@ -449,6 +456,13 @@ func (b *Bot) serve(msg messaging.Message) {
 	}
 
 	started := b.spawn(func(ctx context.Context) {
+		if !b.reachSlot(ctx, place) {
+			b.endWork()
+			b.drop(msg, dropSessionEnded)
+
+			return
+		}
+
 		current := b.taken(b.slots)
 		defer current.pause()
 
@@ -456,9 +470,40 @@ func (b *Bot) serve(msg messaging.Message) {
 	})
 	if !started {
 		b.endWork()
-		<-b.slots
+		<-place
 
 		b.drop(msg, dropSessionEnded)
+	}
+}
+
+// takePlace takes a slot, or else a place in the line for one, and returns the
+// channel it took it from. It returns nil when both are full.
+func (b *Bot) takePlace() chan struct{} {
+	for _, place := range []chan struct{}{b.slots, b.line} {
+		select {
+		case place <- struct{}{}:
+			return place
+		default:
+		}
+	}
+
+	return nil
+}
+
+// reachSlot trades a place in the line for a slot, in the order that messages began
+// to wait. It reports false when ctx ended first.
+func (b *Bot) reachSlot(ctx context.Context, place chan struct{}) bool {
+	if place == b.slots {
+		return true
+	}
+
+	defer func() { <-b.line }()
+
+	select {
+	case b.slots <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
 	}
 }
 
