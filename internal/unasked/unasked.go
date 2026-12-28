@@ -160,5 +160,15 @@ func Parts(answer string) []string {
 		return nil
 	}
 
-	return blankLine.Split(answer, maxParts)
+	return Messages(answer)
+}
+
+// Messages splits what the model wrote at its blank lines, as people send one short
+// message after another. The last one has all that is too much. Code stays whole.
+func Messages(answer string) []string {
+	if strings.Contains(answer, "```") {
+		return []string{answer}
+	}
+
+	return blankLine.Split(strings.TrimSpace(answer), maxParts)
 }

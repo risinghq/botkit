@@ -59,6 +59,10 @@ website.
 - On WhatsApp, an answer in a group is a reply to the message, so it is clear
   who it is for. It notifies the person who asked, and their message shows as
   read.
+- It sends an answer of several sentences as up to three short messages. Only
+  the first one is a reply.
+- The log names each message for the bot that a limit left unanswered, with the
+  reason.
 - When someone edits a message within 15 minutes to tag the bot, it answers the
   new version. It ignores edits of messages it already answered.
 
