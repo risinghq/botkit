@@ -187,6 +187,7 @@ func (c *Client) empty(ctx context.Context, group *types.GroupInfo) error {
 
 func (c *Client) forgetGroup(ctx context.Context, group types.JID) error {
 	c.places.outdate()
+	c.list.outdate()
 	c.roster.forget()
 
 	return c.made.forgetPromises(ctx, group)

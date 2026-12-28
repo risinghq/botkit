@@ -28,11 +28,24 @@ func (c *Client) Groups(ctx context.Context) ([]messaging.Entity, error) {
 		return nil, messaging.Refuse("The bot has no WhatsApp account yet. Link one first, and its groups appear here.")
 	}
 
+	groups, isKept, changes := c.list.read()
+	if isKept {
+		return groups, nil
+	}
+
 	joined, err := c.joined(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	groups = named(joined)
+	c.list.keep(groups, changes)
+
+	return groups, nil
+}
+
+// named lists the groups people write in, each with its community.
+func named(joined []*types.GroupInfo) []messaging.Entity {
 	communities := map[types.JID]string{}
 
 	for _, group := range joined {
@@ -56,7 +69,7 @@ func (c *Client) Groups(ctx context.Context) ([]messaging.Entity, error) {
 		groups = append(groups, found)
 	}
 
-	return groups, nil
+	return groups
 }
 
 // ListChannels returns the groups of a community, or the group itself when it
@@ -206,6 +219,7 @@ func (c *Client) move(ctx context.Context, group, parent types.JID, err error) e
 	}
 
 	c.places.outdate()
+	c.list.outdate()
 	c.roster.forget()
 
 	info, err := c.group(ctx, address(group))

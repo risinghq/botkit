@@ -106,6 +106,7 @@ func (c *Client) created(group *types.GroupInfo, err error) (*types.GroupInfo, e
 	}
 
 	c.places.outdate()
+	c.list.outdate()
 
 	return group, nil
 }

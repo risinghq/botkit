@@ -8,6 +8,7 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
 
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/whatsapp"
@@ -64,6 +65,37 @@ func TestTheGroupsOfTheAccountAreNamedWithTheirCommunity(t *testing.T) {
 
 	if _, found := names[communityJID]; found || names[groupChat] != bookClub+", Plaza" || names[looseGroup] != "Chess  fans" {
 		t.Errorf("Groups() = %v", names)
+	}
+}
+
+func TestTheListOfGroupsIsReadAgainOnceOneChanges(t *testing.T) {
+	t.Parallel()
+
+	server := newNeighbors()
+	client := inGroup(t, server)
+	listen(t, client)
+
+	count := func() int {
+		groups, err := client.Groups(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return len(groups)
+	}
+
+	before := count()
+
+	server.joined = append(server.joined, &types.GroupInfo{JID: jid("120363000000000009@g.us")})
+
+	if kept := count(); kept != before {
+		t.Errorf("%d groups with nothing said by WhatsApp, want the kept %d", kept, before)
+	}
+
+	client.Dispatch(&events.JoinedGroup{})
+
+	if after := count(); after != before+1 {
+		t.Errorf("%d groups after the bot joined one, want %d", after, before+1)
 	}
 }
 

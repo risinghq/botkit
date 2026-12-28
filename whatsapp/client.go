@@ -54,6 +54,7 @@ type Client struct {
 	// reason.
 	groups groups
 	places places
+	list   groupList
 	roster roster
 	// newsletters reads channels through wa. Tests replace it too.
 	newsletters newsletters
@@ -127,7 +128,7 @@ func (c *Client) Connect(ctx context.Context, handle func(messaging.Event)) erro
 	if c.wa.Store.ID == nil {
 		return &messaging.SessionEndedError{
 			Reason: messaging.NotPaired,
-			Remedy: "no WhatsApp account is linked; run the pair command",
+			Remedy: "no WhatsApp account is linked; link one on the website of the bot, or with the pair command",
 		}
 	}
 
@@ -611,6 +612,7 @@ func (c *Client) forget(ctx context.Context, own types.JID) {
 func (c *Client) receiver(ctx context.Context, own types.JID, handle func(messaging.Event)) func(any) {
 	return func(raw any) {
 		c.places.follow(raw)
+		c.list.follow(raw)
 		c.roster.follow(raw)
 
 		if renamed, isName := raw.(*events.PushNameSetting); isName {
