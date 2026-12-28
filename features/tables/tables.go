@@ -40,12 +40,16 @@ const (
 - Nobody can correct a picture that was sent. Look up what you are not sure of first, then send one picture.
 - A few items need neither.
 - Two or three columns with a few words in each cell read best on a phone.
+- A list of names alone says little. Add a column with what people would ask next, such as who made each one or when, if you know it or found it.
 - Write everything in the picture in the language of the person who asks, also what you found in another one. Only names stay as they are.
 - The chat sees the picture. Add one short sentence at most, and never repeat its items or numbers.`
 )
 
 //go:embed table.typ
 var tableDocument string
+
+//go:embed style.typ
+var sharedStyle string
 
 type tables struct {
 	runner *typst.Runner
@@ -65,7 +69,7 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 		return module.Module{}, fmt.Errorf("set up tables: %w", err)
 	}
 
-	feature := &tables{runner: runner.WithSystemFonts()}
+	feature := &tables{runner: runner.WithFonts()}
 
 	return module.Module{Name: moduleName, About: about, Guide: guide, Tools: []module.Tool{{
 		Name:        "send_table",
@@ -109,7 +113,7 @@ func (t *tables) draw(ctx context.Context, req module.Request, document, name st
 		return "", fmt.Errorf("encode %s: %w", name, err)
 	}
 
-	picture, err := t.runner.Render(ctx, document, map[string]string{name: string(encoded)})
+	picture, err := t.runner.Render(ctx, document, map[string]string{"style.typ": sharedStyle, name: string(encoded)})
 	if errors.Is(err, typst.ErrTooLarge) || errors.Is(err, typst.ErrLimit) {
 		return "", messaging.Refuse(tooLarge)
 	}

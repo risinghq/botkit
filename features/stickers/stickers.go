@@ -64,7 +64,7 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 	case err != nil:
 		return module.Module{}, fmt.Errorf("set up drawn stickers: %w", err)
 	default:
-		feature.drawer = drawer.WithSystemFonts()
+		feature.drawer = drawer.WithFonts()
 	}
 
 	built.Commands, built.Tools, built.Page = feature.commands(), feature.tools(), feature.library.page()

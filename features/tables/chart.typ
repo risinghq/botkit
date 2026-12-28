@@ -1,15 +1,6 @@
+#import "style.typ": accent, framed, ink, narrow, rule, small, titled
+
 #let data = json("chart.json")
-#let ink = rgb("#1c2024")
-#let muted = rgb("#60646c")
-#let rule = rgb("#d9dce1")
-#let accent = rgb("#2f6fde")
-
-#let width = 400pt
-
-#set page(width: width + 32pt, height: auto, margin: 16pt, fill: white)
-#set text(font: ("Noto Sans", "DejaVu Sans", "Noto Color Emoji"), size: 12pt, fill: ink)
-#set par(leading: 0.55em)
-#set block(spacing: 10pt)
 
 // Every number has as many decimals as the one that needs most: up to three, as in
 // an exchange rate, and none next to thousands.
@@ -23,34 +14,26 @@
   let units = calc.round(calc.abs(value) * calc.pow(10, decimals))
   let whole = str(calc.quo(int(units), calc.pow(10, decimals)))
   let rest = str(calc.rem(int(units), calc.pow(10, decimals)))
-  let grouped = whole.rev().replace(regex("\d{3}(\d)"), run => run.text).clusters()
-  let parts = grouped.chunks(3).map(part => part.join()).join("\u{202f}").rev()
+  let parts = whole.rev().clusters().chunks(3).map(part => part.join()).join("\u{202f}").rev()
 
   if value < 0 and units > 0 { "−" }
   parts
   if decimals > 0 { "." + "0" * (decimals - rest.len()) + rest }
 }
 
+// Each name stands above its bar, so a long one takes nothing from the bars.
 #let bars() = {
   let most = calc.max(..data.values)
-  let room = calc.max(..data.values.map(value => measure(number(value)).width)) + 8pt
-  let names = calc.min(calc.max(..data.labels.map(label => measure(label).width)), 150pt)
-  let longest = width - names - 10pt - room
+  let amounts = data.values.map(value => text(weight: 600, number-width: "tabular", number(value)))
+  let share(value) = if most > 0 { 100% * value / most } else { 0% }
 
-  grid(
-    columns: (names, 1fr),
-    column-gutter: 10pt,
-    row-gutter: 9pt,
-    align: horizon,
-    ..data.labels.zip(data.values).map(((label, value)) => (
-      label,
-      stack(
-        dir: ltr,
-        spacing: 6pt,
-        rect(width: if most > 0 { longest * value / most } else { 0pt }, height: 16pt, fill: accent, radius: (right: 3pt)),
-        align(horizon, box(height: 16pt, align(horizon, number(value)))),
-      ),
-    )).flatten(),
+  stack(
+    spacing: 14pt,
+    ..data.labels.zip(data.values, amounts).map(((label, value, amount)) => stack(
+      spacing: 6pt,
+      grid(columns: (1fr, auto), column-gutter: 12pt, align: bottom, label, amount),
+      block(width: 100%, height: 8pt, radius: 4pt, fill: rule, clip: true, rect(width: share(value), height: 100%, radius: 4pt, fill: accent)),
+    )),
   )
 }
 
@@ -61,55 +44,60 @@
   let low = if least > 0 and least <= high / 2 { 0 } else { least }
   let span = if high > low { high - low } else { 1 }
   let last = data.values.last()
-  let scale = calc.max(..(low, high, last).map(value => measure(number(value)).width)) + 8pt
-  let (across, up) = (width - scale - 4pt, 190pt)
+
+  let named(value, ..style) = text(..style, if value == 0 { "0" } else { number(value) })
+  let at-end = named(last, size: 15pt, weight: 600, fill: accent.mix((ink, 30%)))
+  let on-scale(value) = small(named(value))
+  let scale = calc.max(measure(at-end).width, ..(low, high).map(value => measure(on-scale(value)).width))
+
+  let (across, up) = (narrow - scale - 12pt, 180pt)
   let at(index, value) = (
     across * index / (data.values.len() - 1),
     if high > low { up * (high - value) / span } else { up / 2 },
   )
   let points = data.values.enumerate().map(((index, value)) => at(index, value))
-  let mark(value, ..style) = {
-    let label = text(..style, if value == 0 { "0" } else { number(value) })
+  let mark(value, label) = place(dx: across + 12pt, dy: at(0, value).last() - measure(label).height / 2, label)
 
-    place(dx: across + 8pt, dy: at(0, value).last() - measure(label).height / 2, label)
-  }
-
-  block(width: width, height: up, inset: 0pt, {
+  block(width: 100%, height: up, inset: 0pt, {
     for value in (low, high).dedup() {
-      place(dy: at(0, value).last(), std.line(length: across, stroke: 0.6pt + rule))
+      place(dy: at(0, value).last(), std.line(length: across, stroke: 0.75pt + rule))
+    }
+
+    // A filled area says how much there is, which is true only above zero.
+    if low == 0 {
+      place(curve(
+        fill: accent.transparentize(90%),
+        curve.move((0pt, up)),
+        ..points.map(point => curve.line(point)),
+        curve.line((across, up)),
+        curve.close(),
+      ))
     }
 
     place(curve(
-      stroke: (paint: accent, thickness: 2.2pt, join: "round", cap: "round"),
+      stroke: (paint: accent, thickness: 2.25pt, join: "round", cap: "round"),
       curve.move(points.first()),
       ..points.slice(1).map(point => curve.line(point)),
     ))
 
     let (x, y) = points.last()
-    place(dx: x - 4pt, dy: y - 4pt, circle(radius: 4pt, fill: accent, stroke: 1.5pt + white))
+    place(dx: x - 4.5pt, dy: y - 4.5pt, circle(radius: 4.5pt, fill: accent, stroke: 2pt + white))
 
     // The value where the line ends matters most, so the others give way to it.
-    let apart = value => calc.abs(at(0, value).last() - y) > 16pt
-    for value in (low, high).dedup().filter(apart) { mark(value, size: 10.5pt, fill: muted) }
-    mark(last, weight: "bold", fill: accent)
+    let is-apart(value) = calc.abs(at(0, value).last() - y) > 18pt
+    for value in (low, high).dedup().filter(is-apart) { mark(value, on-scale(value)) }
+    mark(last, at-end)
   })
 
-  let middle = calc.quo(data.labels.len() - 1, 2)
-  let label(value) = text(size: 10.5pt, fill: muted, value)
-  let ends = (label(data.labels.first()), label(data.labels.last()))
+  let has-middle = data.labels.len() > 2 and calc.rem(data.labels.len(), 2) == 1
+  let middle = if has-middle { data.labels.at(calc.quo(data.labels.len(), 2)) }
 
-  block(width: across, {
-    ends.first()
-    h(1fr)
-    if data.labels.len() > 2 and calc.rem(data.labels.len(), 2) == 1 { label(data.labels.at(middle)) }
-    h(1fr)
-    ends.last()
-  })
+  block(above: 10pt, width: across, grid(
+    columns: (1fr, auto, 1fr),
+    align: (left, center, right),
+    small(data.labels.first()), small(middle), small(data.labels.last()),
+  ))
 }
 
-#context {
-  text(size: 16pt, weight: "bold", data.title)
-  block(above: 8pt, below: 14pt, text(size: 11pt, fill: muted, data.measure))
-  if data.kind == "line" { line() } else { bars() }
-  if data.note != "" { block(above: 14pt, text(size: 10pt, fill: muted, data.note)) }
-}
+#show: framed
+#context titled(data.title, narrow, detail: data.measure, note: data.note, if data.kind == "line" { line() } else { bars() })
