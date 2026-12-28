@@ -72,8 +72,12 @@ func TestAMessageForTheBotIsTold(t *testing.T) {
 			ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: new(body), ContextInfo: refers},
 		})
 	}
-	answering := func(author string) *waE2E.ContextInfo {
-		return &waE2E.ContextInfo{StanzaID: new("MSG0"), Participant: new(author), QuotedMessage: text("It rains.")}
+	// The account is linked to the bot, to the phone of a person and to a second bot.
+	bot, secondBot := jid(ownPhone), jid(ownPhone)
+	bot.Device, secondBot.Device = 7, 8
+
+	answering := func(author string, id types.MessageID) *waE2E.ContextInfo {
+		return &waE2E.ContextInfo{StanzaID: new(id), Participant: new(author), QuotedMessage: text("It rains.")}
 	}
 
 	for name, test := range map[string]struct {
@@ -90,12 +94,18 @@ func TestAMessageForTheBotIsTold(t *testing.T) {
 		"a tag of someone else": {
 			inGroup("@51900000001 hello", &waE2E.ContextInfo{MentionedJID: []string{alicePhone}}), false, "@51900000001 hello",
 		},
-		"a reply to the bot":        {inGroup(question, answering(ownLID)), true, question},
-		"a reply to someone else":   {inGroup(question, answering(aliceLID)), false, question},
+		"a reply to the bot": {inGroup(question, answering(ownLID, whatsapp.NewID(bot))), true, question},
+		"a reply to the person on the same account": {
+			inGroup(question, answering(ownLID, "3A5F0C1D2E3B4A596877")), false, question,
+		},
+		"a reply to another bot on the same account": {
+			inGroup(question, answering(ownLID, whatsapp.NewID(secondBot))), false, question,
+		},
+		"a reply to someone else":   {inGroup(question, answering(aliceLID, "MSG0")), false, question},
 		"a message in a group":      {inGroup(greeting, nil), false, greeting},
 		"a message in its own chat": {incoming(jid(alicePhone), jid(alicePhone), text(greeting)), true, greeting},
 	} {
-		evt, _ := whatsapp.Translate(test.evt, jid(ownPhone), jid(ownLID))
+		evt, _ := whatsapp.Translate(test.evt, bot, jid(ownLID))
 
 		received, ok := evt.(messaging.MessageReceived)
 		if !ok {
@@ -107,9 +117,9 @@ func TestAMessageForTheBotIsTold(t *testing.T) {
 			t.Errorf("%s: for the bot = %t, text %q; want %t, %q", name, got.ForBot(), got.WithoutTag(), test.forBot, test.rest)
 		}
 
-		if test.rest == question && (got.Quoted == nil || got.Quoted.ID != "MSG0" || got.Quoted.Text != "It rains." ||
+		if test.rest == question && (got.Quoted == nil || got.Quoted.Text != "It rains." ||
 			!strings.HasSuffix(string(got.Quoted.Sender), "@lid")) {
-			t.Errorf("%s: quoted = %+v, want MSG0 from its hidden address", name, got.Quoted)
+			t.Errorf("%s: quoted = %+v, want the message from its hidden address", name, got.Quoted)
 		}
 	}
 }

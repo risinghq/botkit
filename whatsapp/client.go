@@ -243,7 +243,7 @@ func (c *Client) EditText(ctx context.Context, sent messaging.Sent, text string)
 	}
 
 	for _, id := range sent.IDs {
-		_, err = c.wa.SendMessage(ctx, jid, c.wa.BuildEdit(chat, id, c.textMessage(ctx, jid, text)))
+		_, err = c.wa.SendMessage(ctx, jid, c.wa.BuildEdit(chat, id, c.textMessage(ctx, jid, text)), c.marked())
 		if err != nil {
 			return sent, fmt.Errorf("edit message %s: %w", id, err)
 		}
@@ -281,7 +281,7 @@ func (c *Client) SendImage(ctx context.Context, recipient messaging.Address, img
 		msg.Caption = new(format(img.Caption))
 	}
 
-	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{ImageMessage: msg})
+	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{ImageMessage: msg}, c.marked())
 	if err != nil {
 		return fmt.Errorf("send image to %s: %w", recipient, err)
 	}
@@ -328,7 +328,7 @@ func (c *Client) SendSticker(ctx context.Context, recipient messaging.Address, s
 		msg = withSound(picture, sound)
 	}
 
-	_, err = c.wa.SendMessage(ctx, jid, msg)
+	_, err = c.wa.SendMessage(ctx, jid, msg, c.marked())
 	if err != nil {
 		return fmt.Errorf("send sticker to %s: %w", recipient, err)
 	}
@@ -361,7 +361,7 @@ func (c *Client) SendAudio(ctx context.Context, recipient messaging.Address, aud
 		return err
 	}
 
-	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{AudioMessage: msg})
+	_, err = c.wa.SendMessage(ctx, jid, &waE2E.Message{AudioMessage: msg}, c.marked())
 	if err != nil {
 		return fmt.Errorf("send audio to %s: %w", recipient, err)
 	}
@@ -396,7 +396,7 @@ func (c *Client) SendFile(ctx context.Context, recipient messaging.Address, file
 		return fmt.Errorf("upload file for %s: %w", recipient, err)
 	}
 
-	_, err = c.wa.SendMessage(ctx, jid, fileMessage(file, &uploaded))
+	_, err = c.wa.SendMessage(ctx, jid, fileMessage(file, &uploaded), c.marked())
 	if err != nil {
 		return fmt.Errorf("send file to %s: %w", recipient, err)
 	}
@@ -462,7 +462,7 @@ func (c *Client) SendPoll(ctx context.Context, recipient messaging.Address, poll
 		choices = len(poll.Options)
 	}
 
-	_, err = c.wa.SendMessage(ctx, jid, c.wa.BuildPollCreation(poll.Question, poll.Options, choices))
+	_, err = c.wa.SendMessage(ctx, jid, c.wa.BuildPollCreation(poll.Question, poll.Options, choices), c.marked())
 	if err != nil {
 		return fmt.Errorf("send poll to %s: %w", recipient, err)
 	}
@@ -551,7 +551,7 @@ func (c *Client) sendText(
 		}
 	}
 
-	response, err := c.wa.SendMessage(ctx, jid, c.textMessage(ctx, jid, text, notified...))
+	response, err := c.wa.SendMessage(ctx, jid, c.textMessage(ctx, jid, text, notified...), c.marked())
 	if err != nil {
 		return messaging.Sent{}, fmt.Errorf("send text to %s: %w", recipient, err)
 	}
@@ -611,7 +611,7 @@ func (c *Client) receiver(ctx context.Context, handle func(messaging.Event)) fun
 			return
 		}
 
-		evt, ok := translate(raw, self{phone: c.wa.Store.GetJID(), lid: c.wa.Store.GetLID()})
+		evt, ok := translate(raw, c.self())
 		if !ok {
 			return
 		}
