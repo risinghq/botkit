@@ -54,8 +54,11 @@ website.
 - In a group, it answers a message that tags it or replies to it. It ignores the
   rest, except where the operator lets it [join in](#joining-in).
 - It ignores private chats unless `AZUMI_DIRECT_CHATS` is `true`.
-- On WhatsApp, the answer notifies the person who asked, and their message shows
-  as read.
+- On WhatsApp, an answer in a group is a reply to the message, so it is clear
+  who it is for. It notifies the person who asked, and their message shows as
+  read.
+- When someone edits a message within 15 minutes to tag the bot, it answers the
+  new version. It ignores edits of messages it already answered.
 
 It sees the picture or sticker of the message, or else that of the message it
 replies to. It hears [voice messages](#voice-messages), and does not watch

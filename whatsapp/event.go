@@ -99,6 +99,11 @@ func toMessage(evt *events.Message, bot self) (messaging.Message, bool) {
 	user := address(phoneJID(info.Sender, info.SenderAlt))
 	refers := contextInfo(msg)
 
+	tag := bot.tagOf(refers)
+	if edited && tag == "" {
+		tag = bot.tagIn(text)
+	}
+
 	return messaging.Message{
 		ID:       messageID,
 		Chat:     address(chatJID(info.MessageSource)),
@@ -109,7 +114,7 @@ func toMessage(evt *events.Message, bot self) (messaging.Message, bool) {
 		Group:    info.IsGroup,
 		FromMe:   info.IsFromMe,
 		Text:     text,
-		Tag:      bot.tagOf(refers),
+		Tag:      tag,
 		Media:    media,
 		Quoted:   bot.quoted(refers),
 		Time:     info.Timestamp,
@@ -188,19 +193,32 @@ func innerMessage(msg *waE2E.Message) *waE2E.Message {
 // contextInfo is what msg refers to: the people it mentions and the message it
 // replies to.
 func contextInfo(msg *waE2E.Message) *waE2E.ContextInfo {
+	refers := contextOf(msg)
+	if refers == nil {
+		return nil
+	}
+
+	return *refers
+}
+
+// contextOf is where msg keeps its contextInfo, or nil when it has no place for
+// one.
+func contextOf(msg *waE2E.Message) **waE2E.ContextInfo {
 	switch {
 	case msg.GetExtendedTextMessage() != nil:
-		return msg.GetExtendedTextMessage().GetContextInfo()
+		return &msg.ExtendedTextMessage.ContextInfo
 	case msg.GetImageMessage() != nil:
-		return msg.GetImageMessage().GetContextInfo()
+		return &msg.ImageMessage.ContextInfo
 	case msg.GetVideoMessage() != nil:
-		return msg.GetVideoMessage().GetContextInfo()
+		return &msg.VideoMessage.ContextInfo
 	case msg.GetDocumentMessage() != nil:
-		return msg.GetDocumentMessage().GetContextInfo()
+		return &msg.DocumentMessage.ContextInfo
 	case msg.GetAudioMessage() != nil:
-		return msg.GetAudioMessage().GetContextInfo()
+		return &msg.AudioMessage.ContextInfo
 	case msg.GetStickerMessage() != nil:
-		return msg.GetStickerMessage().GetContextInfo()
+		return &msg.StickerMessage.ContextInfo
+	case msg.GetPollCreationMessage() != nil:
+		return &msg.PollCreationMessage.ContextInfo
 	default:
 		return nil
 	}
@@ -215,6 +233,19 @@ func (s self) is(jid types.JID) bool {
 	jid = jid.ToNonAD()
 
 	return !jid.IsEmpty() && (jid == s.phone.ToNonAD() || jid == s.lid.ToNonAD())
+}
+
+// tagIn finds the mention of the bot in text itself, for an edit that does not
+// list whom it mentions.
+func (s self) tagIn(text string) string {
+	for word := range strings.FieldsSeq(text) {
+		number, isMention := strings.CutPrefix(strings.TrimRight(word, ".,;:!?"), "@")
+		if isMention && number != "" && (number == s.phone.User || number == s.lid.User) {
+			return "@" + number
+		}
+	}
+
+	return ""
 }
 
 // tagOf returns how the text of a message mentions the bot, or "".

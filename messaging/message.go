@@ -53,7 +53,8 @@ type Message struct {
 	Quoted *Quoted
 	Time   time.Time
 	// Edited is set when the author changed a message the bot may have had
-	// before. ID is that of the first version. Only a Screener gets it.
+	// before. ID is that of the first version. A Screener gets every edit, and the
+	// App only one that turns a message it did not want into one it wants.
 	Edited bool
 	// Pressed is set when the author pressed a Button, and Text is its command.
 	// A Screener does not get it, for the author wrote nothing.
