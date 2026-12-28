@@ -264,6 +264,22 @@ func TestRenderPackagePath(t *testing.T) {
 	}
 }
 
+func TestWithFontsBringsInter(t *testing.T) {
+	t.Parallel()
+
+	const document = `#set page(width: auto, height: auto)
+#set text(font: "Inter", fallback: false)
+#context for weight in (400, 500, 600) {
+  assert(measure(text(weight: weight)[Hola]).width > 0pt)
+}
+Hola`
+
+	_, err := newRunner(t, "", typst.DefaultLimits()).WithFonts().Render(context.Background(), document, nil)
+	if err != nil {
+		t.Fatalf("Render in Inter: %v", err)
+	}
+}
+
 func TestRenderCanceled(t *testing.T) {
 	t.Parallel()
 

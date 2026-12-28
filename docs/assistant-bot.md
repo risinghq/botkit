@@ -164,9 +164,10 @@ when the point is in the numbers. Anyone can also ask for one.
 - A bar chart compares 2 to 15 numbers, none below 0.
 - A line chart shows 2 to 60 numbers over time.
 
-This needs `typst` and `prlimit` on the `PATH` of the bot, and it draws with the
-fonts of the machine: Noto Sans, or DejaVu Sans, and Noto Color Emoji. Without
-the programs the bot sends neither.
+This needs `typst` and `prlimit` on the `PATH` of the bot. Without them the bot
+sends neither. The text is in Inter, which comes with the bot. Emoji and other
+scripts use the fonts of the machine: Noto Color Emoji, and Noto Sans or DejaVu
+Sans.
 
 ## Screenshots
 
