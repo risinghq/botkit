@@ -92,27 +92,25 @@ func openStore(ctx context.Context, cmd Command, env *config.Env) (configuration
 
 // fillFrom adds to cfg what the bot keeps in its store and beside it.
 func fillFrom(ctx context.Context, database *sql.DB, cfg configuration, cmd Command, env *config.Env) (configuration, error) {
-	cfg, err := withPassword(cfg)
+	password, isFirstStart, err := sitePassword(cfg)
 	if err != nil {
 		return configuration{}, err
 	}
 
-	safe, err := vault.New(ctx, database, cfg.password)
+	safe, err := vault.New(ctx, database, password)
 	if err != nil {
 		return configuration{}, fmt.Errorf("open the vault: %w", err)
 	}
 
 	if cfg.site {
-		saved, err := readSaved(ctx, cmd, env, database, safe)
+		cfg, err = readSaved(ctx, cmd, env, database, safe)
 		if err != nil {
 			return configuration{}, err
 		}
-
-		saved.password, saved.isFirstStart = cfg.password, cfg.isFirstStart
-		cfg = saved
 	}
 
 	cfg.database, cfg.vault = database, safe
+	cfg.password, cfg.isFirstStart = password, isFirstStart
 
 	return cfg, nil
 }

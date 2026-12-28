@@ -113,7 +113,7 @@ type configuration struct {
 
 	// The rest comes from openStore.
 
-	// password opens the website and the vault. withPassword finds it.
+	// password opens the website and the vault.
 	password string
 	// isFirstStart is set when this start made the password.
 	isFirstStart bool

@@ -39,14 +39,14 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 		return ExitFailure
 	}
 
-	cfg, err = withPassword(cfg)
+	password, _, err := sitePassword(cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s %s: %v\n", cmd.Name, signInName, err)
 
 		return ExitFailure
 	}
 
-	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http, cfg.password))
+	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http, password))
 	if err != nil {
 		return ExitFailure
 	}

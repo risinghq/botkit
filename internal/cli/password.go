@@ -19,49 +19,53 @@ const (
 	onlyOwner = 0o600
 )
 
-// withPassword returns cfg with the password of its website: the one in the
-// environment, or the one that the first start of the bot made beside the store.
-func withPassword(cfg configuration) (configuration, error) {
-	cfg.password = cfg.http.Password
-	if !cfg.site || cfg.password != "" {
-		return cfg, nil
+// sitePassword returns the password of the website: the one in the environment, or
+// the one that the first start of the bot makes beside the store. It is empty for a
+// bot without a website.
+func sitePassword(cfg configuration) (password string, isNew bool, err error) {
+	if !cfg.site || cfg.http.Password != "" {
+		return cfg.http.Password, false, nil
 	}
 
 	path := cfg.shared.Store + passwordSuffix
 
-	made, err := makePassword(path)
-	if err == nil {
-		cfg.password, cfg.isFirstStart = made, true
+	password, err = makePassword(path)
+	if errors.Is(err, fs.ErrExist) {
+		password, err = readPassword(path)
 
-		return cfg, nil
+		return password, false, err
 	}
 
-	if !errors.Is(err, fs.ErrExist) {
-		return cfg, fmt.Errorf("make the password of the website: %w", err)
-	}
-
-	kept, err := os.ReadFile(path) // #nosec G304 -- the operator names the store.
 	if err != nil {
-		return cfg, fmt.Errorf("read the password of the website: %w", err)
+		return "", false, fmt.Errorf("make the password of the website: %w", err)
 	}
 
-	cfg.password = strings.TrimSpace(string(kept))
-	if len(cfg.password) < config.MinSecret {
-		return cfg, fmt.Errorf("%s: %w: delete the file to get a new password", path, config.ErrWeakToken)
-	}
-
-	return cfg, nil
+	return password, true, nil
 }
 
 // makePassword fails with fs.ErrExist when path has a password.
 func makePassword(path string) (string, error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, onlyOwner) // #nosec G304 -- the operator names the store.
 	if err != nil {
-		return "", err //nolint:wrapcheck // withPassword wraps it.
+		return "", err //nolint:wrapcheck // sitePassword wraps it.
 	}
 
 	password := rand.Text()
 	_, err = file.WriteString(password + "\n")
 
 	return password, errors.Join(err, file.Close())
+}
+
+func readPassword(path string) (string, error) {
+	kept, err := os.ReadFile(path) // #nosec G304 -- the operator names the store.
+	if err != nil {
+		return "", fmt.Errorf("read the password of the website: %w", err)
+	}
+
+	password := strings.TrimSpace(string(kept))
+	if len(password) < config.MinSecret {
+		return "", fmt.Errorf("%s: %w: delete the file to get a new password", path, config.ErrWeakToken)
+	}
+
+	return password, nil
 }
