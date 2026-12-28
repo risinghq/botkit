@@ -46,7 +46,8 @@ To run it on Discord, [create its Discord user](discord.md), then start it with
   ask for it later.
 - Ask for a sticker with sound: that of the video, that of a voice message you
   reply to, or words it speaks. Only recent versions of WhatsApp play it.
-- Ask it to compare things, and it sends the table as a [picture](#tables).
+- Ask it to compare things, and it sends a
+  [table or a chart](#tables-and-charts) as a picture.
 - Ask for a table or a text as a file, such as a CSV.
 - Ask it to say something aloud, and it sends a voice message. That needs a
   [speech server](configuration.md#text-to-speech).
@@ -154,11 +155,18 @@ The terms of YouTube forbid downloads unless YouTube or the owner of the video
 allows them. Leave `youtube.New` out of the bot if that matters where you run
 it.
 
-## Tables
+## Tables and charts
+
+The bot answers with a picture when a list is long, when it compares things, or
+when the point is in the numbers. Anyone can also ask for one.
+
+- A table has up to 6 columns and 30 rows, which can stand in groups.
+- A bar chart compares 2 to 15 numbers, none below 0.
+- A line chart shows 2 to 60 numbers over time.
 
 This needs `typst` and `prlimit` on the `PATH` of the bot, and it draws with the
 fonts of the machine: Noto Sans, or DejaVu Sans, and Noto Color Emoji. Without
-the programs the bot sends no tables. A table has up to 6 columns and 20 rows.
+the programs the bot sends neither.
 
 ## Screenshots
 

@@ -115,7 +115,9 @@ People ask for all of these in their own words:
   [from the web](#files-and-voice-notes).
 - **Voice notes.** It says something aloud.
 - **Polls.** It asks the chat to vote, with 2 to 12 options.
-- **Layouts.** It draws a table, a timetable or a card as a picture.
+- **Tables and charts.** It sends a long list, a comparison or numbers as a
+  picture ([what fits in one](assistant-bot.md#tables-and-charts)).
+- **Layouts.** It draws a timetable, a diagram or a card as a picture.
 - **Screenshots.** It sends a picture of [a web page](#layouts-and-screenshots).
 - **YouTube.** It finds a video, says what is in it, or sends it, its audio or a
   sticker of it ([how](#youtube)).
@@ -470,7 +472,8 @@ The operator turns these off and on under Features:
 | `listening`          | The bot hears no voice messages.                        |
 | `voice notes`        | The bot does not speak.                                 |
 | `polls`              | The bot asks nobody to vote.                            |
-| `layouts`            | The bot draws no tables or cards.                       |
+| `tables`             | The bot writes long lists and numbers as text.          |
+| `layouts`            | The bot draws no timetables, diagrams or cards.         |
 | `screenshots`        | The bot sends no pictures of web pages.                 |
 | `youtube`            | The bot finds, reads and sends no videos of YouTube.    |
 | `dollar`             | The bot looks for the exchange rate on the web.         |
