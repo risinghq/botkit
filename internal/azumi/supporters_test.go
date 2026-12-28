@@ -62,7 +62,7 @@ func TestASupporterGetsMoreAnswers(t *testing.T) {
 
 	expect(t, room.Write("luis", tag+" one"), "one")
 	expect(t, room.Write("luis", tag+" two"), "two")
-	expect(t, room.Write("luis", tag+" three"), "That is over your limit of 2 messages a minute. Try again in 60 seconds.")
+	expectSign(t, room.Write("luis", tag+" three"), "⏳")
 
 	room.Press("limits", "People", "Set limit", "luis", `{"limit": 3}`)
 

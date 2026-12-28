@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Request is what the model was asked.
@@ -42,6 +43,23 @@ type Step struct {
 	blocks []block
 	stop   string
 	fails  bool
+
+	searches int
+	takes    time.Duration
+}
+
+// After is the step, which takes that long.
+func (s Step) After(takes time.Duration) Step {
+	s.takes = takes
+
+	return s
+}
+
+// Searching is the step, which the API charges for that many searches of the web.
+func (s Step) Searching(times int) Step {
+	s.searches = times
+
+	return s
 }
 
 type block map[string]any
@@ -137,6 +155,8 @@ func (m *Model) serve(writer http.ResponseWriter, req *http.Request) {
 	}
 
 	step := m.take(sent.request())
+	time.Sleep(step.takes)
+
 	if step.fails {
 		http.Error(writer, `{"type":"error","error":{"type":"invalid_request_error","message":"no"}}`, http.StatusBadRequest)
 
@@ -147,7 +167,9 @@ func (m *Model) serve(writer http.ResponseWriter, req *http.Request) {
 
 	err = json.NewEncoder(writer).Encode(block{
 		"type": "message", "role": "assistant", "content": step.blocks, "stop_reason": step.stop,
-		"usage": block{"input_tokens": 1, "output_tokens": 1},
+		"usage": block{
+			"input_tokens": 1, "output_tokens": 1, "server_tool_use": block{"web_search_requests": step.searches},
+		},
 	})
 	if err != nil {
 		m.tb.Errorf("aitest: write the answer: %v", err)

@@ -29,6 +29,8 @@ it there. Most of the settings below are on the website too
 | `AZUMI_MODEL`                 | `claude-haiku-5-5`                   | Model that answers.                                                                                                  |
 | `AZUMI_TIME_ZONE`             | `UTC`                                | Time zone of the group, such as `America/Lima`.                                                                      |
 | `AZUMI_PER_MINUTE`            | `1`                                  | Messages a minute that each person gets answered, at least 1.                                                        |
+| `AZUMI_PER_MINUTE_GROUP`      | `20`                                 | Messages a minute that all of a group gets answered together. `0` is no limit.                                       |
+| `AZUMI_CENTS_PER_DAY`         | `0`                                  | US cents that the bot may [spend on models in a day](#limits). `0` is no limit.                                      |
 | `AZUMI_DIRECT_CHATS`          | `false`                              | Answer in private chats too, without a tag.                                                                          |
 | `AZUMI_TIMEOUT`               | `3m`                                 | Longest time for one answer, at least 1s.                                                                            |
 | `AZUMI_VOICES`                | `alloy,echo,fable,onyx,nova,shimmer` | Voices that people can ask for, by the names of the speech server.                                                   |
@@ -65,7 +67,16 @@ replies to. It hears [voice messages](#voice-messages), and does not watch
 videos: of a YouTube video it reads [the captions](#youtube). When it searched
 the web, the links it used come after the answer.
 
-When no answer comes, it says that it got tangled up.
+It also tells the author some things with a reaction on their message, or with a
+text where the chat service refuses the emoji:
+
+| Reaction | Meaning                                                                |
+| -------- | ---------------------------------------------------------------------- |
+| 👀       | The answer takes longer than 4 seconds. It goes when the answer comes. |
+| ⏳       | The person or the group is over its [limit](#limits).                  |
+| 😴       | The bot has spent what it may today.                                   |
+| ⚠️       | The answer failed. Ask again.                                          |
+| ✅       | It forgot the conversation after `/reset`.                             |
 
 ### Voice messages
 
@@ -85,14 +96,23 @@ note. The words stay in the conversation, as those of a written question do.
 ## Limits
 
 Each person gets `AZUMI_PER_MINUTE` messages a minute answered, across all
-chats. Over that, the bot says once how long to wait, and then stays silent
-until the wait is over. A supporter gets `AZUMI_PER_MINUTE_SUPPORTERS`. The
-operator can give one person another limit, which comes before both.
+chats. A supporter gets `AZUMI_PER_MINUTE_SUPPORTERS`. The operator can give one
+person another limit, which comes before both. All of a group together gets
+`AZUMI_PER_MINUTE_GROUP`.
+
+Over a limit, the bot reacts ⏳ to the first message of a person in a minute and
+ignores the rest.
+
+Set `AZUMI_CENTS_PER_DAY` to stop the bot for the day once the models have cost
+that much. It then reacts 😴 and does not join in until midnight in
+`AZUMI_TIME_ZONE`. Reminders and summaries go on, and add to the cost. Answers
+already on their way can take it a little over.
 
 ## The conversation
 
-A chat has one conversation. The bot keeps its last 10 questions and answers,
-with no end date. Anyone starts over by tagging the bot with `/reset`.
+A chat has one conversation. The bot keeps its last 10 to 20 questions and
+answers, with no end date: at 21 it drops all but the last 10. Anyone starts
+over by tagging the bot with `/reset`.
 
 ## What it keeps and does
 

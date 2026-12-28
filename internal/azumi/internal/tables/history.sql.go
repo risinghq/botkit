@@ -37,20 +37,21 @@ func (q *Queries) AddExchange(ctx context.Context, arg AddExchangeParams) error 
 	return err
 }
 
-const keepExchanges = `-- name: KeepExchanges :exec
+const cutExchanges = `-- name: CutExchanges :exec
 DELETE FROM azumi_exchanges WHERE azumi_exchanges.chat = ?1 AND azumi_exchanges.id NOT IN (
     SELECT id FROM azumi_exchanges WHERE chat = ?1 ORDER BY id DESC LIMIT ?2
-)
+) AND (SELECT count(*) FROM azumi_exchanges WHERE chat = ?1) > CAST(?3 AS INTEGER)
 `
 
-type KeepExchangesParams struct {
+type CutExchangesParams struct {
 	Chat messaging.Address
+	Kept int64
 	Most int64
 }
 
-// KeepExchanges drops all but the last most of a chat.
-func (q *Queries) KeepExchanges(ctx context.Context, arg KeepExchangesParams) error {
-	_, err := q.db.ExecContext(ctx, keepExchanges, arg.Chat, arg.Most)
+// CutExchanges drops all but the last kept of a chat that has more than most.
+func (q *Queries) CutExchanges(ctx context.Context, arg CutExchangesParams) error {
+	_, err := q.db.ExecContext(ctx, cutExchanges, arg.Chat, arg.Kept, arg.Most)
 	return err
 }
 

@@ -39,11 +39,21 @@ func openGroup(t *testing.T, bot botkit.Bot, opts ...botkittest.Option) (*botkit
 		botkittest.Setting("AZUMI_API_KEY", "test-key"),
 		botkittest.Setting("AZUMI_API_URL", model.URL),
 		botkittest.Setting("BOTKIT_SITE_PASSWORD", "a-password-of-the-test"),
+		botkittest.Setting("AZUMI_PER_MINUTE_GROUP", "0"),
 	}, opts...)...), model
 }
 
 // unlimited is for a test that writes a lot as one member.
 func unlimited() botkittest.Option { return botkittest.Setting("AZUMI_PER_MINUTE", "1000") }
+
+// expectSign fails unless the bot did nothing but react with emoji.
+func expectSign(t *testing.T, got botkittest.Answer, emoji string) {
+	t.Helper()
+
+	if got.Reaction != emoji || len(got.Messages) != 0 {
+		t.Errorf("the bot reacted with %q and said %q, want only %q", got.Reaction, got.Text(), emoji)
+	}
+}
 
 func expect(t *testing.T, got botkittest.Answer, want string) {
 	t.Helper()
@@ -110,13 +120,13 @@ func TestAPersonOverTheLimitIsToldOnce(t *testing.T) {
 	room.Advance(20 * time.Second)
 
 	refused := room.Write(ana, tag+" two")
-	expect(t, refused, "That is over your limit of 1 message a minute. Try again in 40 seconds.")
+	expectSign(t, refused, "⏳")
 
-	if refused.Read || refused.Notified != ana {
-		t.Errorf("the refusal was %+v", refused)
+	if refused.Read {
+		t.Error("the refused message shows as read")
 	}
 
-	expect(t, room.Write(ana, tag+" two"), "")
+	expectSign(t, room.Write(ana, tag+" two"), "")
 	expect(t, room.Write("luis", tag+" two"), "two")
 
 	room.Advance(40 * time.Second)
@@ -146,38 +156,40 @@ func TestTheOperatorChangesTheLimitOfAPerson(t *testing.T) {
 
 	expect(t, room.Write(ana, tag+" one"), "one")
 	expect(t, room.Write(ana, tag+" two"), "two")
-	expect(t, room.Write(ana, tag+" three"), "That is over your limit of 2 messages a minute. Try again in 60 seconds.")
+	expectSign(t, room.Write(ana, tag+" three"), "⏳")
 
 	room.Advance(time.Minute)
 	room.Press(feature, people, "Back to default", ana, `{}`)
 
 	expect(t, room.Write(ana, tag+" three"), "three")
-	expect(t, room.Write(ana, tag+" four"), "That is over your limit of 1 message a minute. Try again in 60 seconds.")
+	expectSign(t, room.Write(ana, tag+" four"), "⏳")
 }
 
 func TestAChatHasOneConversationUntilAReset(t *testing.T) {
 	t.Parallel()
 
-	const past = 10
+	const kept, most = 10, 20
 
 	room, model := newGroup(t, unlimited())
 
-	for range past + 1 {
+	for range most + 1 {
 		model.Next(aitest.Says("yes"))
 		room.Write(ana, tag+" and now?")
+	}
+
+	if turns := model.Heard().Turns; len(turns) != 2*most+1 {
+		t.Errorf("the model heard %d turns, want %d exchanges and the question", len(turns), most)
 	}
 
 	room.SkipAhead(30 * 24 * time.Hour)
 	model.Next(aitest.Says("yes"))
 	room.Write("luis", tag+" still there?")
 
-	if turns := model.Heard().Turns; len(turns) != 2*past+1 {
-		t.Errorf("the model heard %d turns, want %d exchanges and the question", len(turns), past)
+	if turns := model.Heard().Turns; len(turns) != 2*kept+1 {
+		t.Errorf("after the cut the model heard %d turns, want %d exchanges and the question", len(turns), kept)
 	}
 
-	if got := room.Write(ana, tag+" /RESET please").Text(); !strings.HasPrefix(got, "Done, I forgot") {
-		t.Errorf("a reset was answered with %q", got)
-	}
+	expectSign(t, room.Write(ana, tag+" /RESET please"), "✅")
 
 	model.Next(aitest.Says("no"))
 	room.Write(ana, tag+" what did I say?")
@@ -222,7 +234,7 @@ func TestAFailedAnswerSaysSo(t *testing.T) {
 	room, model := newGroup(t, unlimited())
 	model.Next(aitest.Fails(), aitest.Says("Here again."))
 
-	expect(t, room.Write(ana, tag+" hello"), "I got tangled up with that one. Could you ask me again?")
+	expectSign(t, room.Write(ana, tag+" hello"), "⚠️")
 	expect(t, room.Write(ana, tag+" hello"), "Here again.")
 
 	if turns := model.Heard().Turns; len(turns) != 1 {

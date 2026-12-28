@@ -34,7 +34,7 @@ status 1.
 | `BOTKIT_RATE_LIMIT_REQUESTS` | latex `5`, others `20`                          | Messages each user may send per period, at least 1. The azumi bot has [its own limits](azumi.md#limits) instead of these three. |
 | `BOTKIT_RATE_LIMIT_PERIOD`   | `1m`                                            | How long a message counts against the limit, at least 1ms.                                                                      |
 | `BOTKIT_RATE_LIMIT_COOLDOWN` | latex `5m`, others `1m`                         | Least time between two notices to a user who stays over the limit.                                                              |
-| `BOTKIT_MAX_IN_FLIGHT`       | `10`                                            | Messages handled at once, at least 1. Beyond it the bot reacts ⚠️ and sends a busy notice.                                      |
+| `BOTKIT_MAX_IN_FLIGHT`       | `10`                                            | Messages handled at once, at least 1. Up to 100 more wait. Beyond that the bot reacts ⚠️ and sends a busy notice.               |
 | `BOTKIT_OWN_MESSAGES`        | `false`                                         | Answer messages sent from the bot's own account.                                                                                |
 | `BOTKIT_ALLOW_ONLY`          | none                                            | Users the bot answers. Everyone else is ignored. Empty answers everyone.                                                        |
 | `BOTKIT_CHATS`               | none                                            | Places the bot works in ([below](#limit-the-bot-to-some-chats)). Empty means everywhere.                                        |

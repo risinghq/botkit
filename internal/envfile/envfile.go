@@ -105,7 +105,7 @@ var docs = []doc{
 	{config.KeyRateLimitPeriod, "How long a request counts against the limit, as a Go duration."},
 	{config.KeyRateLimitCooldown, "Least time between two notices to a user who stays over the limit, " +
 		"as a Go duration."},
-	{config.KeyMaxInFlight, `Messages handled at once. Beyond it the bot answers "too many requests".`},
+	{config.KeyMaxInFlight, `Messages handled at once. Up to 100 more wait. Beyond that the bot answers "too many requests".`},
 	{config.KeyOwnMessages, "Answer messages sent from the bot's own account."},
 	{config.KeyAllowOnly, "Comma-separated users the bot answers. Messages from anyone else are ignored. " +
 		"Empty answers everyone. Useful to test a bot on an account others also message."},

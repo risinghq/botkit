@@ -231,7 +231,8 @@ func TestMaxInFlightHolds(t *testing.T) {
 
 	const (
 		limit    = 2
-		messages = limit + bot.RefusalSlots // every refusal fits its bound and is answered
+		accepted = limit + bot.MaxWaiting
+		refused  = bot.RefusalSlots // every refusal fits its bound and is answered
 	)
 
 	var (
@@ -257,34 +258,23 @@ func TestMaxInFlightHolds(t *testing.T) {
 
 	env := start(t, app, bot.Options{MaxInFlight: limit})
 
-	for i := range messages {
+	for i := range accepted + refused {
 		env.client.Deliver(direct(messaging.Address(fmt.Sprintf("519000010%02d@s.whatsapp.net", i)), "!work"))
 	}
 
 	eventually(t, "the slots to fill", func() bool { return load.running.Load() == limit })
 
 	reasons := env.rec.reasons()
-	if len(reasons) != messages-limit || slices.ContainsFunc(reasons, func(s string) bool { return s != reasonBusy }) {
-		t.Errorf("dropped for %v, want %d busy", reasons, messages-limit)
+	if len(reasons) != refused || slices.ContainsFunc(reasons, func(s string) bool { return s != reasonBusy }) {
+		t.Errorf("dropped for %v, want %d busy", reasons, refused)
 	}
 
 	eventually(t, "a reaction and a notice per refused message", func() bool {
-		return len(env.client.Reactions()) == messages-limit && len(env.client.Sent()) == messages-limit
+		return len(env.client.Reactions()) == refused && len(env.client.Sent()) == refused
 	})
 
 	close(release)
-	eventually(t, "the held handlers", func() bool { return handled.Load() == limit })
-
-	// Freed slots take new messages. A slot is free only some time after its
-	// handler is done, so the first of these may still be refused.
-	for sender := messages; handled.Load() == limit; sender++ {
-		if sender == 2*messages {
-			t.Fatal("no message was handled after the slots freed")
-		}
-
-		env.client.Deliver(direct(messaging.Address(fmt.Sprintf("519000010%02d@s.whatsapp.net", sender)), "!again"))
-		time.Sleep(10 * time.Millisecond)
-	}
+	eventually(t, "every message that waited", func() bool { return handled.Load() == accepted })
 
 	if got := load.peak.Load(); got > limit {
 		t.Errorf("%d handlers ran at once, limit %d", got, limit)
@@ -335,7 +325,7 @@ func TestRefusalRepliesAreBounded(t *testing.T) {
 			name:    "busy",
 			opts:    bot.Options{MaxInFlight: limit},
 			reason:  reasonBusy,
-			handled: limit,
+			handled: limit + bot.MaxWaiting,
 			sender: func(i int) messaging.Address {
 				return messaging.Address(fmt.Sprintf("519000010%02d@s.whatsapp.net", i))
 			},

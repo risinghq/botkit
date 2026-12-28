@@ -13,16 +13,21 @@ import (
 	"github.com/risinghq/botkit/messaging"
 )
 
-// maxExchanges is how much of its conversation a chat keeps. It has no age,
-// because a group goes on where it was after a quiet week.
-const maxExchanges = 10
+// A chat keeps its last keptExchanges, with no age, because a group goes on where it
+// was after a quiet week. The conversation grows to mostExchanges before it is cut
+// back to them: the API reads a conversation from its cache only while its start stays
+// the same, and dropping one exchange with each answer would change it every time.
+const (
+	keptExchanges = 10
+	mostExchanges = 20
+)
 
 // history is the one conversation that each chat has with the bot, whoever asks.
 type history struct{ tables *tables.Store }
 
 // of is the conversation of chat, oldest first.
 func (h history) of(ctx context.Context, chat messaging.Address) ([]ai.Exchange, error) {
-	rows, err := h.tables.LastExchanges(ctx, tables.LastExchangesParams{Chat: chat, Most: maxExchanges})
+	rows, err := h.tables.LastExchanges(ctx, tables.LastExchangesParams{Chat: chat, Most: mostExchanges})
 	if err != nil {
 		return nil, fmt.Errorf("read the conversation: %w", err)
 	}
@@ -47,7 +52,7 @@ func (h history) save(ctx context.Context, msg messaging.Message, made ai.Exchan
 			change.AddExchange(ctx, tables.AddExchangeParams{
 				Chat: msg.Chat, Asker: asked.From, Question: asked.Text, Used: made.Used, Answer: made.Answer, At: asked.At.Unix(),
 			}),
-			change.KeepExchanges(ctx, tables.KeepExchangesParams{Chat: msg.Chat, Most: maxExchanges}))
+			change.CutExchanges(ctx, tables.CutExchangesParams{Chat: msg.Chat, Kept: keptExchanges, Most: mostExchanges}))
 	})
 	if err != nil {
 		return fmt.Errorf("save an exchange: %w", err)

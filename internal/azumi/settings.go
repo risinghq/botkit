@@ -21,6 +21,14 @@ func offerSettings(env *module.Env, address string) {
 			About: "How many answers a person gets in a minute.",
 		},
 		module.Setting{
+			Key: "AZUMI_PER_MINUTE_GROUP", Title: "Answers for each group",
+			About: "How many answers all of a group gets together in a minute. 0 is no limit.",
+		},
+		module.Setting{
+			Key: "AZUMI_CENTS_PER_DAY", Title: "Most to spend in a day",
+			About: "In US cents. When Claude has cost this much, the bot answers nobody until midnight. 0 is no limit.",
+		},
+		module.Setting{
 			Key: "AZUMI_DIRECT_CHATS", Title: "Answer in private chats",
 			About: "Leave it off when the bot runs on your own number, or it answers everyone who writes to you.",
 		},
