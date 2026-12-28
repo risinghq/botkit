@@ -26,6 +26,9 @@ const (
 	maxSearches = 2
 	// maxRequests bounds how often an answer goes on after a pause or a tool.
 	maxRequests = 6
+	// effort is medium because Haiku 5.5 at low now and then writes what it thinks
+	// into the answer, where the whole chat reads it.
+	effort = anthropic.OutputConfigEffortMedium
 
 	askAgain = "(You wrote nothing, and the person still waits. Answer now.)"
 )
@@ -145,7 +148,7 @@ func (m Model) request(prompt Prompt, known, ofMessage string) anthropic.Message
 		System:       system,
 		CacheControl: anthropic.NewCacheControlEphemeralParam(),
 		Messages:     conversation(prompt.Past, prompt.Asked, ofMessage, prompt.Zone),
-		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
+		OutputConfig: anthropic.OutputConfigParam{Effort: effort},
 		Tools:        offered(prompt.Tools, prompt.Search),
 	}
 }
