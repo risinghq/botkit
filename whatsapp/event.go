@@ -42,7 +42,7 @@ func sessionEnded(evt events.PermanentDisconnect) messaging.SessionEnded {
 		return messaging.SessionEnded{
 			Reason: messaging.LoggedOut,
 			Detail: typed.Reason.String(),
-			Remedy: "the device was unlinked from the account; run the pair command to link it again",
+			Remedy: "the device was unlinked from the account; link it again on the website of the bot, or with the pair command",
 		}
 	case *events.StreamReplaced:
 		return messaging.SessionEnded{
