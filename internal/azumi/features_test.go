@@ -84,8 +84,7 @@ func TestAMemoryReachesItsChatOrEveryChat(t *testing.T) {
 	other := room.In(elsewhere)
 
 	expectPart(t, tell(room, model, ana, "remember", `{"text": "Ana is vegan"}`), "Saved as [1], for this chat.")
-	expectPart(t, tell(room, model, luis, "remember", `{"text": "Luis lives in Cusco", "scope": "everywhere"}`),
-		"Saved as [2], for everywhere.")
+	room.Press("memory", "Memories", "Remember everywhere", "", `{"text": "`+there+`"}`)
 
 	known := situation(room, model)
 	expectPart(t, known, here)
@@ -95,12 +94,38 @@ func TestAMemoryReachesItsChatOrEveryChat(t *testing.T) {
 	expectNoPart(t, known, here)
 	expectPart(t, known, there)
 
-	expectPart(t, tell(other, model, ana, "forget", `{"number": 1}`), "You remember nothing with the number 1 here.")
-	expectPart(t, tell(other, model, ana, "forget", `{"number": 2}`), "Forgot: "+there)
+	expectPart(t, tell(other, model, ana, "forget", `{"number": 1}`), "No memory of this chat has the number 1.")
+	expectPart(t, tell(other, model, owner, "forget", `{"number": 2}`), "No memory of this chat has the number 2.")
 
 	known = situation(room, model)
 	expectPart(t, known, here)
-	expectNoPart(t, known, there)
+	expectPart(t, known, there)
+}
+
+func TestOnlyWhoSavedAMemoryOrManagesTheGroupForgetsIt(t *testing.T) {
+	t.Parallel()
+
+	room, model := newGroup(t, unlimited())
+	tell(room, model, ana, "remember", `{"text": "Ana is vegan"}`)
+	tell(room, model, ana, "remember", `{"text": "Ana sings"}`)
+
+	expectPart(t, tell(room, model, luis, "forget", `{"number": 1}`), "You don't have permission to do that here.")
+	expectPart(t, situation(room, model), "Ana is vegan")
+
+	expectPart(t, tell(room, model, ana, "forget", `{"number": 1}`), "Forgot: Ana is vegan")
+	expectPart(t, tell(room, model, owner, "forget", `{"number": 2}`), "Forgot: Ana sings")
+}
+
+func TestAChatHasAMostOfMemories(t *testing.T) {
+	t.Parallel()
+
+	room, model := newGroup(t, unlimited())
+	for range 50 {
+		tell(room, model, ana, "remember", `{"text": "one more thing"}`)
+	}
+
+	expectPart(t, tell(room, model, ana, "remember", `{"text": "too much"}`), "There are 50 memories here, which is the most.")
+	expectPart(t, tell(room.In(elsewhere), model, ana, "remember", `{"text": "a thing"}`), "for this chat.")
 }
 
 func TestTheOperatorForgetsAMemory(t *testing.T) {

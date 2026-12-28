@@ -23,11 +23,16 @@ type memory struct {
 	chat   messaging.Address
 	text   string
 	author string
-	at     time.Time
+	// owner is empty when the operator wrote it or nobody knows who did.
+	owner messaging.Address
+	at    time.Time
 }
 
 func memoryFrom(row *tables.Memory) memory {
-	return memory{id: row.ID, chat: row.Chat, text: row.Text, author: row.Author, at: time.Unix(row.At, 0)}
+	return memory{
+		id: row.ID, chat: row.Chat, text: row.Text, author: row.Author,
+		owner: messaging.Address(row.Owner), at: time.Unix(row.At, 0),
+	}
 }
 
 // all lists the newest first.
@@ -55,11 +60,15 @@ func (s memoryStore) count(ctx context.Context) (int, error) {
 	return whole(s.tables.CountMemories(ctx))
 }
 
-// add returns the number of the new memory.
+// add returns the number of the new memory. It refuses when its chat has the most.
 func (s memoryStore) add(ctx context.Context, fact *memory) (int64, error) {
 	number, err := s.tables.AddMemory(ctx, tables.AddMemoryParams{
-		Chat: fact.chat, Text: fact.text, Author: fact.author, At: fact.at.Unix(),
+		Chat: fact.chat, Text: fact.text, Author: fact.author, Owner: string(fact.owner), At: fact.at.Unix(), Most: maxMemories,
 	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, messaging.Refuse("There are %d memories here, which is the most. One has to be forgotten first.", maxMemories)
+	}
+
 	if err != nil {
 		return 0, fmt.Errorf("save a memory: %w", err)
 	}
@@ -67,15 +76,18 @@ func (s memoryStore) add(ctx context.Context, fact *memory) (int64, error) {
 	return number, nil
 }
 
-// removeSeenBy drops a memory that chat can see, so that nobody deletes what another
-// chat keeps. It refuses when there is none.
-func (s memoryStore) removeSeenBy(ctx context.Context, chat messaging.Address, number int64) (string, error) {
-	dropped, err := s.tables.RemoveMemorySeenBy(ctx, tables.RemoveMemorySeenByParams{ID: number, Chat: chat})
+// one finds a memory that only chat has. It refuses when there is none.
+func (s memoryStore) one(ctx context.Context, chat messaging.Address, number int64) (memory, error) {
+	row, err := s.tables.MemoryOf(ctx, tables.MemoryOfParams{Chat: chat, ID: number})
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", messaging.Refuse("You remember nothing with the number %d here.", number)
+		return memory{}, messaging.Refuse("No memory of this chat has the number %d. One of everywhere is changed only on the website.", number)
 	}
 
-	return dropped, err
+	if err != nil {
+		return memory{}, fmt.Errorf("read a memory: %w", err)
+	}
+
+	return memoryFrom(&row), nil
 }
 
 func (s memoryStore) remove(ctx context.Context, row string) error {

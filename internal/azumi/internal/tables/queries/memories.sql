@@ -11,11 +11,15 @@ SELECT * FROM azumi_memories WHERE chat = ? OR chat = '' ORDER BY id;
 -- name: CountMemories :one
 SELECT count(*) FROM azumi_memories;
 
+-- AddMemory adds nothing when the chat already has the most.
 -- name: AddMemory :one
-INSERT INTO azumi_memories (chat, text, author, at) VALUES (?, ?, ?, ?) RETURNING id;
+INSERT INTO azumi_memories (chat, text, author, owner, at)
+SELECT @chat, @text, @author, @owner, @at
+WHERE (SELECT count(*) FROM azumi_memories m WHERE m.chat = @chat) < CAST(@most AS INTEGER)
+RETURNING id;
 
--- name: RemoveMemorySeenBy :one
-DELETE FROM azumi_memories WHERE id = @id AND (chat = @chat OR chat = '') RETURNING text;
+-- name: MemoryOf :one
+SELECT * FROM azumi_memories WHERE chat = ? AND id = ?;
 
 -- name: RemoveMemory :exec
 DELETE FROM azumi_memories WHERE id = ?;
@@ -30,5 +34,5 @@ DELETE FROM azumi_memories;
 UPDATE azumi_memories SET chat = @target WHERE chat = @source AND id = @id;
 
 -- name: CopyMemory :execrows
-INSERT INTO azumi_memories (chat, text, author, at)
-SELECT @target, m.text, m.author, m.at FROM azumi_memories m WHERE m.chat = @source AND m.id = @id;
+INSERT INTO azumi_memories (chat, text, author, owner, at)
+SELECT @target, m.text, m.author, m.owner, m.at FROM azumi_memories m WHERE m.chat = @source AND m.id = @id;

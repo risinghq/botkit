@@ -27,13 +27,15 @@ CREATE TABLE IF NOT EXISTS azumi_quotas (
     updated_at INTEGER NOT NULL
 );
 
--- The chat is empty for what holds in every chat.
+-- The chat is empty for what holds in every chat. The author is a name to show, and the
+-- owner the address of that person, empty when the operator wrote it or nobody knows.
 CREATE TABLE IF NOT EXISTS azumi_memories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat TEXT NOT NULL,
     text TEXT NOT NULL,
     author TEXT NOT NULL,
-    at INTEGER NOT NULL
+    at INTEGER NOT NULL,
+    owner TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS azumi_memories_chat ON azumi_memories (chat);
 
