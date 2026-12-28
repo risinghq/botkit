@@ -111,7 +111,8 @@ func TestAVoiceNoteIsSpokenAsAsked(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	room, model := newGroup(t, unlimited(), botkittest.Setting("BOTKIT_TTS_URL", server.URL))
+	room, model := newGroup(t, unlimited(),
+		botkittest.Setting("BOTKIT_TTS_URL", server.URL), botkittest.Setting("BOTKIT_TTS_MODEL", "gpt-4o-mini-tts"))
 
 	note := posted(t, room, model, sendNote, `{"text": "Hi all", "voice": "nova", "manner": "slowly"}`).Audio
 	if note == nil || !note.VoiceNote {

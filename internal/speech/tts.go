@@ -64,7 +64,7 @@ func (c *TTSClient) Synthesize(ctx context.Context, words module.Utterance) ([]b
 		Input:          words.Text,
 		Voice:          cmp.Or(words.Voice, c.cfg.Voice),
 		ResponseFormat: "wav", // More servers have it than opus.
-		Instructions:   words.Manner,
+		Instructions:   c.instructions(words.Manner),
 		Language:       spoken,
 	})
 	if err != nil {
@@ -104,6 +104,16 @@ func (c *TTSClient) Synthesize(ctx context.Context, words module.Utterance) ([]b
 	}
 
 	return audio, nil
+}
+
+// instructions leaves the manner out for tts-1 and tts-1-hd. They ignore it, and
+// another server that goes by their name may refuse the field.
+func (c *TTSClient) instructions(manner string) string {
+	if strings.HasPrefix(c.cfg.Model, "tts-1") {
+		return ""
+	}
+
+	return manner
 }
 
 // languageFor returns what the server calls the language of a code. An empty code
