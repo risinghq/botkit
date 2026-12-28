@@ -14,6 +14,8 @@ type overviewView struct {
 	Glances  []glanceView        `json:"glances"`
 	// Missing are the settings that the bot waits for.
 	Missing []missingView `json:"missing"`
+	// Activity is what the bot answered in the last two weeks.
+	Activity module.Activity `json:"activity"`
 }
 
 type missingView struct {
@@ -37,6 +39,13 @@ func (s *site) overview(request *http.Request) (any, error) {
 	if view.Accounts == nil {
 		view.Accounts = []messaging.Account{}
 	}
+
+	activity, err := visit.Activity(request.Context())
+	if err != nil {
+		return nil, fmt.Errorf("read what the bot answered: %w", err)
+	}
+
+	view.Activity = activity
 
 	for _, glance := range s.bot.Glances {
 		if !s.bot.Switches.On(glance.Feature) {

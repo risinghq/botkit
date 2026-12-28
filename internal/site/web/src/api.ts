@@ -18,6 +18,8 @@ export const hasSwitch = (one: Feature) => !one.fixed && !one.needs;
 export type Bot = {
   name: string;
   features: Feature[];
+  /** The headings of the features, by their names. */
+  groups?: { title: string; features: string[] }[];
   /** It keeps things that can go to another chat. */
   moves?: boolean;
 };
@@ -52,7 +54,15 @@ export type Overview = {
   glances: Glance[];
   /** The settings without which the bot does not connect, and their groups. */
   missing: { title: string; group: string }[];
+  activity: Activity;
 };
+
+/** What the bot answered in the last two weeks. */
+export type Activity = { hours: ActiveHour[]; chats: ActiveChat[] };
+
+export type ActiveHour = { at: string; answers: number };
+
+export type ActiveChat = { name: string; answers: number; last: string };
 
 export type Setting = {
   key: string;

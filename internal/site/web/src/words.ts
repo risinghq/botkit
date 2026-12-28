@@ -1,4 +1,4 @@
-import type { Cell } from "./api.ts";
+import type { ActiveHour, Cell, Days } from "./api.ts";
 
 const PROPER: Record<string, string> = {
   github: "GitHub",
@@ -47,6 +47,55 @@ export const dayName = (day: string) =>
     month: "short",
     timeZone: "UTC",
   });
+
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** How long ago a moment was, such as "3 hours ago". */
+export function ago(at: string): string {
+  const past = Date.now() - new Date(at).getTime();
+
+  if (past < MINUTE) return "just now";
+  if (past < HOUR) return relative.format(-Math.floor(past / MINUTE), "minute");
+  if (past < DAY) return relative.format(-Math.floor(past / HOUR), "hour");
+
+  return relative.format(-Math.floor(past / DAY), "day");
+}
+
+const localDay = (at: Date) =>
+  [at.getFullYear(), at.getMonth() + 1, at.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
+/** The answers of the last days, today included, in the reader's timezone. */
+export function lastDays(hours: ActiveHour[], count: number): Days["bars"] {
+  const amounts = new Map<string, number>();
+
+  for (const { at, answers } of hours) {
+    const day = localDay(new Date(at));
+    amounts.set(day, (amounts.get(day) ?? 0) + answers);
+  }
+
+  const now = new Date();
+
+  return Array.from({ length: count }, (_, index) => {
+    const at = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - (count - 1 - index),
+    );
+    const day = localDay(at);
+
+    return { day, amount: amounts.get(day) ?? 0 };
+  });
+}
+
+const list = new Intl.ListFormat("en");
+
+export const listed = (names: string[]) => list.format(names);
 
 export const reason = (error: unknown) =>
   error instanceof Error ? error.message : "The bot could not do that.";

@@ -25,6 +25,38 @@ func (q *Queries) AddPlace(ctx context.Context, arg AddPlaceParams) error {
 	return err
 }
 
+const answersSince = `-- name: AnswersSince :many
+SELECT chat, hour, answers, "last" FROM module_answers WHERE hour >= ?1 ORDER BY hour
+`
+
+func (q *Queries) AnswersSince(ctx context.Context, hour int64) ([]ModuleAnswer, error) {
+	rows, err := q.db.QueryContext(ctx, answersSince, hour)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ModuleAnswer
+	for rows.Next() {
+		var i ModuleAnswer
+		if err := rows.Scan(
+			&i.Chat,
+			&i.Hour,
+			&i.Answers,
+			&i.Last,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const chats = `-- name: Chats :many
 SELECT chat FROM module_places
 `
@@ -83,6 +115,22 @@ func (q *Queries) CopySettings(ctx context.Context, arg CopySettingsParams) erro
 	return err
 }
 
+const countAnswer = `-- name: CountAnswer :exec
+INSERT INTO module_answers (chat, hour, answers, last) VALUES (?1, ?2, 1, ?3)
+ON CONFLICT (hour, chat) DO UPDATE SET answers = answers + 1, last = MAX(last, excluded.last)
+`
+
+type CountAnswerParams struct {
+	Chat messaging.Address
+	Hour int64
+	Last int64
+}
+
+func (q *Queries) CountAnswer(ctx context.Context, arg CountAnswerParams) error {
+	_, err := q.db.ExecContext(ctx, countAnswer, arg.Chat, arg.Hour, arg.Last)
+	return err
+}
+
 const nameOf = `-- name: NameOf :one
 SELECT name FROM module_people WHERE address = ?1
 `
@@ -119,6 +167,24 @@ func (q *Queries) People(ctx context.Context) ([]Person, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeAnswersBefore = `-- name: RemoveAnswersBefore :exec
+DELETE FROM module_answers WHERE hour < ?1
+`
+
+func (q *Queries) RemoveAnswersBefore(ctx context.Context, hour int64) error {
+	_, err := q.db.ExecContext(ctx, removeAnswersBefore, hour)
+	return err
+}
+
+const removeAnswersIn = `-- name: RemoveAnswersIn :exec
+DELETE FROM module_answers WHERE chat = ?1
+`
+
+func (q *Queries) RemoveAnswersIn(ctx context.Context, chat messaging.Address) error {
+	_, err := q.db.ExecContext(ctx, removeAnswersIn, chat)
+	return err
 }
 
 const removeMovedSettings = `-- name: RemoveMovedSettings :exec

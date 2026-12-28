@@ -42,7 +42,9 @@ type Bot struct {
 	// Password lets the operator in.
 	Password string
 	// Rounds is how often Password is hashed.
-	Rounds   stretch.Rounds
+	Rounds stretch.Rounds
+	// Groups are as in botkit.Bot.
+	Groups   []module.Group
 	Switches *module.Switches
 	Pages    []module.Page
 	Glances  []module.Glance

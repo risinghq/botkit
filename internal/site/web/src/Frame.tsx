@@ -1,3 +1,4 @@
+import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button } from "@risinghq/ui/solid/button";
 import { Icon, type IconNode } from "@risinghq/ui/solid/icon";
 import { SchemeToggle } from "@risinghq/ui/solid/prefs";
@@ -24,6 +25,7 @@ import {
 import { For, createMemo } from "solid-js";
 
 import { CHATS, FEATURES, HOME, MOVE, SETTINGS, place } from "./route.ts";
+import { titled } from "./words.ts";
 import "./Frame.css";
 
 type Place = {
@@ -67,7 +69,10 @@ export function Frame(props: {
       <AppShell frame="viewport">
         <Sidebar>
           <header>
-            <Logo href={HOME}>{props.bot}</Logo>
+            <Logo href={HOME}>
+              <Avatar name={props.bot} size="sm" />
+              {titled(props.bot)}
+            </Logo>
           </header>
           <SidebarSection>
             <For each={places()}>
@@ -91,7 +96,7 @@ export function Frame(props: {
         </Sidebar>
         <Main class="frame-main" tabindex="-1">
           <Topbar class="frame-bar">
-            <strong>{props.bot}</strong>
+            <strong>{titled(props.bot)}</strong>
           </Topbar>
           <div>{props.children}</div>
         </Main>

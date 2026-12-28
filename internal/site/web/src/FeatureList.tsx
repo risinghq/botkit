@@ -1,7 +1,7 @@
 import { Switch } from "@risinghq/ui/solid/checkbox";
 import { For, Show, createMemo } from "solid-js";
 
-import { hasSwitch, type Feature } from "./api.ts";
+import { hasSwitch, type Bot, type Feature } from "./api.ts";
 import { PageHead } from "./PageHead.tsx";
 import { linkTo } from "./route.ts";
 import { Row, RowGroup } from "./Rows.tsx";
@@ -9,11 +9,35 @@ import { titled } from "./words.ts";
 
 type Turn = (name: string, on: boolean) => void;
 
+type Group = NonNullable<Bot["groups"]>[number];
+
 /** Everything the bot can do: with a switch, not set up yet, and always on. */
-export function FeatureList(props: { features: Feature[]; onTurn: Turn }) {
+export function FeatureList(props: {
+  features: Feature[];
+  groups: Group[];
+  onTurn: Turn;
+}) {
   const wholes = createMemo(() => props.features.filter((one) => !one.of));
-  const switched = () => wholes().filter(hasSwitch);
+  const switched = createMemo(() => wholes().filter(hasSwitch));
   const on = () => switched().filter((one) => one.on).length;
+
+  /** The switched features under their headings, and then those without one. */
+  const groups = createMemo(() => {
+    const named = new Set(props.groups.flatMap((group) => group.features));
+
+    return [
+      ...props.groups.map(({ title, features }) => ({
+        title,
+        wholes: features.flatMap(
+          (name) => switched().find((one) => one.name === name) ?? [],
+        ),
+      })),
+      {
+        title: props.groups.length > 0 ? "More" : "",
+        wholes: switched().filter((one) => !named.has(one.name)),
+      },
+    ];
+  });
 
   return (
     <>
@@ -21,11 +45,16 @@ export function FeatureList(props: { features: Feature[]; onTurn: Turn }) {
         title="Features"
         about={`${on()} of ${switched().length} are on. A change works at once, in every chat.`}
       />
-      <FeatureGroup
-        wholes={switched()}
-        features={props.features}
-        onTurn={props.onTurn}
-      />
+      <For each={groups()} keyed={(group) => group.title}>
+        {(group) => (
+          <FeatureGroup
+            title={group().title}
+            wholes={group().wholes}
+            features={props.features}
+            onTurn={props.onTurn}
+          />
+        )}
+      </For>
       <FeatureGroup
         title="Not set up"
         wholes={wholes().filter((one) => one.needs)}

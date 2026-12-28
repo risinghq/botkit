@@ -26,5 +26,13 @@ func Bot() botkit.Bot {
 		Commands:  []string{},
 		OwnLimits: true,
 		Site:      true,
+		Groups: []module.Group{
+			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, "tone", reactionsFeature, voiceFeature, joiningFeature}},
+			{Title: "Everyday help", Features: []string{memoryFeature, checklistFeature, remindersFeature, pollsFeature, "dollar"}},
+			{Title: "The web and files", Features: []string{searchFeature, filesFeature, videosFeature, layoutsFeature, screenshotsFeature, "notion", "sheets", githubFeature}},
+			{Title: "Stickers", Features: []string{makingFeature, soundFeature, sendingFeature, collectingFeature, namesFeature}},
+			{Title: "Groups", Features: []string{summariesFeature, removalsFeature, leaderboardFeature}},
+			{Title: "Running the bot", Features: []string{usageFeature, supportersFeature, roadmapFeature}},
+		},
 	}
 }

@@ -30,6 +30,14 @@ type Feature struct {
 	On bool
 }
 
+// Group is a heading for features that belong together.
+type Group struct {
+	Title string `json:"title"`
+	// Features are the names of modules, such as "polls". A name that the bot does
+	// not have is left out.
+	Features []string `json:"features"`
+}
+
 // runs reports whether the feature itself lets it run, given that the operator
 // switched it off or not.
 func (f Feature) runs(isOff bool) bool { return f.Needs == "" && (f.Fixed || !isOff) }

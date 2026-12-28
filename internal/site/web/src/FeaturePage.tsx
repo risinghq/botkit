@@ -1,11 +1,11 @@
 import { Switch } from "@risinghq/ui/solid/checkbox";
-import { Spinner } from "@risinghq/ui/solid/elements";
 import { For, Loading, Show, createMemo, refresh } from "solid-js";
 
 import { getPage, hasSwitch, type Feature } from "./api.ts";
 import { PageHead } from "./PageHead.tsx";
 import { CHATS, FEATURES, linkTo } from "./route.ts";
 import { SectionView } from "./SectionView.tsx";
+import { ListWaits } from "./Waits.tsx";
 import { titled } from "./words.ts";
 
 /** One feature: its switch, and what it keeps. */
@@ -38,7 +38,7 @@ export function FeaturePage(props: {
         }
       />
       <Show when={props.feature.page}>
-        <Loading on={name()} fallback={<Spinner label="Reading" />}>
+        <Loading on={name()} fallback={<ListWaits label="Reading" />}>
           <Sections feature={name()} />
         </Loading>
       </Show>

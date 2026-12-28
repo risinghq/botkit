@@ -8,6 +8,13 @@ import (
 	"github.com/risinghq/botkit/messaging"
 )
 
+type ModuleAnswer struct {
+	Chat    messaging.Address
+	Hour    int64
+	Answers int64
+	Last    int64
+}
+
 type Person struct {
 	Address messaging.Address
 	Name    string

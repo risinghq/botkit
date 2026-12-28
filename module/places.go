@@ -43,7 +43,9 @@ func (p *places) forget(ctx context.Context, place messaging.Address) error {
 	err := Together(ctx, p.db, func(change *sql.Tx) error {
 		queries := p.queries.WithTx(change)
 
-		err := errors.Join(queries.RemoveSettingsThatName(ctx, string(place)), queries.RemovePlace(ctx, place))
+		err := errors.Join(
+			queries.RemoveSettingsThatName(ctx, string(place)), queries.RemovePlace(ctx, place), queries.RemoveAnswersIn(ctx, place),
+		)
 		if err != nil {
 			return fmt.Errorf("forget %s: %w", place, err)
 		}

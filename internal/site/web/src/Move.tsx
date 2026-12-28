@@ -1,6 +1,5 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { Checkbox, Switch } from "@risinghq/ui/solid/checkbox";
-import { Spinner } from "@risinghq/ui/solid/elements";
 import { Select } from "@risinghq/ui/solid/select";
 import {
   For,
@@ -22,6 +21,7 @@ import {
 } from "./api.ts";
 import { PageHead } from "./PageHead.tsx";
 import { Row, RowGroup } from "./Rows.tsx";
+import { ListWaits } from "./Waits.tsx";
 import { reason, shown } from "./words.ts";
 import "./Move.css";
 
@@ -82,7 +82,7 @@ function Trip(props: { chats: Chat[] }) {
       </div>
       <Show when={from()} keyed>
         {(chat) => (
-          <Loading fallback={<Spinner label="Reading" />}>
+          <Loading fallback={<ListWaits label="Reading" />}>
             <Luggage from={chat} to={to()} />
           </Loading>
         )}

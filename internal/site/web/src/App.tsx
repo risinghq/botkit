@@ -105,6 +105,16 @@ function focusScreen(until = performance.now() + PATIENCE) {
   });
 }
 
+/** Gives the tab the initial of the bot, which tells the tabs of two bots apart. */
+function showInitial(name: string) {
+  const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]");
+  const initial = encodeURIComponent(name.charAt(0).toUpperCase());
+
+  if (icon) {
+    icon.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='seagreen'/><text x='16' y='23' font-family='sans-serif' font-size='20' font-weight='600' text-anchor='middle' fill='white'>${initial}</text></svg>`;
+  }
+}
+
 const SCREENS: Record<string, string> = {
   [FEATURES]: "Features",
   [MOVE]: "Move data",
@@ -150,7 +160,8 @@ function Site() {
       screen: SCREENS[path()] ?? (settingGroup() || titled(feature())),
     }),
     ({ name, screen }, before) => {
-      document.title = screen ? `${screen} · ${name}` : name;
+      document.title = screen ? `${screen} · ${titled(name)}` : titled(name);
+      showInitial(name);
       if (before) focusScreen();
     },
   );
@@ -162,7 +173,7 @@ function Site() {
       moves={bot().moves}
       onLeave={leave}
     >
-      <Switch fallback={<Overview />}>
+      <Switch fallback={<Overview bot={bot().name} hasChats={!!chats()} />}>
         <Match when={path() === MOVE}>
           <Move />
         </Match>
@@ -172,6 +183,7 @@ function Site() {
         <Match when={path() === FEATURES}>
           <FeatureList
             features={features().filter((one) => one !== chats())}
+            groups={bot().groups ?? []}
             onTurn={change}
           />
         </Match>

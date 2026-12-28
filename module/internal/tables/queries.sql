@@ -45,6 +45,19 @@ INSERT OR IGNORE INTO module_switches (module) VALUES (@module);
 -- name: SwitchOn :exec
 DELETE FROM module_switches WHERE module = @module;
 
+-- name: CountAnswer :exec
+INSERT INTO module_answers (chat, hour, answers, last) VALUES (@chat, @hour, 1, @last)
+ON CONFLICT (hour, chat) DO UPDATE SET answers = answers + 1, last = MAX(last, excluded.last);
+
+-- name: AnswersSince :many
+SELECT * FROM module_answers WHERE hour >= @hour ORDER BY hour;
+
+-- name: RemoveAnswersBefore :exec
+DELETE FROM module_answers WHERE hour < @hour;
+
+-- name: RemoveAnswersIn :exec
+DELETE FROM module_answers WHERE chat = @chat;
+
 -- name: People :many
 SELECT * FROM module_people ORDER BY name COLLATE NOCASE, address;
 
