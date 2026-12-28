@@ -12,22 +12,30 @@ import (
 )
 
 const addMemory = `-- name: AddMemory :one
-INSERT INTO azumi_memories (chat, text, author, at) VALUES (?, ?, ?, ?) RETURNING id
+INSERT INTO azumi_memories (chat, text, author, owner, at)
+SELECT ?1, ?2, ?3, ?4, ?5
+WHERE (SELECT count(*) FROM azumi_memories m WHERE m.chat = ?1) < CAST(?6 AS INTEGER)
+RETURNING id
 `
 
 type AddMemoryParams struct {
 	Chat   messaging.Address
 	Text   string
 	Author string
+	Owner  string
 	At     int64
+	Most   int64
 }
 
+// AddMemory adds nothing when the chat already has the most.
 func (q *Queries) AddMemory(ctx context.Context, arg AddMemoryParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, addMemory,
 		arg.Chat,
 		arg.Text,
 		arg.Author,
+		arg.Owner,
 		arg.At,
+		arg.Most,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -35,7 +43,7 @@ func (q *Queries) AddMemory(ctx context.Context, arg AddMemoryParams) (int64, er
 }
 
 const allMemories = `-- name: AllMemories :many
-SELECT id, chat, text, author, at FROM azumi_memories ORDER BY id DESC
+SELECT id, chat, text, author, at, owner FROM azumi_memories ORDER BY id DESC
 `
 
 func (q *Queries) AllMemories(ctx context.Context) ([]Memory, error) {
@@ -53,6 +61,7 @@ func (q *Queries) AllMemories(ctx context.Context) ([]Memory, error) {
 			&i.Text,
 			&i.Author,
 			&i.At,
+			&i.Owner,
 		); err != nil {
 			return nil, err
 		}
@@ -68,8 +77,8 @@ func (q *Queries) AllMemories(ctx context.Context) ([]Memory, error) {
 }
 
 const copyMemory = `-- name: CopyMemory :execrows
-INSERT INTO azumi_memories (chat, text, author, at)
-SELECT ?1, m.text, m.author, m.at FROM azumi_memories m WHERE m.chat = ?2 AND m.id = ?3
+INSERT INTO azumi_memories (chat, text, author, owner, at)
+SELECT ?1, m.text, m.author, m.owner, m.at FROM azumi_memories m WHERE m.chat = ?2 AND m.id = ?3
 `
 
 type CopyMemoryParams struct {
@@ -98,7 +107,7 @@ func (q *Queries) CountMemories(ctx context.Context) (int64, error) {
 }
 
 const memoriesOf = `-- name: MemoriesOf :many
-SELECT id, chat, text, author, at FROM azumi_memories WHERE chat = ? ORDER BY id
+SELECT id, chat, text, author, at, owner FROM azumi_memories WHERE chat = ? ORDER BY id
 `
 
 func (q *Queries) MemoriesOf(ctx context.Context, chat messaging.Address) ([]Memory, error) {
@@ -116,6 +125,7 @@ func (q *Queries) MemoriesOf(ctx context.Context, chat messaging.Address) ([]Mem
 			&i.Text,
 			&i.Author,
 			&i.At,
+			&i.Owner,
 		); err != nil {
 			return nil, err
 		}
@@ -131,7 +141,7 @@ func (q *Queries) MemoriesOf(ctx context.Context, chat messaging.Address) ([]Mem
 }
 
 const memoriesSeenBy = `-- name: MemoriesSeenBy :many
-SELECT id, chat, text, author, at FROM azumi_memories WHERE chat = ? OR chat = '' ORDER BY id
+SELECT id, chat, text, author, at, owner FROM azumi_memories WHERE chat = ? OR chat = '' ORDER BY id
 `
 
 // MemoriesSeenBy lists those of a chat with those of every chat.
@@ -150,6 +160,7 @@ func (q *Queries) MemoriesSeenBy(ctx context.Context, chat messaging.Address) ([
 			&i.Text,
 			&i.Author,
 			&i.At,
+			&i.Owner,
 		); err != nil {
 			return nil, err
 		}
@@ -162,6 +173,29 @@ func (q *Queries) MemoriesSeenBy(ctx context.Context, chat messaging.Address) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const memoryOf = `-- name: MemoryOf :one
+SELECT id, chat, text, author, at, owner FROM azumi_memories WHERE chat = ? AND id = ?
+`
+
+type MemoryOfParams struct {
+	Chat messaging.Address
+	ID   int64
+}
+
+func (q *Queries) MemoryOf(ctx context.Context, arg MemoryOfParams) (Memory, error) {
+	row := q.db.QueryRowContext(ctx, memoryOf, arg.Chat, arg.ID)
+	var i Memory
+	err := row.Scan(
+		&i.ID,
+		&i.Chat,
+		&i.Text,
+		&i.Author,
+		&i.At,
+		&i.Owner,
+	)
+	return i, err
 }
 
 const moveMemory = `-- name: MoveMemory :execrows
@@ -207,20 +241,4 @@ DELETE FROM azumi_memories WHERE id = ?
 func (q *Queries) RemoveMemory(ctx context.Context, id int64) error {
 	_, err := q.db.ExecContext(ctx, removeMemory, id)
 	return err
-}
-
-const removeMemorySeenBy = `-- name: RemoveMemorySeenBy :one
-DELETE FROM azumi_memories WHERE id = ?1 AND (chat = ?2 OR chat = '') RETURNING text
-`
-
-type RemoveMemorySeenByParams struct {
-	ID   int64
-	Chat messaging.Address
-}
-
-func (q *Queries) RemoveMemorySeenBy(ctx context.Context, arg RemoveMemorySeenByParams) (string, error) {
-	row := q.db.QueryRowContext(ctx, removeMemorySeenBy, arg.ID, arg.Chat)
-	var text string
-	err := row.Scan(&text)
-	return text, err
 }

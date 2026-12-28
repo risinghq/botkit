@@ -95,9 +95,10 @@ with no end date. Anyone starts over by tagging the bot with `/reset`.
 
 People ask for all of these in their own words:
 
-- **Memory.** It remembers a fact for the chat, or for every chat when someone
-  asks for that. Anyone can do either. A memory for every chat shows in all of
-  them, so it is no place for a secret.
+- **Memory.** It remembers up to 50 facts for each chat, and no other chat sees
+  them. In a group, only the person who saved a fact, or someone who manages the
+  group, can make it forget that one. The operator writes what holds in every
+  chat on the `memory` page.
 - **Tone.** It sounds the way a chat chose, such as "informal, with dry humour",
   until someone changes it. In a group, only those who manage it can.
 - **Checklist.** A chat has one list. Anyone adds to it, completes and reopens
@@ -491,8 +492,8 @@ These have a page:
 
 - `limits` lists the people who wrote to the bot, with the limit and a note for
   each.
-- `memory` lists what it remembers. The operator forgets one memory, those of a
-  chat, or all.
+- `memory` lists what it remembers. The operator adds a fact for every chat, and
+  forgets one memory, those of a chat, or all.
 - `tone` lists the chats that chose how the bot sounds. The operator chooses,
   changes or ends the tone of a chat.
 - `reminders` lists what is planned. The operator cancels any of them.

@@ -85,6 +85,7 @@ type Memory struct {
 	Text   string
 	Author string
 	At     int64
+	Owner  string
 }
 
 type Quota struct {
