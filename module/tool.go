@@ -41,8 +41,8 @@ type ToolRun struct {
 }
 
 // Takes makes a ToolRun that reads what the AI gives it into a T, a struct. Each
-// field is a string, an int, a bool, a struct of such fields, or a slice of one of
-// those. It goes by its name in lower case or by the one in its json tag. Three
+// field is a string, an int, a float64, a bool, a struct of such fields, or a slice
+// of one of those. It goes by its name in lower case or by the one in its json tag. Three
 // more tags describe it:
 //
 //	type change struct {
@@ -157,6 +157,8 @@ func schemaOf(kind reflect.Type) map[string]any {
 		return map[string]any{name: "string"}
 	case reflect.Int, reflect.Int64:
 		return map[string]any{name: "integer"}
+	case reflect.Float64:
+		return map[string]any{name: "number"}
 	case reflect.Bool:
 		return map[string]any{name: "boolean"}
 	case reflect.Slice:

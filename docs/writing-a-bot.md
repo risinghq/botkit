@@ -72,7 +72,7 @@ Each is a package under [`features`](../features).
 | `screenshots.New` | Pictures of the pages that people link, with `!screenshot`. Needs Chrome or Chromium.                         |
 | `spam.New`        | Removes floods, repeats, blocked words and links of newcomers. [What](bouncer.md)                             |
 | `stickers.New`    | Stickers from pictures and short videos or drawn by an AI, kept by name. Needs `ffmpeg`, and `typst` to draw. |
-| `tables.New`      | Tables as pictures, for an AI to send. Needs `typst` and `prlimit`.                                           |
+| `tables.New`      | Tables and charts as pictures, for an AI to send. Needs `typst` and `prlimit`.                                |
 | `tasks.New`       | Tasks for members, from the chat or over HTTP. Set `HTTP` in the bot.                                         |
 | `tickets.New`     | A private channel with the staff, on Discord. [What](helpdesk.md)                                             |
 | `transcribe.New`  | Voice messages and Discord calls as text, on request. Needs a [server](configuration.md#transcription).       |

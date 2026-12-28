@@ -26,7 +26,7 @@ const (
 	pageLanguages = "es-PE,es;q=0.9,en;q=0.8"
 
 	layoutsGuide = `Layouts:
-- When how something is arranged says a lot, such as a table, a comparison, a timetable or a receipt, draw it with render_html. What reads well as a message stays one.
+- When how something is arranged says a lot, such as a timetable, a diagram, a card or a receipt, draw it with render_html. What fits a plain table or a chart goes to the tools for those, when you have them, and what reads well as a message stays one.
 - The page has no network. Put the styles, the drawings (SVG) and the pictures (data: addresses) in the HTML.
 - People read it on a phone: large letters, few columns, and strong contrast.`
 
@@ -69,7 +69,7 @@ func (p *pictures) modules() []module.Module {
 	needs := unmet(need{p.browser != nil, needsChrome})
 
 	return []module.Module{{
-		Needs: needs, Name: layoutsFeature, About: "Draws tables, timetables and cards as a picture.", Guide: layoutsGuide,
+		Needs: needs, Name: layoutsFeature, About: "Draws timetables, diagrams and cards as a picture.", Guide: layoutsGuide,
 		Tools: []module.Tool{{
 			Name: "render_html", Unasked: true,
 			Description: "Send HTML as a picture of the page. The chat sees it, so do not describe it.",

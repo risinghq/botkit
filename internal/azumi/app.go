@@ -10,6 +10,7 @@ import (
 	"github.com/risinghq/botkit/features/dollar"
 	"github.com/risinghq/botkit/features/notion"
 	"github.com/risinghq/botkit/features/sheets"
+	"github.com/risinghq/botkit/features/tables"
 	"github.com/risinghq/botkit/features/tone"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
@@ -22,14 +23,14 @@ func Bot() botkit.Bot {
 	return botkit.Bot{
 		Name:      "azumi",
 		Platforms: []messaging.Platform{whatsapp.Platform(), discord.Platform(), telegram.Platform()},
-		Modules:   []module.New{newAnswers, tone.New, dollar.New, notion.New, sheets.ByLink},
+		Modules:   []module.New{newAnswers, tone.New, tables.New, dollar.New, notion.New, sheets.ByLink},
 		Commands:  []string{},
 		OwnLimits: true,
 		Site:      true,
 		Groups: []module.Group{
 			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, "tone", reactionsFeature, hearingFeature, voiceFeature, joiningFeature}},
 			{Title: "Everyday help", Features: []string{memoryFeature, checklistFeature, remindersFeature, pollsFeature, "dollar"}},
-			{Title: "The web and files", Features: []string{searchFeature, filesFeature, videosFeature, layoutsFeature, screenshotsFeature, "notion", "sheets", githubFeature}},
+			{Title: "The web and files", Features: []string{searchFeature, filesFeature, videosFeature, "tables", layoutsFeature, screenshotsFeature, "notion", "sheets", githubFeature}},
 			{Title: "Stickers", Features: []string{makingFeature, soundFeature, sendingFeature, collectingFeature, namesFeature}},
 			{Title: "Groups", Features: []string{summariesFeature, removalsFeature, leaderboardFeature}},
 			{Title: "Running the bot", Features: []string{usageFeature, supportersFeature, roadmapFeature}},
