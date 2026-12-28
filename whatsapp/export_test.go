@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 
+	"go.mau.fi/whatsmeow/proto/waAdv"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waWa6"
 	"go.mau.fi/whatsmeow/types"
@@ -33,6 +34,23 @@ func NewLogger(log *slog.Logger, module string) waLog.Logger {
 func (c *Client) PairOffline(own types.JID, dial func(context.Context) error) {
 	c.wa.Store.ID = &own
 	c.dial = dial
+}
+
+// SaveDevice stores c's device, as whatsmeow does once a phone accepts it.
+func (c *Client) SaveDevice(ctx context.Context) error {
+	c.wa.Store.Account = &waAdv.ADVSignedDeviceIdentity{
+		Details:             []byte{},
+		AccountSignature:    make([]byte, 64),
+		AccountSignatureKey: make([]byte, 32),
+		DeviceSignature:     make([]byte, 64),
+	}
+
+	err := c.wa.Store.Save(ctx)
+	if err != nil {
+		return fmt.Errorf("save device: %w", err)
+	}
+
+	return nil
 }
 
 // PairAccepted runs the pairing of an unpaired c whose phone accepts it as own

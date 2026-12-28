@@ -58,6 +58,7 @@ type Client struct {
 	// channels holds the invite codes of the channels the bot may post in.
 	channels []string
 	made     made
+	devices  store.DeviceContainer
 	// lids is the store's LID-to-phone map. A device only references it once
 	// paired, so the client keeps its own handle.
 	lids store.LIDStore
@@ -108,6 +109,7 @@ func Open(ctx context.Context, database *sql.DB, log *slog.Logger) (*Client, err
 		groups:      server{client},
 		newsletters: server{client},
 		made:        created,
+		devices:     container,
 		lids:        container.LIDMap,
 		log:         log,
 	}
@@ -135,7 +137,8 @@ func (c *Client) Connect(ctx context.Context, handle func(messaging.Event)) erro
 	}
 
 	sessionCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	c.session = &session{handlerID: c.wa.AddEventHandler(c.receiver(sessionCtx, handle)), cancel: cancel}
+	receive := c.receiver(sessionCtx, c.wa.Store.GetJID(), handle)
+	c.session = &session{handlerID: c.wa.AddEventHandler(receive), cancel: cancel}
 
 	stopDial := context.AfterFunc(ctx, cancel)
 	err := c.dial(sessionCtx)
@@ -591,7 +594,18 @@ func (c *Client) endLocked() {
 	c.session = nil
 }
 
-func (c *Client) receiver(ctx context.Context, handle func(messaging.Event)) func(any) {
+// forget deletes the device own, which WhatsApp logged out, so that the store
+// can link another one. whatsmeow deletes it too, but under the session's
+// context, which the bot cancels as soon as it hears of the logout.
+func (c *Client) forget(ctx context.Context, own types.JID) {
+	err := c.devices.DeleteDevice(context.WithoutCancel(ctx), &store.Device{ID: &own})
+	if err != nil {
+		c.log.ErrorContext(ctx, "cannot delete the device WhatsApp logged out", "error", err)
+	}
+}
+
+// receiver hands what happens to the device own to handle.
+func (c *Client) receiver(ctx context.Context, own types.JID, handle func(messaging.Event)) func(any) {
 	return func(raw any) {
 		c.places.follow(raw)
 		c.roster.follow(raw)
@@ -611,26 +625,34 @@ func (c *Client) receiver(ctx context.Context, handle func(messaging.Event)) fun
 			return
 		}
 
+		if _, isLogout := raw.(*events.LoggedOut); isLogout {
+			c.forget(ctx, own)
+		}
+
 		evt, ok := translate(raw, c.self())
 		if !ok {
 			return
 		}
 
 		if received, isMessage := evt.(messaging.MessageReceived); isMessage {
-			msg := &received.Message
-			msg.User = c.phoneUser(ctx, msg.User)
-			msg.Account = account(msg.User)
-			msg.Chat = c.phoneUser(ctx, msg.Chat)
-			msg.Community = c.community(ctx, msg.Chat)
-
-			if msg.Quoted != nil {
-				msg.Quoted.User = c.phoneUser(ctx, msg.Quoted.User)
-			}
-
+			c.identify(ctx, &received.Message)
 			evt = received
 		}
 
 		handle(evt)
+	}
+}
+
+// identify fills in what the event of msg does not say: the phone numbers
+// behind its addresses, and the community its group is in.
+func (c *Client) identify(ctx context.Context, msg *messaging.Message) {
+	msg.User = c.phoneUser(ctx, msg.User)
+	msg.Account = account(msg.User)
+	msg.Chat = c.phoneUser(ctx, msg.Chat)
+	msg.Community = c.community(ctx, msg.Chat)
+
+	if msg.Quoted != nil {
+		msg.Quoted.User = c.phoneUser(ctx, msg.Quoted.User)
 	}
 }
 
