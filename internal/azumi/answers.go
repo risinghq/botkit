@@ -54,6 +54,7 @@ type answers struct {
 	journal  *journal
 	limits   limits
 	usage    usage
+	hearing  hearing
 
 	zone    *time.Location
 	direct  bool
@@ -97,6 +98,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			forSupporters: max(host.Env.Int("AZUMI_PER_MINUTE_SUPPORTERS", supportersPerMinute, 1), perMinute),
 		},
 		usage:   usage{store: usageStore{tables: stored}, zone: zone, log: host.Log},
+		hearing: hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
 		zone:    zone,
 		direct:  host.Env.Bool("AZUMI_DIRECT_CHATS", false),
 		timeout: host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
@@ -193,6 +195,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			{Name: "connection", Fixed: true, About: "Connects again on its own when a chat service drops it."},
 			{Name: limitsFeature, About: "Limits how many messages a minute each person gets answered.", Page: bot.limits.page()},
 			{Name: quotedFeature, About: "Sees the message that someone replies to when they tag the bot."},
+			bot.hearing.module(),
 			{Name: searchFeature, About: "Searches the web for what may have changed."},
 			memories{store: memoryStore{tables: stored}, zone: zone}.module(),
 			checklist{store: checklistStore{tables: stored}}.module(),
@@ -210,7 +213,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 }
 
 func (a *answers) wants(msg messaging.Message) bool {
-	return msg.ForBot() && (msg.Group || a.direct) && strings.TrimSpace(msg.Text) != ""
+	return msg.ForBot() && (msg.Group || a.direct) && (strings.TrimSpace(msg.Text) != "" || a.hearing.hears(msg.Media))
 }
 
 func (a *answers) handle(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {

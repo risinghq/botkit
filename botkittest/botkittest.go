@@ -204,19 +204,17 @@ func (r *Room) Tap(from string, message Message, label string) Answer {
 func (r *Room) Reply(from string, quoted Message, text string) Answer {
 	r.t.Helper()
 
-	message := r.written(from, text)
-	message.Quoted = &messaging.Quoted{
-		ID: quoted.ID, User: messaging.Address(quoted.From), FromBot: quoted.From == "", Text: quoted.Text,
-		Media: attached(quoted),
-	}
+	return r.replied(quoted, r.written(from, text))
+}
 
-	if message.Quoted.FromBot {
-		message.Quoted.User = fake.OwnAddress
-	}
+// Speak sends a voice message as from, as an answer to the message quoted.
+func (r *Room) Speak(from string, quoted Message, audio messaging.Audio) Answer {
+	r.t.Helper()
 
-	message.Quoted.Sender = message.Quoted.User
+	message := r.written(from, "")
+	message.Media = attached(Message{Audio: &audio})
 
-	return r.answer(func() { r.server.Deliver(message) })
+	return r.replied(quoted, message)
 }
 
 // WriteDirect sends text to the bot in private, as from.
@@ -299,6 +297,24 @@ func (r *Room) written(from, text string) messaging.Message {
 		Chat: r.channel, Sender: messaging.Address(from), PushName: from,
 		Group: true, Community: fake.Community, Text: text,
 	}
+}
+
+// replied delivers message as an answer to quoted.
+func (r *Room) replied(quoted Message, message messaging.Message) Answer {
+	r.t.Helper()
+
+	message.Quoted = &messaging.Quoted{
+		ID: quoted.ID, User: messaging.Address(quoted.From), FromBot: quoted.From == "", Text: quoted.Text,
+		Media: attached(quoted),
+	}
+
+	if message.Quoted.FromBot {
+		message.Quoted.User = fake.OwnAddress
+	}
+
+	message.Quoted.Sender = message.Quoted.User
+
+	return r.answer(func() { r.server.Deliver(message) })
 }
 
 // attached is the picture or the recording of message as the bot receives it, or

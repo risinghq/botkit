@@ -58,11 +58,26 @@ website.
   as read.
 
 It sees the picture or sticker of the message, or else that of the message it
-replies to. It does not hear recordings or watch videos: of a YouTube video it
-reads [the captions](#youtube). When it searched the web, the links it used come
-after the answer.
+replies to. It hears [voice messages](#voice-messages), and does not watch
+videos: of a YouTube video it reads [the captions](#youtube). When it searched
+the web, the links it used come after the answer.
 
 When no answer comes, it says that it got tangled up.
+
+### Voice messages
+
+Set [`BOTKIT_TRANSCRIBE_URL`](configuration.md#transcription) to have the bot
+hear them. There are two ways to ask with one:
+
+- Reply to a message of the bot with a voice message. A voice message cannot tag
+  anyone, so the bot ignores one that replies to nothing.
+- Reply to anyone's voice message, tag the bot and write what you want to know.
+
+In a private chat that the bot answers, any voice message works.
+
+The bot sends no other recording to that server. It reads about the first ten
+minutes, of up to 25 MB, and answers in text unless someone asks for a voice
+note. The words stay in the conversation, as those of a written question do.
 
 ## Limits
 
@@ -452,6 +467,7 @@ The operator turns these off and on under Features:
 | `sticker sound`      | Every sticker is silent.                                |
 | `sticker names`      | Nobody renames one by asking for it.                    |
 | `files`              | The bot sends none from the web.                        |
+| `listening`          | The bot hears no voice messages.                        |
 | `voice notes`        | The bot does not speak.                                 |
 | `polls`              | The bot asks nobody to vote.                            |
 | `layouts`            | The bot draws no tables or cards.                       |
