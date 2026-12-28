@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	cookieName = "botkit_site"
 	// lasts is how long the operator stays signed in.
 	lasts = 30 * 24 * time.Hour
 
@@ -83,6 +82,14 @@ func (s *sessions) sign(text string) string {
 	mac.Write([]byte(text))
 
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// cookieName differs between bots, because a browser shares the cookies of localhost
+// among its ports, and signing in to one bot would sign out of another.
+func (s *sessions) cookieName() string {
+	const enough = 8
+
+	return "botkit_" + s.sign("name of the cookie")[:enough]
 }
 
 func (s *sessions) valid(cookie string) bool {
@@ -154,27 +161,27 @@ func (s *site) signIn(writer http.ResponseWriter, request *http.Request) {
 }
 
 func (s *site) letIn(writer http.ResponseWriter, request *http.Request) {
-	http.SetCookie(writer, cookie(request, s.sessions.issue(), int(lasts.Seconds())))
+	http.SetCookie(writer, s.cookie(request, s.sessions.issue(), int(lasts.Seconds())))
 	s.send(writer, request, http.StatusOK, struct{}{})
 }
 
 func (s *site) signOut(writer http.ResponseWriter, request *http.Request) {
-	http.SetCookie(writer, cookie(request, "", -1))
+	http.SetCookie(writer, s.cookie(request, "", -1))
 	s.send(writer, request, http.StatusOK, struct{}{})
 }
 
 // cookie is Secure when the browser came over TLS, which a proxy in front of the
 // bot tells. Without TLS a browser would not keep a Secure one.
-func cookie(request *http.Request, value string, maxAge int) *http.Cookie {
+func (s *site) cookie(request *http.Request, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{ //nolint:gosec // Secure follows the connection, as said above.
-		Name: cookieName, Value: value, Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+		Name: s.sessions.cookieName(), Value: value, Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode,
 		Secure: request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https",
 	}
 }
 
 func (s *site) signedIn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		cookie, err := request.Cookie(cookieName)
+		cookie, err := request.Cookie(s.sessions.cookieName())
 		if err != nil || !s.sessions.valid(cookie.Value) {
 			s.send(writer, request, http.StatusUnauthorized, failure{Error: "Sign in first."})
 

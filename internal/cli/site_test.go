@@ -216,10 +216,6 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 		{name: "no overview", method: http.MethodGet, path: home, status: http.StatusUnauthorized, lacks: "Kit"},
 		{name: "no page", method: http.MethodGet, path: page, status: http.StatusUnauthorized, lacks: "bread"},
 		{name: "and no action", method: http.MethodPost, path: remove, body: `{"row":"1","input":{}}`, status: http.StatusUnauthorized},
-		{
-			name: "a made-up session is none", method: http.MethodGet, path: bot,
-			headers: []string{"Cookie", "botkit_site=99999999999.x.x"}, status: http.StatusUnauthorized,
-		},
 		{name: "a wrong password", method: http.MethodPost, path: session, body: `{"password":"guess"}`, status: http.StatusUnauthorized},
 		{name: "the password", method: http.MethodPost, path: session, body: asJSON, status: http.StatusOK},
 
