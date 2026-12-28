@@ -20,7 +20,8 @@ import {
   type Kind,
   type Load,
 } from "./api.ts";
-import { HOME } from "./route.ts";
+import { PageHead } from "./PageHead.tsx";
+import { Row, RowGroup } from "./Rows.tsx";
 import { reason, shown } from "./words.ts";
 import "./Move.css";
 
@@ -30,14 +31,15 @@ export function Move() {
 
   return (
     <>
-      <header class="move-head">
-        <a href={HOME}>Overview</a>
-        <h1>Move data</h1>
-        <p>Take what the bot keeps for one group to another.</p>
-      </header>
+      <PageHead
+        title="Move data"
+        about="Take what the bot keeps for one group to another."
+      />
       <Show
         when={cargo().chats.length > 1}
-        fallback={<p>The bot has to be in two groups first.</p>}
+        fallback={
+          <p class="part-empty">The bot has to be in two groups first.</p>
+        }
       >
         <Trip chats={cargo().chats} />
       </Show>
@@ -261,19 +263,13 @@ const about = (load: Load) =>
 function Stays(props: { stays: Cargo["stays"] }) {
   return (
     <Show when={props.stays.length > 0}>
-      <section class="move-stays">
-        <h2>What stays</h2>
-        <dl>
+      <div class="move-stays">
+        <RowGroup title="What stays">
           <For each={props.stays}>
-            {(one) => (
-              <div>
-                <dt>{one.title}</dt>
-                <dd>{one.why}</dd>
-              </div>
-            )}
+            {(one) => <Row title={one.title} detail={one.why} />}
           </For>
-        </dl>
-      </section>
+        </RowGroup>
+      </div>
     </Show>
   );
 }

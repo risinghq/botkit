@@ -73,9 +73,6 @@ func (d *Desk) Save(ctx context.Context, values map[string]string) error {
 	return nil
 }
 
-// Missing are the titles of the settings that the bot waits for.
-func (d *Desk) Missing() []string { return Missing(d.env) }
-
 // changeOf checks one value, first by its form and then by trying it.
 func (d *Desk) changeOf(ctx context.Context, offer *config.Offer, value string) (Change, error) {
 	if offer.Source == config.Outside {

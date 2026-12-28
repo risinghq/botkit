@@ -50,8 +50,8 @@ export type Glance = { feature: string; figures: Figure[]; page: boolean };
 export type Overview = {
   accounts: Account[];
   glances: Glance[];
-  /** The titles of the settings without which the bot does not connect. */
-  missing: string[];
+  /** The settings without which the bot does not connect, and their groups. */
+  missing: { title: string; group: string }[];
 };
 
 export type Setting = {

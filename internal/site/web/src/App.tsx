@@ -21,7 +21,19 @@ import { FeaturePage } from "./FeaturePage.tsx";
 import { Frame } from "./Frame.tsx";
 import { Move } from "./Move.tsx";
 import { Overview } from "./Overview.tsx";
-import { HOME, MOVE, SETTINGS, feature, followLinks, path } from "./route.ts";
+import {
+  CHATS,
+  FEATURES,
+  HOME,
+  MOVE,
+  SETTINGS,
+  feature,
+  followLinks,
+  linkTo,
+  path,
+  place,
+  settingGroup,
+} from "./route.ts";
 import { Settings } from "./Settings.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { reason, titled } from "./words.ts";
@@ -94,6 +106,7 @@ function focusScreen(until = performance.now() + PATIENCE) {
 }
 
 const SCREENS: Record<string, string> = {
+  [FEATURES]: "Features",
   [MOVE]: "Move data",
   [SETTINGS]: "Settings",
 };
@@ -107,6 +120,11 @@ function Site() {
   );
   const open = createMemo(() =>
     features().find((one) => one.name === feature()),
+  );
+
+  /** It has its own place in the navigation. */
+  const chats = createMemo(() =>
+    features().find((one) => linkTo(one.name) === CHATS),
   );
 
   const change = action(function* (name: string, on: boolean) {
@@ -129,7 +147,7 @@ function Site() {
   createEffect(
     () => ({
       name: bot().name,
-      screen: SCREENS[path()] ?? titled(feature()),
+      screen: SCREENS[path()] ?? (settingGroup() || titled(feature())),
     }),
     ({ name, screen }, before) => {
       document.title = screen ? `${screen} · ${name}` : name;
@@ -138,20 +156,24 @@ function Site() {
   );
 
   return (
-    <Frame bot={bot().name} moves={bot().moves} onLeave={leave}>
-      <Switch
-        fallback={
-          <>
-            <Overview />
-            <FeatureList features={features()} onTurn={change} />
-          </>
-        }
-      >
+    <Frame
+      bot={bot().name}
+      hasChats={!!chats()}
+      moves={bot().moves}
+      onLeave={leave}
+    >
+      <Switch fallback={<Overview />}>
         <Match when={path() === MOVE}>
           <Move />
         </Match>
-        <Match when={path() === SETTINGS}>
+        <Match when={place() === SETTINGS}>
           <Settings />
+        </Match>
+        <Match when={path() === FEATURES}>
+          <FeatureList
+            features={features().filter((one) => one !== chats())}
+            onTurn={change}
+          />
         </Match>
         <Match when={open()} keyed={false}>
           {(one) => <FeaturePage feature={one()} onTurn={change} />}

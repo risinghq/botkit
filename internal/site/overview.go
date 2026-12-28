@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -11,8 +12,14 @@ import (
 type overviewView struct {
 	Accounts []messaging.Account `json:"accounts"`
 	Glances  []glanceView        `json:"glances"`
-	// Missing are the titles of the settings that the bot waits for.
-	Missing []string `json:"missing"`
+	// Missing are the settings that the bot waits for.
+	Missing []missingView `json:"missing"`
+}
+
+type missingView struct {
+	Title string `json:"title"`
+	// Group is the subject whose form sets it.
+	Group string `json:"group"`
 }
 
 type glanceView struct {
@@ -25,7 +32,7 @@ type glanceView struct {
 // overview answers how the bot is doing.
 func (s *site) overview(request *http.Request) (any, error) {
 	visit := s.bot.Visit()
-	view := overviewView{Accounts: s.bot.Desk.Accounts(), Glances: []glanceView{}, Missing: s.bot.Settings.Missing()}
+	view := overviewView{Accounts: s.bot.Desk.Accounts(), Glances: []glanceView{}, Missing: missingOf(s.bot.Settings.Groups())}
 
 	if view.Accounts == nil {
 		view.Accounts = []messaging.Account{}
@@ -47,4 +54,18 @@ func (s *site) overview(request *http.Request) (any, error) {
 	}
 
 	return view, nil
+}
+
+func missingOf(groups []config.Group) []missingView {
+	missing := []missingView{}
+
+	for _, group := range groups {
+		for index := range group.Offers {
+			if group.Offers[index].Missing() {
+				missing = append(missing, missingView{Title: group.Offers[index].Title, Group: group.Title})
+			}
+		}
+	}
+
+	return missing
 }

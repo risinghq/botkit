@@ -2,9 +2,10 @@ import { Switch } from "@risinghq/ui/solid/checkbox";
 import { For, Show, createMemo } from "solid-js";
 
 import { hasSwitch, type Feature } from "./api.ts";
+import { PageHead } from "./PageHead.tsx";
 import { linkTo } from "./route.ts";
+import { Row, RowGroup } from "./Rows.tsx";
 import { titled } from "./words.ts";
-import "./FeatureList.css";
 
 type Turn = (name: string, on: boolean) => void;
 
@@ -16,23 +17,23 @@ export function FeatureList(props: { features: Feature[]; onTurn: Turn }) {
 
   return (
     <>
-      <FeatureGroup
+      <PageHead
         title="Features"
-        about={`${on()} of ${switched().length} on. A change works at once, in every chat.`}
+        about={`${on()} of ${switched().length} are on. A change works at once, in every chat.`}
+      />
+      <FeatureGroup
         wholes={switched()}
         features={props.features}
         onTurn={props.onTurn}
       />
       <FeatureGroup
         title="Not set up"
-        about="Each needs something before it runs."
         wholes={wholes().filter((one) => one.needs)}
         features={props.features}
         onTurn={props.onTurn}
       />
       <FeatureGroup
         title="Always on"
-        about="What the bot is made of. These have no switch."
         wholes={wholes().filter((one) => one.fixed && !one.needs)}
         features={props.features}
         onTurn={props.onTurn}
@@ -42,46 +43,35 @@ export function FeatureList(props: { features: Feature[]; onTurn: Turn }) {
 }
 
 function FeatureGroup(props: {
-  title: string;
-  about: string;
+  title?: string;
   wholes: Feature[];
   /** All features, for the parts of each whole. */
   features: Feature[];
   onTurn: Turn;
 }) {
+  const partsOf = (whole: Feature) =>
+    props.features.filter((one) => one.of === whole.name);
+
   return (
     <Show when={props.wholes.length > 0}>
-      <section class="feature-group">
-        <h2>{props.title}</h2>
-        <p>{props.about}</p>
-        <ul>
-          <For each={props.wholes} keyed={(one) => one.name}>
-            {(whole) => (
-              <li>
-                <FeatureRow feature={whole()} isAble onTurn={props.onTurn} />
-                <ul>
-                  <For
-                    each={props.features.filter(
-                      (one) => one.of === whole().name,
-                    )}
-                    keyed={(one) => one.name}
-                  >
-                    {(part) => (
-                      <li>
-                        <FeatureRow
-                          feature={part()}
-                          isAble={whole().on}
-                          onTurn={props.onTurn}
-                        />
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </li>
-            )}
-          </For>
-        </ul>
-      </section>
+      <RowGroup title={props.title}>
+        <For each={props.wholes} keyed={(one) => one.name}>
+          {(whole) => (
+            <>
+              <FeatureRow feature={whole()} isAble onTurn={props.onTurn} />
+              <For each={partsOf(whole())} keyed={(one) => one.name}>
+                {(part) => (
+                  <FeatureRow
+                    feature={part()}
+                    isAble={whole().on}
+                    onTurn={props.onTurn}
+                  />
+                )}
+              </For>
+            </>
+          )}
+        </For>
+      </RowGroup>
     </Show>
   );
 }
@@ -93,34 +83,29 @@ function FeatureRow(props: {
   onTurn: Turn;
 }) {
   const name = () => titled(props.feature.name);
+  const detail = () =>
+    props.feature.needs
+      ? `${props.feature.about} Needs ${props.feature.needs}.`
+      : props.feature.about;
 
   return (
-    <div
-      class="feature"
-      data-off={props.feature.on && props.isAble ? undefined : ""}
-    >
-      <div>
-        <h3>
-          <Show when={props.feature.page} fallback={name()}>
-            <a href={linkTo(props.feature.name)}>{name()}</a>
-          </Show>
-        </h3>
-        <p>
-          {props.feature.about}
-          <Show when={props.feature.needs}>
-            <strong> Needs {props.feature.needs}.</strong>
-          </Show>
-        </p>
-      </div>
-      <Show when={hasSwitch(props.feature)}>
-        <Switch
-          aria-label={name()}
-          checked={props.feature.on}
-          onCheckedChange={(on: boolean) =>
-            props.onTurn(props.feature.name, on)
-          }
-        />
-      </Show>
-    </div>
+    <Row
+      title={name()}
+      detail={detail()}
+      href={props.feature.page ? linkTo(props.feature.name) : undefined}
+      isPart={!!props.feature.of}
+      isQuiet={!props.feature.on || !props.isAble}
+      end={
+        hasSwitch(props.feature) && (
+          <Switch
+            aria-label={name()}
+            checked={props.feature.on}
+            onCheckedChange={(on: boolean) =>
+              props.onTurn(props.feature.name, on)
+            }
+          />
+        )
+      }
+    />
   );
 }

@@ -72,7 +72,7 @@ has chats of its own. Each entry is one of these:
 - A user, for the direct chat with that person.
 - `website`, for the WhatsApp groups that you choose on the bot's website.
 
-With `website`, you need no addresses. The page `chats` lists the groups of the
+With `website`, you need no addresses. The screen Chats lists the groups of the
 account by name, and **Work here** turns the bot on in one. It works in none of
 them until you do. A change counts at once, and the choice outlasts a restart.
 Discord and Telegram do not list their groups there, so add those by address:
@@ -191,10 +191,11 @@ to show them there.
 
 ### Settings on the website
 
-The page Settings has the keys, the limits and the services that a person who
-runs the bot may want to change. The bot checks what you save, tries a Claude
-key with Claude, and restarts by itself to use it. Its database keeps the
-values, the keys encrypted with the password of the website.
+The screen Settings has the keys, the limits and the services that a person who
+runs the bot may want to change, with a form for each subject. The bot checks
+what you save, tries a Claude key with Claude, and restarts by itself to use it.
+Its database keeps the values, the keys encrypted with the password of the
+website.
 
 A variable that is set in the environment wins. The website shows it and does
 not change it.

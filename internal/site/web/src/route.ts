@@ -8,7 +8,10 @@ export const MOVE = `${HOME}/move`;
 
 export const SETTINGS = `${HOME}/settings`;
 
-const FEATURES = `${HOME}/features/`;
+export const FEATURES = `${HOME}/features`;
+
+/** Where the operator chooses the chats of the bot, which is a feature too. */
+export const CHATS = `${FEATURES}/chats`;
 
 const [path, setPath] = createSignal(location.pathname);
 
@@ -28,13 +31,29 @@ export function takeLink() {
 /** The path of the open screen. */
 export { path };
 
-/** The feature whose page is open, or "" on another screen. */
-export const feature = () =>
-  path().startsWith(FEATURES)
-    ? decodeURIComponent(path().slice(FEATURES.length))
+/** What the path names under a screen, or "" when it names nothing. */
+const under = (screen: string) =>
+  path().startsWith(`${screen}/`)
+    ? decodeURIComponent(path().slice(screen.length + 1))
     : "";
 
-export const linkTo = (name: string) => FEATURES + encodeURIComponent(name);
+/** The feature whose page is open, or "" on another screen. */
+export const feature = () => under(FEATURES);
+
+/** The subject whose settings are open, or "" on another screen. */
+export const settingGroup = () => under(SETTINGS);
+
+export const linkTo = (name: string) =>
+  `${FEATURES}/${encodeURIComponent(name)}`;
+
+export const linkToSettings = (group: string) =>
+  `${SETTINGS}/${encodeURIComponent(group)}`;
+
+/** The place in the navigation that the open screen belongs to. */
+export const place = () =>
+  [CHATS, FEATURES, SETTINGS, MOVE].find(
+    (one) => path() === one || path().startsWith(`${one}/`),
+  ) ?? HOME;
 
 /** Follows links between the pages without loading the app again. */
 export function followLinks() {
@@ -50,7 +69,7 @@ export function followLinks() {
     event.preventDefault();
     history.pushState(null, "", link.href);
     setPath(location.pathname);
-    scrollTo(0, 0);
+    document.getElementById("main")?.scrollTo(0, 0);
   };
   const onBack = () => setPath(location.pathname);
 

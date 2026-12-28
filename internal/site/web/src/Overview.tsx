@@ -1,5 +1,5 @@
 import { Button } from "@risinghq/ui/solid/button";
-import { Spinner } from "@risinghq/ui/solid/elements";
+import { Spinner, Status } from "@risinghq/ui/solid/elements";
 import {
   Errored,
   For,
@@ -14,78 +14,78 @@ import {
 
 import { getOverview, type Account, type Glance } from "./api.ts";
 import { ConnectAgain, LinkAccount } from "./LinkAccount.tsx";
-import { SETTINGS, linkTo } from "./route.ts";
-import { reason } from "./words.ts";
+import { PageHead } from "./PageHead.tsx";
+import { linkTo, linkToSettings } from "./route.ts";
+import { Row, RowGroup } from "./Rows.tsx";
+import { reason, titled } from "./words.ts";
 import "./Overview.css";
 
 /** Whether the bot is online, as whom, and what it has done and kept. */
 export function Overview() {
   return (
-    <Errored
-      fallback={(error, reset) => (
-        <div class="overview" role="alert">
-          <h1>No overview</h1>
-          <p>{reason(error())}</p>
-          <Button onClick={reset}>Try again</Button>
-        </div>
-      )}
-    >
-      <Loading
-        fallback={
-          <div class="overview">
-            <Spinner label="Asking how the bot is" />
+    <>
+      <PageHead title="Overview" />
+      <Errored
+        fallback={(error, reset) => (
+          <div role="alert">
+            <p>{reason(error())}</p>
+            <Button onClick={reset}>Try again</Button>
           </div>
-        }
+        )}
       >
-        <State />
-      </Loading>
-    </Errored>
+        <Loading fallback={<Spinner label="Asking how the bot is" />}>
+          <State />
+        </Loading>
+      </Errored>
+    </>
   );
 }
 
 function State() {
   const overview = createMemo(() => getOverview());
-  const glances = () => overview().glances;
-  const isWaiting = () => overview().missing.length > 0;
+  const missing = () => overview().missing;
 
   return (
-    <div class="overview">
-      <h1>{state(overview().accounts)}</h1>
-      <Show when={isWaiting()}>
-        <p>
-          The bot connects once it has: {overview().missing.join(", ")}.{" "}
-          <a href={SETTINGS}>Open the settings</a>
-        </p>
+    <>
+      <Show when={missing().length > 0}>
+        <RowGroup
+          title="Finish the setup"
+          about="The bot does not connect without these."
+        >
+          <For each={missing()}>
+            {(one) => (
+              <Row
+                title={one.title}
+                href={linkToSettings(one.group)}
+                end={<Status tone="warning">Missing</Status>}
+              />
+            )}
+          </For>
+        </RowGroup>
       </Show>
-      <ul class="accounts">
+      <RowGroup title="Accounts">
         <For each={overview().accounts}>
           {(account) => (
-            <AccountLine
+            <AccountRow
               account={account}
-              isWaiting={isWaiting()}
+              isWaiting={missing().length > 0}
               onChange={() => refresh(overview)}
             />
           )}
         </For>
-      </ul>
-      <Show when={glances().length > 0}>
-        <Glances glances={glances()} />
+      </RowGroup>
+      <Show when={overview().glances.length > 0}>
+        <RowGroup title="Activity">
+          <For each={overview().glances}>
+            {(glance) => <GlanceRow glance={glance} />}
+          </For>
+        </RowGroup>
       </Show>
-    </div>
+    </>
   );
 }
 
-/** The state of the bot in a few words, which name the service that is down. */
-function state(accounts: Account[]) {
-  const down = accounts.filter((one) => !one.connected);
-
-  if (down.length === 0) return "Online";
-  if (down.length === accounts.length) return "Offline";
-
-  return `Offline on ${down.map((one) => one.service).join(" and ")}`;
-}
-
-function AccountLine(props: {
+function AccountRow(props: {
   account: Account;
   /** The bot lacks a setting, so it does not try to connect. */
   isWaiting: boolean;
@@ -93,29 +93,53 @@ function AccountLine(props: {
 }) {
   const identity = () =>
     [props.account.name, props.account.handle].filter(Boolean).join(", ");
+  const isTrying = () =>
+    !props.account.connected &&
+    !props.account.linkable &&
+    !props.account.remedy &&
+    !props.isWaiting;
+
+  const detail = () => {
+    if (props.account.linkable) return "The bot has no account here yet.";
+    if (props.account.connected) return identity();
+    if (props.account.remedy) return `Needs you: ${props.account.remedy}.`;
+    if (props.isWaiting) return identity() || "Waits for the setup.";
+
+    return "The bot tries again by itself.";
+  };
 
   return (
-    <li data-down={props.account.connected ? undefined : ""}>
-      <strong>{props.account.service}</strong>
-      <Show when={identity()}> as {identity()}</Show>
+    <Row
+      title={props.account.service}
+      detail={detail()}
+      end={
+        <>
+          <Switch fallback={<Status tone="danger">Offline</Status>}>
+            <Match when={props.account.linkable}>
+              <Status tone="warning">Not linked</Status>
+            </Match>
+            <Match when={props.account.connected}>
+              <Status tone="success">Online</Status>
+            </Match>
+          </Switch>
+          <Show when={props.account.remedy && !props.account.linkable}>
+            <ConnectAgain onConnected={props.onChange} />
+          </Show>
+        </>
+      }
+    >
       <Switch>
-        <Match when={props.account.connected}>{null}</Match>
         <Match when={props.account.linkable}>
           <LinkAccount
             service={props.account.service}
             onLinked={props.onChange}
           />
         </Match>
-        <Match when={props.account.remedy}>
-          <p>Not connected: {props.account.remedy}.</p>
-          <ConnectAgain onConnected={props.onChange} />
-        </Match>
-        <Match when={!props.isWaiting}>
-          <p>Not connected: the bot tries again by itself.</p>
+        <Match when={isTrying()}>
           <LookAgain onLook={props.onChange} />
         </Match>
       </Switch>
-    </li>
+    </Row>
   );
 }
 
@@ -130,30 +154,23 @@ function LookAgain(props: { onLook: () => void }) {
   return null;
 }
 
-/** The figures in two columns, where those of one feature stay together. */
-function Glances(props: { glances: Glance[] }) {
-  const shortestFirst = () =>
-    props.glances.toSorted((a, b) => a.figures.length - b.figures.length);
-  const figures = createMemo(() =>
-    shortestFirst().flatMap((glance) =>
-      glance.figures.map((figure) => ({ glance, figure })),
-    ),
-  );
-
+function GlanceRow(props: { glance: Glance }) {
   return (
-    <dl class="glances" aria-label="At a glance">
-      <For each={figures()}>
-        {({ glance, figure }) => (
-          <div>
-            <dt>
-              <Show when={glance.page} fallback={figure.label}>
-                <a href={linkTo(glance.feature)}>{figure.label}</a>
-              </Show>
-            </dt>
-            <dd>{figure.value}</dd>
-          </div>
-        )}
-      </For>
-    </dl>
+    <Row
+      title={titled(props.glance.feature)}
+      href={props.glance.page ? linkTo(props.glance.feature) : undefined}
+      end={
+        <dl class="glance">
+          <For each={props.glance.figures}>
+            {(figure) => (
+              <div>
+                <dt>{figure.label}</dt>
+                <dd>{figure.value}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+      }
+    />
   );
 }
