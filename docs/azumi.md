@@ -16,6 +16,8 @@ It runs on WhatsApp unless `BOTKIT_PLATFORMS` says otherwise. It needs an
 AZUMI_API_KEY=... mise exec -- bin/botkit-azumi run
 ```
 
+To run it on a server, see [deploying a bot](deploy.md).
+
 With [its website](#the-website) on, it also starts without the key and asks for
 it there. Most of the settings below are on the website too
 ([how](configuration.md#settings-on-the-website)).
@@ -416,11 +418,10 @@ words of the chat. Switch `files`, `screenshots`, `sticker making` and
 
 ## The website
 
-Set `BOTKIT_HTTP_ADDR` and `BOTKIT_SITE_PASSWORD`
-([how](configuration.md#website)). Its address opens a page that anyone can
-read: what the bot is for, what it can do now, and the roadmap with its votes
-while `roadmap` is on. The page names no supporter and no group, and has your
-`AZUMI_CHIP_IN`. A change shows there within ten minutes.
+Set `BOTKIT_HTTP_ADDR` ([how](configuration.md#website)). Its address opens a
+page that anyone can read: what the bot is for, what it can do now, and the
+roadmap with its votes while `roadmap` is on. The page names no supporter and no
+group, and has your `AZUMI_CHIP_IN`. A change shows there within ten minutes.
 
 The operator signs in at `/dashboard`, with the password or
 [a link](configuration.md#website). Overview shows what the setup still lacks,

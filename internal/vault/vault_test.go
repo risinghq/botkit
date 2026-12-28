@@ -26,7 +26,7 @@ func vaultOf(t *testing.T, path, password string) *vault.Vault {
 		t.Fatal(err)
 	}
 
-	safe, err := vault.New(t.Context(), database, password)
+	safe, err := vault.New(t.Context(), database, password, 1)
 
 	err = errors.Join(err, database.Close())
 	if err != nil {

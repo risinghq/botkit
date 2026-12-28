@@ -5,9 +5,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/pbkdf2"
 	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
 	_ "embed"
 	"encoding/base64"
@@ -16,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/risinghq/botkit/internal/stretch"
 	"github.com/risinghq/botkit/internal/vault/internal/tables"
 )
 
@@ -27,11 +26,7 @@ const (
 	// apart from it later.
 	sealedMark = "v1:"
 
-	// stretching is how often the password is hashed into the key. A person chose it,
-	// so whoever has a copy of the database must pay for each guess.
-	stretching = 600_000
-	keyBytes   = 32
-	saltBytes  = 16
+	saltBytes = 16
 )
 
 // ErrSealed is returned by Vault.Open for what it cannot read: the operator set
@@ -46,7 +41,7 @@ type Vault struct {
 }
 
 // New makes a Vault of password, or none when it is empty. It keeps its salt in database.
-func New(ctx context.Context, database *sql.DB, password string) (*Vault, error) {
+func New(ctx context.Context, database *sql.DB, password string, rounds stretch.Rounds) (*Vault, error) {
 	if password == "" {
 		return nil, nil //nolint:nilnil // a bot without a password has no vault.
 	}
@@ -71,15 +66,10 @@ func New(ctx context.Context, database *sql.DB, password string) (*Vault, error)
 	}
 
 	// The key takes a moment to make, and most runs never need it.
-	return &Vault{lock: sync.OnceValues(func() (cipher.AEAD, error) { return lockOf(password, salt) })}, nil
+	return &Vault{lock: sync.OnceValues(func() (cipher.AEAD, error) { return lockOf(rounds.Key(password, salt)) })}, nil
 }
 
-func lockOf(password string, salt []byte) (cipher.AEAD, error) {
-	key, err := pbkdf2.Key(sha256.New, password, salt, stretching, keyBytes)
-	if err != nil {
-		return nil, fmt.Errorf("make the key of the vault: %w", err)
-	}
-
+func lockOf(key []byte) (cipher.AEAD, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, fmt.Errorf("make the vault: %w", err)

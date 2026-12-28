@@ -152,7 +152,7 @@ var docs = []doc{
 	{config.KeyHTTPToken, "Token those programs send as \"Authorization: Bearer TOKEN\". Required with an address. " +
 		"Make one with: openssl rand -hex 32"},
 	{config.KeySitePassword, "Password that opens the website of a bot that has one, of 16 characters or more. " +
-		"Required with an address."},
+		"Empty makes one at the first start, in a file beside the store."},
 }
 
 // Example renders .env.example for bots. It fails when a bot reads a setting

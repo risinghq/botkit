@@ -31,6 +31,7 @@ import (
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/internal/sqlite"
+	"github.com/risinghq/botkit/internal/stretch"
 	"github.com/risinghq/botkit/internal/vault"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
@@ -66,6 +67,9 @@ type Command struct {
 	// Store changes how every subcommand opens the store. Nil for a bot that
 	// runs; tests set sqlite.WithoutSync.
 	Store []sqlite.Option
+	// Rounds is how often the password of the website is hashed. Zero for a bot that
+	// runs; tests set 1.
+	Rounds stretch.Rounds
 	// StartJobs runs the jobs of built until ctx is done, and returns how to wait
 	// for them. Nil runs each on its own ticker; tests run them by hand, and open
 	// the pages.
@@ -98,6 +102,7 @@ type configuration struct {
 	platforms messaging.Platforms
 	links     []link
 	store     []sqlite.Option
+	rounds    stretch.Rounds
 	community bool
 	ownLimits bool
 	name      string
@@ -113,7 +118,11 @@ type configuration struct {
 
 	// The rest comes from openStore.
 
-	database *sql.DB
+	// password opens the website and the vault.
+	password string
+	// isFirstStart is set when this start made the password.
+	isFirstStart bool
+	database     *sql.DB
 	// saved and vault are nil in a bot without a website.
 	saved *settings.Store
 	vault *vault.Vault
@@ -150,6 +159,7 @@ func read(cmd Command, env *config.Env) configuration {
 		platforms: all,
 		links:     links(all, env),
 		store:     cmd.Store,
+		rounds:    cmd.Rounds,
 		community: cmd.Community,
 		ownLimits: cmd.OwnLimits,
 		setup:     cmd.Configure(env),

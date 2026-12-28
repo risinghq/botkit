@@ -120,7 +120,7 @@ func (v *visitor) ask(method, path, body string, headers ...string) (status int,
 
 func siteBot() cli.Command {
 	cmd := runCommand(nil)
-	cmd.HTTP, cmd.Site = true, true
+	cmd.HTTP, cmd.Site, cmd.Rounds = true, true, 1
 	cmd.Configure = serving(notes())
 
 	return cmd

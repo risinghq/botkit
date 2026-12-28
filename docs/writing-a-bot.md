@@ -145,8 +145,7 @@ keep.
 
 Set `Site: true` in the `Bot`, and it has a website where its operator turns the
 modules off and on. Nothing else is needed: the website is in the binary. It
-opens once `BOTKIT_HTTP_ADDR` and `BOTKIT_SITE_PASSWORD` are set
-([how](configuration.md#website)).
+opens once `BOTKIT_HTTP_ADDR` is set ([how](configuration.md#website)).
 
 A module can show what it keeps there, and let the operator change it. It
 describes its page as data, and brings no HTML:

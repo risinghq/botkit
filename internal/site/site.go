@@ -21,6 +21,7 @@ import (
 
 	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/settings"
+	"github.com/risinghq/botkit/internal/stretch"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -40,6 +41,8 @@ type Bot struct {
 	Name string
 	// Password lets the operator in.
 	Password string
+	// Rounds is how often Password is hashed.
+	Rounds   stretch.Rounds
 	Switches *module.Switches
 	Pages    []module.Page
 	Glances  []module.Glance
@@ -62,7 +65,7 @@ type site struct {
 // New serves the website. What the browser reads and writes is under /site/, the
 // public page of a bot that has one is at /, and any other path is the app.
 func New(bot Bot, log *slog.Logger) http.Handler {
-	served := &site{bot: bot, sessions: newSessions(bot.Password), log: log}
+	served := &site{bot: bot, sessions: newSessions(bot.Password, bot.Rounds), log: log}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("POST /site/session", served.signIn)

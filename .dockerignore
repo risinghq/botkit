@@ -1,0 +1,16 @@
+*
+!ai
+!cmd
+!discord
+!features
+!internal
+!messaging
+!module
+!telegram
+!whatsapp
+!*.go
+!go.mod
+!go.sum
+**/node_modules
+**/*.db*
+**/.env

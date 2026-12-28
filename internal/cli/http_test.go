@@ -249,7 +249,7 @@ func TestRunRefusesToListenWithoutSafeSecrets(t *testing.T) {
 
 	const short = "hunter2"
 
-	for _, secrets := range [][2]string{{"", sitePassword}, {short, sitePassword}, {hookToken, ""}, {hookToken, short}} {
+	for _, secrets := range [][2]string{{"", sitePassword}, {short, sitePassword}, {hookToken, short}} {
 		err := cli.Run(t.Context(), siteBot(), runEnvironment(t, map[string]string{
 			config.KeyHTTPAddr: anyPort, config.KeyHTTPToken: secrets[0], config.KeySitePassword: secrets[1],
 		}), slog.New(slog.DiscardHandler), using(fake.New()))

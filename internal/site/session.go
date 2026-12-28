@@ -2,7 +2,6 @@ package site
 
 import (
 	"crypto/hmac"
-	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -11,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/risinghq/botkit/internal/stretch"
 )
 
 const (
@@ -23,36 +24,29 @@ const (
 	// the address.
 	pace       = 200 * time.Millisecond
 	maxWaiting = 20
-
-	// rounds makes the key of a password slow to compute, so that a stolen cookie
-	// does not help to guess the password.
-	rounds = 600_000
 )
 
 // sessions signs the cookie of the operator. The key comes from the password, so
 // a session outlives a restart, and a new password ends all of them.
 type sessions struct {
 	key     []byte
+	rounds  stretch.Rounds
 	waiting chan struct{}
 	turn    chan struct{}
 	now     func() time.Time
 	used    usedLinks
 }
 
-func newSessions(password string) *sessions {
+func newSessions(password string, rounds stretch.Rounds) *sessions {
 	return &sessions{
-		key: keyOf(password), waiting: make(chan struct{}, maxWaiting), turn: make(chan struct{}, 1), now: time.Now,
+		key: keyOf(password, rounds), rounds: rounds,
+		waiting: make(chan struct{}, maxWaiting), turn: make(chan struct{}, 1), now: time.Now,
 	}
 }
 
 // keyOf needs no salt of its own, because the key is never stored.
-func keyOf(password string) []byte {
-	key, err := pbkdf2.Key(sha256.New, password, []byte("sessions of the website"), rounds, sha256.Size)
-	if err != nil {
-		panic(err) // the length is a constant that it takes.
-	}
-
-	return key
+func keyOf(password string, rounds stretch.Rounds) []byte {
+	return rounds.Key(password, []byte("sessions of the website"))
 }
 
 // try waits for its turn and reports whether given is the password. It is not
@@ -67,7 +61,7 @@ func (s *sessions) try(given string) (opens, heard bool) {
 	s.turn <- struct{}{}
 
 	least := time.After(pace)
-	opens = subtle.ConstantTimeCompare(keyOf(given), s.key) == 1
+	opens = subtle.ConstantTimeCompare(keyOf(given, s.rounds), s.key) == 1
 
 	<-least
 	<-s.turn

@@ -72,6 +72,8 @@ mise run install:bin     # bin/botkit-* into $PREFIX/bin, default /usr/local/bin
 mise run install:units   # contrib/systemd/*.service into $UNIT_DIR, default /etc/systemd/system
 ```
 
+To run a bot on a server in a container, see [deploying a bot](deploy.md).
+
 [`contrib/systemd`](../contrib/systemd) holds one unit for each bot. Each runs
 `/usr/local/bin/botkit-<bot> run` as the `botkit` user, which must exist, with
 `WorkingDirectory=/var/lib/botkit-<bot>` that systemd creates through

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/risinghq/botkit/internal/stretch"
 )
 
 const (
@@ -16,10 +18,11 @@ const (
 )
 
 // SignInPath makes the path of the website that signs in who opens it, once,
-// at a bot with this password. What signs in is in the fragment, which a browser
-// never sends, so it is in no log, and a preview of the link does not use it up.
-func SignInPath(password string) string {
-	return "/dashboard#" + newSessions(password).issueLink()
+// at a Bot with this password and rounds. What signs in is in the fragment, which a
+// browser never sends, so it is in no log, and a preview of the link does not use it
+// up.
+func SignInPath(password string, rounds stretch.Rounds) string {
+	return "/dashboard#" + newSessions(password, rounds).issueLink()
 }
 
 func (s *sessions) issueLink() string {

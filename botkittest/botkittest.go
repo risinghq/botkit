@@ -391,7 +391,7 @@ func start(tb testing.TB, bot botkit.Bot, server *fake.Server, transport messagi
 	server.SetClock(room.Now)
 
 	cmd := cli.ModuleBot(bot).Command()
-	cmd.Store = []sqlite.Option{sqlite.WithoutSync()}
+	cmd.Store, cmd.Rounds = []sqlite.Option{sqlite.WithoutSync()}, 1
 	cmd.StartJobs = room.jobs.take(chosen.start)
 	cmd.AfterFunc = room.clock.afterFunc
 
