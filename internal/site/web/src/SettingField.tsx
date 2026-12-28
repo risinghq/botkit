@@ -7,6 +7,7 @@ import { Select } from "@risinghq/ui/solid/select";
 import { Match, Show, Switch } from "solid-js";
 
 import type { Setting } from "./api.ts";
+import "./SettingField.css";
 
 type Props = {
   setting: Setting;

@@ -1,0 +1,22 @@
+.settings-form {
+  & [data-slot="card-content"] {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem);
+    gap: var(--space-6);
+    padding-block-end: var(--space-2);
+  }
+
+  & [data-slot="card-footer"] > p {
+    margin-inline-end: auto;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+
+  & [role="alert"] {
+    color: var(--danger);
+
+    &:empty {
+      display: none;
+    }
+  }
+}

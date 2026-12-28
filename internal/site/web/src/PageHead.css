@@ -1,0 +1,27 @@
+.page-head {
+  margin-block-end: var(--space-8);
+
+  & > a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: calc(-1 * var(--space-1));
+    padding-block: var(--space-2);
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--fg);
+    }
+  }
+
+  & > header {
+    margin: 0;
+  }
+
+  & h1 {
+    font-size: var(--text-2xl);
+    overflow-wrap: anywhere;
+  }
+}

@@ -3,10 +3,10 @@ import { Spinner } from "@risinghq/ui/solid/elements";
 import { For, Loading, Show, createMemo, refresh } from "solid-js";
 
 import { getPage, hasSwitch, type Feature } from "./api.ts";
-import { HOME } from "./route.ts";
+import { PageHead } from "./PageHead.tsx";
+import { CHATS, FEATURES, linkTo } from "./route.ts";
 import { SectionView } from "./SectionView.tsx";
 import { titled } from "./words.ts";
-import "./FeaturePage.css";
 
 /** One feature: its switch, and what it keeps. */
 export function FeaturePage(props: {
@@ -14,25 +14,29 @@ export function FeaturePage(props: {
   onTurn: (name: string, on: boolean) => void;
 }) {
   const name = createMemo(() => props.feature.name);
+  const isPlace = () => linkTo(name()) === CHATS;
+  const about = () =>
+    props.feature.needs
+      ? `${props.feature.about} Needs ${props.feature.needs}.`
+      : props.feature.about;
 
   return (
     <>
-      <header class="feature-head">
-        <a href={HOME}>Overview</a>
-        <h1>{titled(name())}</h1>
-        <p>{props.feature.about}</p>
-        <Show when={hasSwitch(props.feature)}>
-          <Switch
-            checked={props.feature.on}
-            onCheckedChange={(on: boolean) => props.onTurn(name(), on)}
-          >
-            {props.feature.on ? "On" : "Off"}
-          </Switch>
-        </Show>
-        <Show when={props.feature.needs}>
-          <p>Needs {props.feature.needs}.</p>
-        </Show>
-      </header>
+      <PageHead
+        title={titled(name())}
+        about={about()}
+        back={isPlace() ? undefined : { title: "Features", href: FEATURES }}
+        end={
+          hasSwitch(props.feature) && (
+            <Switch
+              checked={props.feature.on}
+              onCheckedChange={(on: boolean) => props.onTurn(name(), on)}
+            >
+              {props.feature.on ? "On" : "Off"}
+            </Switch>
+          )
+        }
+      />
       <Show when={props.feature.page}>
         <Loading on={name()} fallback={<Spinner label="Reading" />}>
           <Sections feature={name()} />

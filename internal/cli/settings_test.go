@@ -91,6 +91,16 @@ func settingNamed(browser *visitor, key string) shownSetting {
 	return shownSetting{}
 }
 
+// asksFor checks that the overview wants only this setting from the operator.
+func asksFor(browser *visitor, setting string) {
+	browser.t.Helper()
+
+	_, overview := browser.ask(http.MethodGet, overviewPath, "")
+	if want := `"missing":[` + setting + `]`; !strings.Contains(overview, want) {
+		browser.t.Errorf("overview = %s, want %s", overview, want)
+	}
+}
+
 func save(browser *visitor, values string) (status int, answer string) {
 	browser.t.Helper()
 
@@ -161,6 +171,8 @@ func TestTheBotWaitsForASettingAndUsesItOnceTheOperatorSavesIt(t *testing.T) {
 	if before := settingNamed(browser, keyService); !before.Missing || client.Connected() {
 		t.Fatalf("setting = %+v, connected = %t, want a bot that waits for it", before, client.Connected())
 	}
+
+	asksFor(browser, `{"title":"Service key","group":"Greeting"}`)
 
 	status, answer := save(browser, `{"SERVICE_KEY":"wrong"}`)
 	if status != http.StatusUnprocessableEntity || !strings.Contains(answer, "does not know this key") {

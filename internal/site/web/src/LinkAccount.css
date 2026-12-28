@@ -2,17 +2,18 @@
   display: grid;
   gap: var(--space-4);
   margin-block-start: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  color: var(--fg);
+  border-block-start: 1px solid var(--border);
+  padding-block: var(--space-4) var(--space-2);
+  font-size: var(--text-sm);
 
   & h2 {
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
+    font-weight: 600;
   }
 
   & h3 {
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
   & [role="alert"] {

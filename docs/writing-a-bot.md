@@ -194,7 +194,7 @@ are connected, and what each module says of itself:
 - `Glance` reads one to three figures, such as how many notes there are. They
   link to the page of the module.
 - `Needs` says what a module cannot run without and does not have, such as
-  `"ffmpeg on the server"`. The website lists it with that and without a switch,
+  `"ffmpeg on the server"`. Features lists it with that and without a switch,
   and nothing of it runs. Return it instead of an empty `Module` when a setting
   is missing, so that the operator finds out.
 - `Fixed` is for a module that describes what the bot always does. It has no
