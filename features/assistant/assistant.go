@@ -51,10 +51,11 @@ type assistant struct {
 
 // New is a module.New.
 func New(ctx context.Context, host module.Host) (module.Module, error) {
+	address := host.Env.String("ASSISTANT_API_URL", "https://api.anthropic.com")
+	offerSettings(host.Env, address)
+
 	model, unknown := ai.New(
-		host.Env.Required("ASSISTANT_API_KEY"),
-		host.Env.String("ASSISTANT_API_URL", "https://api.anthropic.com"),
-		host.Env.String("ASSISTANT_MODEL", "claude-haiku-5-5"),
+		host.Env.Required("ASSISTANT_API_KEY"), address, host.Env.String("ASSISTANT_MODEL", "claude-haiku-5-5"),
 	)
 
 	store := tables.NewStore(host.Database)
@@ -122,6 +123,27 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 		Jobs:      []module.Job{{Name: "forget old threads", Every: cleanupEvery, Always: true, Run: bot.forget}},
 		Parts:     bot.parts(),
 	}, nil
+}
+
+// offerSettings puts on the website what an operator may want to change. The Claude
+// API is at address.
+func offerSettings(env *module.Env, address string) {
+	env.Offer("Claude", ai.KeySetting("ASSISTANT_API_KEY", address), ai.ModelSetting("ASSISTANT_MODEL"))
+
+	env.Offer("Spending",
+		module.Setting{
+			Key: "ASSISTANT_PERSON_CENTS_PER_DAY", Title: "Limit for a person",
+			About: "How many US cents the answers to one person may cost in a day.",
+		},
+		module.Setting{
+			Key: "ASSISTANT_COMMUNITY_CENTS_PER_MONTH", Title: "Limit for a group",
+			About: "How many US cents the answers in one group or server may cost in a month.",
+		},
+	)
+
+	env.Offer("Answering", module.Setting{
+		Key: "ASSISTANT_TIMEOUT", Title: "Longest wait", About: "When the bot gives up on an answer, such as 3m.",
+	})
 }
 
 // parts are what the operator can switch off while the bot still answers.

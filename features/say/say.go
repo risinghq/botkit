@@ -37,7 +37,7 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 		host.Log.InfoContext(ctx, "say disabled: no TTS server is set",
 			slog.String("setting", config.KeyTTSURL))
 
-		return module.Module{Name: moduleName, About: about, Needs: config.KeyTTSURL}, nil
+		return module.Module{Name: moduleName, About: about, Needs: "a server that speaks, under Settings"}, nil
 	}
 
 	converter, err := media.New()

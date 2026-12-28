@@ -70,6 +70,9 @@ var ErrNoWebsite = errors.New("the bot serves no website")
 // ParseAddress reads an address the operator typed.
 type ParseAddress func(raw string) (messaging.Address, error)
 
+// answeringGroup is the title of the settings about whom the bot answers and how often.
+const answeringGroup = "Answering"
+
 const (
 	defaultRequests = 5
 	defaultCooldown = 5 * time.Minute
@@ -102,6 +105,11 @@ func (e *Env) Shared(def Shared, parseUser, parseChat ParseAddress) Shared {
 	})
 	isWebsite := func(chat messaging.Address) bool { return chat == chatsOnWebsite }
 
+	e.Offer(answeringGroup, Setting{
+		Key: KeyOwnMessages, Title: "Answer the account's own messages",
+		About: "Turn it on when the bot runs on your own number, so that it also answers what you write yourself.",
+	})
+
 	return Shared{
 		Store:          e.String(KeyStore, def.Store),
 		LogLevel:       e.Level(KeyLogLevel, def.LogLevel),
@@ -119,6 +127,16 @@ func (e *Env) Shared(def Shared, parseUser, parseChat ParseAddress) Shared {
 	}
 }
 
+// OfferRateLimit puts the limit of each person on the website. A bot whose modules
+// have limits of their own does not call it.
+func (e *Env) OfferRateLimit() {
+	e.Offer(answeringGroup,
+		Setting{Key: KeyRateLimitRequests, Title: "Requests for each person", About: "How many requests a person gets in each period."},
+		Setting{Key: KeyRateLimitPeriod, Title: "Period", About: "How long that period is, such as 1m."},
+		Setting{Key: KeyRateLimitCooldown, Title: "Pause between warnings", About: "How long the bot waits before it tells a person again that they are over the limit."},
+	)
+}
+
 // List reads the comma-separated values at key, skipping blank entries. It
 // returns def when the key is unset or parse refuses an entry.
 func List[T ~string](env *Env, key string, def []T, parse func(string) (T, error)) []T {
@@ -127,30 +145,23 @@ func List[T ~string](env *Env, key string, def []T, parse func(string) (T, error
 		names[i] = string(value)
 	}
 
-	env.record(key, strings.Join(names, ","))
+	return read(env, Entry{key, strings.Join(names, ",")}, Text, def, func(raw string) ([]T, error) {
+		var values []T
 
-	raw, set := env.value(key)
-	if !set {
-		return def
-	}
+		for entry := range strings.SplitSeq(raw, ",") {
+			entry = strings.TrimSpace(entry)
+			if entry == "" {
+				continue
+			}
 
-	var values []T
+			value, err := parse(entry)
+			if err != nil {
+				return nil, err
+			}
 
-	for entry := range strings.SplitSeq(raw, ",") {
-		entry = strings.TrimSpace(entry)
-		if entry == "" {
-			continue
+			values = append(values, value)
 		}
 
-		value, err := parse(entry)
-		if err != nil {
-			env.fail(key, raw, err)
-
-			return def
-		}
-
-		values = append(values, value)
-	}
-
-	return values
+		return values, nil
+	})
 }

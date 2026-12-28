@@ -12,6 +12,7 @@ import (
 	"github.com/risinghq/botkit/internal/bot"
 	"github.com/risinghq/botkit/internal/bot/fake"
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/messaging"
 )
 
@@ -24,15 +25,15 @@ type replOptions struct {
 // conversation without an account. The REPL user owns the bot only when the
 // command line says --owner.
 func RunREPL(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, input io.Reader, out io.Writer) error {
-	cfg, err := readSettings(cmd, env)
+	return repl(ctx, cmd, env, log, input, out, replOptions{})
+}
+
+func repl(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, input io.Reader, out io.Writer, opts replOptions) (err error) {
+	cfg, err := openStore(ctx, cmd, env)
 	if err != nil {
 		return err
 	}
 
-	return repl(ctx, cfg, log, input, out, replOptions{})
-}
-
-func repl(ctx context.Context, cfg settings, log *slog.Logger, input io.Reader, out io.Writer, opts replOptions) (err error) {
 	user := replUser(cfg, opts.owner)
 	if opts.owner {
 		cfg.shared.Owners = append(cfg.shared.Owners, user)
@@ -45,10 +46,14 @@ func repl(ctx context.Context, cfg settings, log *slog.Logger, input io.Reader, 
 
 	defer func() { err = errors.Join(err, ready.close()) }()
 
+	if missing := settings.Missing(cfg.env); len(missing) > 0 {
+		return fmt.Errorf("%s %w", strings.Join(missing, ", "), config.ErrNoValue)
+	}
+
 	return runREPLSession(ctx, ready, cfg, newScene(cfg, user), log, input, out)
 }
 
-func runREPLSession(ctx context.Context, ready prepared, cfg settings, stage scene, log *slog.Logger, input io.Reader, out io.Writer) error {
+func runREPLSession(ctx context.Context, ready prepared, cfg configuration, stage scene, log *slog.Logger, input io.Reader, out io.Writer) error {
 	runCtx, stop := context.WithCancel(ctx)
 
 	defer stop()
@@ -99,7 +104,7 @@ func stopREPLRuntime(stop context.CancelFunc, done <-chan error) error {
 
 // startREPLRuntime leaves out the Chats setting: it names real chats, and the
 // REPL has only its own.
-func startREPLRuntime(ctx context.Context, client messaging.Transport, ready prepared, cfg settings, log *slog.Logger) <-chan error {
+func startREPLRuntime(ctx context.Context, client messaging.Transport, ready prepared, cfg configuration, log *slog.Logger) <-chan error {
 	runtime := bot.New(client, ready.built.App, log, bot.Options{
 		OwnMessages: cfg.shared.OwnMessages,
 		AllowOnly:   cfg.shared.AllowOnly,

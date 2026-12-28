@@ -59,7 +59,7 @@ func subcommandStatus(cmd Command, sub messaging.Subcommand, err error) int {
 	}
 }
 
-func runSubcommand(ctx context.Context, cfg settings, sub messaging.Subcommand, args []string, log *slog.Logger, out io.Writer) (err error) {
+func runSubcommand(ctx context.Context, cfg configuration, sub messaging.Subcommand, args []string, log *slog.Logger, out io.Writer) (err error) {
 	open := sqlite.OpenExisting
 	if sub.CreatesStore {
 		open = sqlite.Open

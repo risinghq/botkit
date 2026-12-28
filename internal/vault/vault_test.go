@@ -1,14 +1,13 @@
-package module_test
+package vault_test
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/risinghq/botkit/internal/sqlite"
-	"github.com/risinghq/botkit/module"
+	"github.com/risinghq/botkit/internal/vault"
 )
 
 const (
@@ -17,9 +16,9 @@ const (
 	secret   = "water-lilies"
 )
 
-// vaultOf is what a module gets from a bot that starts with password on the
+// vaultOf is the vault of a bot that starts with password on the
 // database at path.
-func vaultOf(t *testing.T, path, password string) *module.Vault {
+func vaultOf(t *testing.T, path, password string) *vault.Vault {
 	t.Helper()
 
 	database, err := sqlite.Open(t.Context(), path, sqlite.WithoutSync())
@@ -27,26 +26,14 @@ func vaultOf(t *testing.T, path, password string) *module.Vault {
 		t.Fatal(err)
 	}
 
-	var given module.Host
-
-	keep := func(_ context.Context, host module.Host) (module.Module, error) {
-		given = host
-
-		return module.Module{}, nil
-	}
-
-	_, err = module.Build(t.Context(), module.Host{Database: database, Password: password}, keep)
+	safe, err := vault.New(t.Context(), database, password)
 
 	err = errors.Join(err, database.Close())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if given.Password != "" {
-		t.Error("the module got the password")
-	}
-
-	return given.Vault
+	return safe
 }
 
 func TestAVaultOpensAfterARestartWithTheSamePassword(t *testing.T) {
@@ -64,10 +51,10 @@ func TestAVaultOpensAfterARestartWithTheSamePassword(t *testing.T) {
 		want                        error
 	}{
 		{"the same", password, use, sealed, nil},
-		{"another password", password + "!", use, sealed, module.ErrSealed},
-		{"another use", password, "pond key", sealed, module.ErrSealed},
-		{"not sealed", password, use, secret, module.ErrSealed},
-		{"nothing", password, use, "", module.ErrSealed},
+		{"another password", password + "!", use, sealed, vault.ErrSealed},
+		{"another use", password, "pond key", sealed, vault.ErrSealed},
+		{"not sealed", password, use, secret, vault.ErrSealed},
+		{"nothing", password, use, "", vault.ErrSealed},
 	}
 
 	for _, test := range tests {

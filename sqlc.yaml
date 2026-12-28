@@ -376,6 +376,27 @@ sql:
             go_type: *address
 
   - engine: sqlite
+    schema: internal/settings/internal/tables/schema.sql
+    queries: internal/settings/internal/tables/queries.sql
+    gen:
+      go:
+        package: tables
+        out: internal/settings/internal/tables
+        omit_unused_structs: true
+        overrides:
+          - column: site_settings.is_sealed
+            go_type: bool
+
+  - engine: sqlite
+    schema: internal/vault/internal/tables/schema.sql
+    queries: internal/vault/internal/tables/queries.sql
+    gen:
+      go:
+        package: tables
+        out: internal/vault/internal/tables
+        omit_unused_structs: true
+
+  - engine: sqlite
     schema: module/internal/tables/schema.sql
     queries: module/internal/tables/queries.sql
     gen:

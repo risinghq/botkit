@@ -6,6 +6,8 @@ export const HOME = "/dashboard";
 /** Where things go from one chat to another. */
 export const MOVE = `${HOME}/move`;
 
+export const SETTINGS = `${HOME}/settings`;
+
 const FEATURES = `${HOME}/features/`;
 
 const [path, setPath] = createSignal(location.pathname);

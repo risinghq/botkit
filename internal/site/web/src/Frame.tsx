@@ -4,7 +4,7 @@ import { SkipLink } from "@risinghq/ui/solid/shell";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
-import { HOME, MOVE } from "./route.ts";
+import { HOME, MOVE, SETTINGS } from "./route.ts";
 import "./Frame.css";
 
 export function Frame(props: {
@@ -22,6 +22,7 @@ export function Frame(props: {
         <Show when={props.moves}>
           <a href={MOVE}>Move data</a>
         </Show>
+        <a href={SETTINGS}>Settings</a>
         <SchemeToggle />
         <Button variant="ghost" onClick={props.onLeave}>
           Sign out

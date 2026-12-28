@@ -93,7 +93,7 @@ func (s *sending) modules() []module.Module {
 		}},
 	}, {
 		Name: voiceFeature, About: "Speaks.", Guide: s.voiceGuide(),
-		Needs: unmet(need{s.converter != nil, needsFFmpeg}, need{s.tts != nil, "BOTKIT_TTS_URL"}),
+		Needs: unmet(need{s.converter != nil, needsFFmpeg}, need{s.tts != nil, "a server that speaks, under Settings"}),
 		Tools: []module.Tool{{
 			Name: "send_voice_note", Unasked: true,
 			Description: "Say something aloud as a voice note, when someone asks to hear it or when it is better heard, " +

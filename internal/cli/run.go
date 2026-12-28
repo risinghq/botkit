@@ -13,12 +13,14 @@ import (
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/ratelimit"
+	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/internal/sqlite"
+	"github.com/risinghq/botkit/internal/vault"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
 
-// errAgain ends a run that the operator wants to start again from the website.
+// errAgain ends a round that the operator wants to start again from the website.
 var errAgain = errors.New("the operator starts the bot again")
 
 // Run is the run subcommand with the environment and the logger supplied. It
@@ -27,17 +29,7 @@ var errAgain = errors.New("the operator starts the bot again")
 // website builds the whole bot again, as a new process would.
 func Run(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, open messaging.OpenClient) error {
 	for {
-		cfg, err := readSettings(cmd, env)
-		if err != nil {
-			return err
-		}
-
-		through := open
-		if through == nil {
-			through = join(cfg.links)
-		}
-
-		err = run(ctx, cfg, log, through)
+		err := round(ctx, cmd, env, log, open)
 		if !errors.Is(err, errAgain) {
 			return err
 		}
@@ -46,9 +38,14 @@ func Run(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, op
 	}
 }
 
-// run builds the bot from cfg and runs it until ctx is done or the bot's
-// session ends.
-func run(ctx context.Context, cfg settings, log *slog.Logger, open messaging.OpenClient) (err error) {
+// round builds the bot and runs it until ctx is done, the bot's session ends or the
+// operator wants another round.
+func round(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, open messaging.OpenClient) (err error) {
+	cfg, err := openStore(ctx, cmd, env)
+	if err != nil {
+		return err
+	}
+
 	ready, err := prepare(ctx, cfg, log)
 	if err != nil {
 		return err
@@ -56,12 +53,63 @@ func run(ctx context.Context, cfg settings, log *slog.Logger, open messaging.Ope
 
 	defer func() { err = errors.Join(err, ready.close()) }()
 
-	client, err := open(ctx, ready.database, log)
+	if open == nil {
+		open = join(cfg.links)
+	}
+
+	client, err := open(ctx, cfg.database, log)
 	if err != nil {
 		return fmt.Errorf("set up connection: %w", err)
 	}
 
-	return runBot(ctx, client, ready.built, ready.limiter, cfg, log)
+	return runBot(ctx, client, ready, cfg, log)
+}
+
+// openStore reads the settings of cmd: first the environment, which says where the
+// store is, and then what the operator saved there on the website.
+func openStore(ctx context.Context, cmd Command, env *config.Env) (configuration, error) {
+	cfg, err := readSettings(cmd, env.WithSaved(nil))
+	if err != nil {
+		return configuration{}, err
+	}
+
+	database, err := sqlite.Open(ctx, cfg.shared.Store, cfg.store...)
+	if err != nil {
+		return configuration{}, fmt.Errorf("open store: %w", err)
+	}
+
+	safe, err := vault.New(ctx, database, cfg.http.Password)
+	if err != nil {
+		return configuration{}, errors.Join(fmt.Errorf("open the vault: %w", err), database.Close())
+	}
+
+	if cfg.site {
+		cfg, err = readSaved(ctx, cmd, env, database, safe)
+		if err != nil {
+			return configuration{}, errors.Join(err, database.Close())
+		}
+	}
+
+	cfg.database, cfg.vault = database, safe
+
+	return cfg, nil
+}
+
+func readSaved(ctx context.Context, cmd Command, env *config.Env, database *sql.DB, safe *vault.Vault) (configuration, error) {
+	saved, err := settings.Open(ctx, database, safe)
+	if err != nil {
+		return configuration{}, fmt.Errorf("open the settings: %w", err)
+	}
+
+	values, err := saved.All(ctx)
+	if err != nil {
+		return configuration{}, fmt.Errorf("open the settings: %w", err)
+	}
+
+	cfg, err := readSettings(cmd, env.WithSaved(values))
+	cfg.saved = saved
+
+	return cfg, err
 }
 
 type prepared struct {
@@ -75,42 +123,39 @@ func (p prepared) close() error {
 	return errors.Join(p.built.Close(), p.database.Close())
 }
 
-func prepare(ctx context.Context, cfg settings, log *slog.Logger) (prepared, error) {
-	database, err := sqlite.Open(ctx, cfg.shared.Store, cfg.store...)
+// prepare builds the bot. It closes the store of cfg when it fails.
+func prepare(ctx context.Context, cfg configuration, log *slog.Logger) (prepared, error) {
+	built, err := module.Build(ctx, host(cfg, log), cfg.setup.Modules...)
 	if err != nil {
-		return prepared{}, fmt.Errorf("open store: %w", err)
+		return prepared{}, errors.Join(fmt.Errorf("set up the bot: %w", err), cfg.database.Close())
 	}
 
-	built, err := module.Build(ctx, host(cfg, database, log), cfg.setup.Modules...)
-	if err != nil {
-		return prepared{}, errors.Join(fmt.Errorf("set up the bot: %w", err), database.Close())
-	}
-
+	ready := prepared{database: cfg.database, built: built}
 	if cfg.ownLimits {
-		return prepared{database: database, built: built}, nil
+		return ready, nil
 	}
 
-	limiter, err := ratelimit.NewLimiter(cfg.shared.RateLimit.Requests, cfg.shared.RateLimit.Period, cfg.shared.RateLimit.Cooldown)
+	ready.limiter, err = ratelimit.NewLimiter(cfg.shared.RateLimit.Requests, cfg.shared.RateLimit.Period, cfg.shared.RateLimit.Cooldown)
 	if err != nil {
-		return prepared{}, errors.Join(fmt.Errorf("set up rate limit: %w", err), built.Close(), database.Close())
+		return prepared{}, errors.Join(fmt.Errorf("set up rate limit: %w", err), ready.close())
 	}
 
-	return prepared{database: database, built: built, limiter: limiter}, nil
+	return ready, nil
 }
 
-// host is what cfg and the open store give the modules.
-func host(cfg settings, database *sql.DB, log *slog.Logger) module.Host {
+// host is what cfg gives the modules.
+func host(cfg configuration, log *slog.Logger) module.Host {
 	return module.Host{
 		URL:      cfg.http.URL,
-		Password: cfg.http.Password,
-		Database: database,
+		Vault:    cfg.vault,
+		Database: cfg.database,
 		Log:      log,
 		Prefix:   cmp.Or(cfg.setup.Prefix, defaultPrefix),
 		Commands: cfg.setup.Commands,
 		Speech:   cfg.setup.Speech,
 		TTS:      cfg.setup.TTS,
 		Site:     cfg.site,
-		Env:      module.NewEnv(cfg.lookup),
+		Env:      module.EnvOf(cfg.env),
 		Owns: func(_ context.Context, user messaging.Address) (bool, error) {
 			return slices.Contains(cfg.shared.Owners, user), nil
 		},
@@ -118,14 +163,57 @@ func host(cfg settings, database *sql.DB, log *slog.Logger) module.Host {
 }
 
 // runBot runs the bot, its jobs, its hooks and its website. All of them stop
-// before it returns, so none uses the store after run closes it. It returns
+// before it returns, so none uses the store after round closes it. It returns
 // errAgain when the operator wants another start.
-func runBot(ctx context.Context, client messaging.Transport, built module.Built, limiter *ratelimit.Limiter, cfg settings, log *slog.Logger) error {
+func runBot(ctx context.Context, client messaging.Transport, ready prepared, cfg configuration, log *slog.Logger) error {
+	current, end := context.WithCancelCause(ctx)
+	defer end(nil)
+
+	restart := func() { end(errAgain) }
+	desks := desks{
+		linking:  linking.New(current, client, restart, log),
+		settings: settings.NewDesk(cfg.env, cfg.saved, restart, log),
+	}
+
+	stopListening, err := listen(ctx, cfg.http, requestHandler(client, ready.built, desks, cfg, log), log)
+	if err != nil {
+		return err
+	}
+
+	ended := &messaging.SessionEndedError{Remedy: "The bot connects once its settings are complete."}
+
+	missing := settings.Missing(cfg.env)
+	if len(missing) == 0 {
+		err = talk(current, client, ready, cfg, log)
+		ended, _ = errors.AsType[*messaging.SessionEndedError](err)
+	}
+
+	if ended != nil && cfg.site && ctx.Err() == nil {
+		desks.linking.End(ended)
+		log.WarnContext(ctx, "the bot does not talk; its website stays up for the operator", "why", ended.Remedy, "missing", missing)
+		<-current.Done()
+
+		err = ctx.Err()
+	}
+
+	stopListening()
+	end(nil)
+	desks.linking.Wait()
+
+	if ctx.Err() == nil && errors.Is(context.Cause(current), errAgain) {
+		return errAgain
+	}
+
+	return err //nolint:wrapcheck // talk wraps its own, and the end of ctx is no failure.
+}
+
+// talk connects the bot and runs its jobs, until ctx is done or its session ends.
+func talk(ctx context.Context, client messaging.Transport, ready prepared, cfg configuration, log *slog.Logger) error {
 	options := bot.Options{
 		OwnMessages: cfg.shared.OwnMessages,
 		AllowOnly:   cfg.shared.AllowOnly,
 		Chats:       cfg.shared.Chats,
-		Limiter:     limiter,
+		Limiter:     ready.limiter,
 		MaxInFlight: cfg.shared.MaxInFlight,
 		AfterFunc:   cfg.afterFunc,
 	}
@@ -133,44 +221,17 @@ func runBot(ctx context.Context, client messaging.Transport, built module.Built,
 		options.Chosen = cfg.chosen.Has
 	}
 
-	runtime := bot.New(client, built.App, log, options)
+	runtime := bot.New(client, ready.built.App, log, options)
 
-	round, end := context.WithCancelCause(ctx)
-	defer end(nil)
-
-	desk := linking.New(round, client, func() { end(errAgain) }, log)
-
-	stopListening, err := listen(ctx, cfg.http, requestHandler(client, built, desk, cfg, log), log)
-	if err != nil {
-		return err
-	}
-
-	jobCtx, stopJobs := context.WithCancel(round)
+	jobs, stopJobs := context.WithCancel(ctx)
 	defer stopJobs()
 
-	waitForJobs := cfg.startJobs(jobCtx, client, built, log)
+	waitForJobs := cfg.startJobs(jobs, client, ready.built, log)
 
-	err = runtime.Run(round)
+	err := runtime.Run(ctx)
 
 	stopJobs()
 	waitForJobs()
-
-	ended, isOver := errors.AsType[*messaging.SessionEndedError](err)
-	if isOver && cfg.site && ctx.Err() == nil {
-		desk.End(ended)
-		log.WarnContext(ctx, "the website stays up for the operator to connect the bot again")
-		<-round.Done()
-
-		err = ctx.Err()
-	}
-
-	stopListening()
-	end(nil)
-	desk.Wait()
-
-	if ctx.Err() == nil && errors.Is(context.Cause(round), errAgain) {
-		return errAgain
-	}
 
 	return err //nolint:wrapcheck // ExitStatus reads the runtime's own errors.
 }

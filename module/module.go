@@ -60,11 +60,8 @@ type Host struct {
 	// URL is where the web reaches the hooks of the bot, such as
 	// "https://bot.example.org", or empty when the operator has not said.
 	URL string
-	// Password is that of the website, which protects what Vault seals. Build takes it
-	// away from the modules.
-	Password string
-	// Vault encrypts the secrets of the modules. Build sets it. It is nil in a bot
-	// without a Password.
+	// Vault encrypts the secrets of the modules with the password of the website. It is
+	// nil in a bot without one.
 	Vault *Vault
 	// Env reads the settings that the module takes from the operator. Build gives
 	// a Host without one an empty Env, where every setting is unset.
@@ -119,8 +116,7 @@ type Module struct {
 	// cannot switch it off.
 	Fixed bool
 	// Needs is what the operator has to set before the module can run, such as
-	// "GITHUB_TOKEN" or "ffmpeg on the server". While it is not empty, the module does
-	// not run, its Parts are left out, and the website says why.
+	// "a Notion token, under Settings". While it is not empty, the module does not run, its Parts are left out, and the website says why.
 	Needs string
 	// Parts are modules inside this one, each with a switch of its own. They are off
 	// while this one is.
@@ -226,15 +222,10 @@ func Build(ctx context.Context, host Host, parts ...New) (Built, error) {
 		return Built{}, err
 	}
 
-	host.Vault, err = openVault(ctx, queries, host.Password)
-	if err != nil {
-		return Built{}, err
-	}
-
 	places := &places{db: host.Database, queries: queries, known: map[messaging.Address]messaging.Address{}}
 	directory := newDirectory(queries, host.Site)
 
-	host.Switches, host.NameChat, host.Password = switches, directory.chat, ""
+	host.Switches, host.NameChat = switches, directory.chat
 	all := &assembly{host: host, app: &app{places: places, directory: directory}, switches: switches, carrier: Carrier{places: places}}
 	all.toolbox.request = Request{Prefix: host.Prefix, isOwner: host.IsOwner, forget: places.forget}
 

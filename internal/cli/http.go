@@ -17,6 +17,7 @@ import (
 
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/linking"
+	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/internal/site"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
@@ -175,8 +176,14 @@ func show(writer http.ResponseWriter, status int, notice *module.Notice) error {
 	return nil
 }
 
+// desks are what the operator does to the bot itself on the website.
+type desks struct {
+	linking  *linking.Desk
+	settings *settings.Desk
+}
+
 // requestHandler answers for the hooks, and for the website if the bot has one.
-func requestHandler(client messaging.Transport, built module.Built, desk *linking.Desk, cfg settings, log *slog.Logger) http.Handler {
+func requestHandler(client messaging.Transport, built module.Built, desks desks, cfg configuration, log *slog.Logger) http.Handler {
 	hooks := HookHandler(built.Hooks, cfg.http.Token, client, log)
 	if !cfg.site {
 		return hooks
@@ -190,7 +197,7 @@ func requestHandler(client messaging.Transport, built module.Built, desk *linkin
 	mux.Handle("/", site.New(site.Bot{
 		Name: cfg.name, Password: cfg.http.Password, Switches: built.Switches, Pages: built.Pages, Glances: built.Glances,
 		Carrier: built.Carrier, Front: built.Front, Visit: func() module.Visit { return built.Visit(client, time.Now()) },
-		Desk: desk,
+		Desk: desks.linking, Settings: desks.settings,
 	}, log))
 
 	return mux

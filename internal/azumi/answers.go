@@ -77,10 +77,11 @@ type outside struct {
 // build puts the bot together. Its module has no name, because a bot that does not
 // answer is one that is off.
 func build(ctx context.Context, host module.Host, world outside) (module.Module, error) {
+	address := host.Env.String("AZUMI_API_URL", "https://api.anthropic.com")
+	offerSettings(host.Env, address)
+
 	name := host.Env.String("AZUMI_MODEL", "claude-haiku-5-5")
-	model, unknown := ai.New(
-		host.Env.Required("AZUMI_API_KEY"), host.Env.String("AZUMI_API_URL", "https://api.anthropic.com"), name,
-	)
+	model, unknown := ai.New(host.Env.Required("AZUMI_API_KEY"), address, name)
 	zone, noZone := time.LoadLocation(host.Env.String("AZUMI_TIME_ZONE", "UTC"))
 
 	stored := tables.NewStore(host.Database)
@@ -126,7 +127,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		store: joiningStore{tables: stored}, journal: notes, switches: host.Switches, zone: zone, log: host.Log, joinIn: bot.joinIn,
 	}
 	removing := &removals{store: removalsStore{tables: stored}, log: host.Log}
-	voted, halfABoard := newLeaderboard(host, leaderboardStore{tables: stored})
+	voted := newLeaderboard(host, leaderboardStore{tables: stored})
 
 	notes.readers = append(notes.readers, summed.reads, joining.reads)
 
@@ -141,10 +142,6 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 
 	if noApp != nil {
 		return module.Module{}, noApp
-	}
-
-	if halfABoard != nil {
-		return module.Module{}, halfABoard
 	}
 
 	voted.journal, voted.history, voted.pictures, voted.zone = notes, bot.history, taken, zone

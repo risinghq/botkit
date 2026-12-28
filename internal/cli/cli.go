@@ -15,6 +15,7 @@ package cli
 
 import (
 	"context"
+	"database/sql"
 	"flag"
 	"fmt"
 	"io"
@@ -28,7 +29,9 @@ import (
 
 	"github.com/risinghq/botkit/internal/chosen"
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/internal/sqlite"
+	"github.com/risinghq/botkit/internal/vault"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -87,9 +90,9 @@ type Setup struct {
 	TTS    module.Synthesizer
 }
 
-// settings is everything the bot reads from the environment, beside what its
-// Command fixes.
-type settings struct {
+// configuration is everything the bot reads from the environment and the website,
+// beside what its Command fixes.
+type configuration struct {
 	shared config.Shared
 	// platforms are all the bot lists, and links the ones it runs on.
 	platforms messaging.Platforms
@@ -105,17 +108,24 @@ type settings struct {
 	chosen    *chosen.Chats
 	startJobs func(context.Context, messaging.Transport, module.Built, *slog.Logger) (wait func())
 	afterFunc func(time.Duration, func()) (stop func() bool)
-	// lookup is the environment itself, for the settings of the modules.
-	lookup func(key string) (string, bool)
+	// env reads the settings of the modules, and knows which ones the website offers.
+	env *config.Env
+
+	// The rest comes from openStore.
+
+	database *sql.DB
+	// saved and vault are nil in a bot without a website.
+	saved *settings.Store
+	vault *vault.Vault
 }
 
-// readSettings reads the environment. It fails naming every bad key.
-func readSettings(cmd Command, env *config.Env) (settings, error) {
+// readSettings reads env. It fails naming every bad key of the environment.
+func readSettings(cmd Command, env *config.Env) (configuration, error) {
 	cfg := read(cmd, env)
 
 	err := env.Err()
 	if err != nil {
-		return settings{}, fmt.Errorf("configuration: %w", err)
+		return configuration{}, fmt.Errorf("configuration: %w", err)
 	}
 
 	return cfg, nil
@@ -123,15 +133,19 @@ func readSettings(cmd Command, env *config.Env) (settings, error) {
 
 // read reads every setting of cmd from env. Callers inspect env.Err for
 // malformed values.
-func read(cmd Command, env *config.Env) settings {
+func read(cmd Command, env *config.Env) configuration {
 	defaults := config.DefaultShared()
 	if cmd.RateLimit != (config.RateLimit{}) {
 		defaults.RateLimit = cmd.RateLimit
 	}
 
+	if !cmd.OwnLimits {
+		env.OfferRateLimit()
+	}
+
 	all := messaging.Platforms(cmd.Platforms)
 
-	cfg := settings{
+	cfg := configuration{
 		shared:    env.Shared(defaults, all.ParseUser, all.ParseChat),
 		platforms: all,
 		links:     links(all, env),
@@ -139,7 +153,7 @@ func read(cmd Command, env *config.Env) settings {
 		community: cmd.Community,
 		ownLimits: cmd.OwnLimits,
 		setup:     cmd.Configure(env),
-		lookup:    env.Lookup,
+		env:       env,
 		startJobs: cmd.StartJobs,
 		afterFunc: cmd.AfterFunc,
 	}
@@ -241,14 +255,14 @@ func replCommand(ctx context.Context, cmd Command, args []string) int {
 		return ExitUsage
 	}
 
-	cfg, log, err := setup(cmd)
+	_, log, err := setup(cmd)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, cmd.Name+" REPL:", err)
 
 		return ExitFailure
 	}
 
-	err = repl(ctx, cfg, log, os.Stdin, os.Stdout, replOptions{owner: *owner})
+	err = repl(ctx, cmd, config.FromEnviron(), log, os.Stdin, os.Stdout, replOptions{owner: *owner})
 	if err != nil {
 		log.ErrorContext(ctx, cmd.Name+" REPL failed", "error", err)
 
@@ -285,10 +299,10 @@ func runCommand(ctx context.Context, cmd Command, args []string) int {
 
 // setup reads the environment and builds the one logger, which writes to
 // stderr at BOTKIT_LOG_LEVEL.
-func setup(cmd Command) (settings, *slog.Logger, error) {
+func setup(cmd Command) (configuration, *slog.Logger, error) {
 	cfg, err := readSettings(cmd, config.FromEnviron())
 	if err != nil {
-		return settings{}, nil, err
+		return configuration{}, nil, err
 	}
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.shared.LogLevel}))

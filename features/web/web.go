@@ -35,6 +35,17 @@ func build(
 	open := newBrowser(allowed)
 	search := &searcher{open: open, first: []source{wikipedia(open, wikipediaURL)}, log: host.Log}
 
+	host.Env.Offer("Web search",
+		module.Setting{
+			Key: "SERPER_API_KEY", Title: "Serper key", Secret: true,
+			About: "Lets the bot ask Google, through serper.dev, when Wikipedia and your feeds have too little.",
+		},
+		module.Setting{
+			Key: "SEARCH_FEEDS", Title: "News feeds",
+			About: "Addresses of RSS or Atom feeds that the bot also searches, with commas between them.",
+		},
+	)
+
 	if key := host.Env.String("SERPER_API_KEY", ""); key != "" {
 		search.backup = serper(open, serperURL, key)
 	}
