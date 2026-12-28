@@ -37,7 +37,7 @@ func (c *Chat) Notify(ctx context.Context, text string) (Sent, error) {
 	}
 
 	sent, err := notifier.NotifyText(ctx, c.msg, text)
-	if err != nil {
+	if c.answer(err) != nil {
 		return sent, fmt.Errorf("send text: %w", err)
 	}
 

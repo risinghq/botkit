@@ -15,7 +15,10 @@ import (
 func TestTheOverviewCountsOnlyTheMessagesTheBotAnswered(t *testing.T) {
 	t.Parallel()
 
-	const question = "what time is it?"
+	const (
+		question = "what time is it?"
+		urgent   = "what time is it? hurry"
+	)
 
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
@@ -23,11 +26,16 @@ func TestTheOverviewCountsOnlyTheMessagesTheBotAnswered(t *testing.T) {
 	client := fake.New()
 	cmd := siteBot()
 	cmd.Configure = serving(module.Module{OnMessage: func(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {
-		if msg.Text == question {
+		switch msg.Text {
+		case question:
 			return chat.Send(ctx, "Ten.")
-		}
+		case urgent:
+			_, err := chat.Notify(ctx, "Ten!")
 
-		return chat.React(ctx, "👍")
+			return err //nolint:wrapcheck // The bot only logs it.
+		default:
+			return chat.React(ctx, "👍")
+		}
 	}})
 
 	url, _ := listening(ctx, t, cmd, client)
@@ -38,7 +46,7 @@ func TestTheOverviewCountsOnlyTheMessagesTheBotAnswered(t *testing.T) {
 	}
 
 	// The bot takes the messages of a chat in order, so the last one is counted last.
-	for _, text := range []string{question, "thanks", question} {
+	for _, text := range []string{question, "thanks", urgent} {
 		client.Deliver(messaging.Message{Sender: alice, PushName: "Ana", Text: text})
 	}
 

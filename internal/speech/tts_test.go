@@ -15,7 +15,11 @@ import (
 	"github.com/risinghq/botkit/module"
 )
 
-const testTTSModel = "tts-1"
+const (
+	testTTSModel = "tts-1"
+	testText     = "hello world"
+	testVoice    = "nova"
+)
 
 func TestNewTTSNilWhenEmpty(t *testing.T) {
 	t.Parallel()
@@ -25,7 +29,7 @@ func TestNewTTSNilWhenEmpty(t *testing.T) {
 	}
 }
 
-func assertTTSRequest(t *testing.T, req *http.Request) {
+func assertTTSRequest(t *testing.T, req *http.Request, want map[string]string) {
 	t.Helper()
 
 	if req.URL.Path != "/v1/audio/speech" {
@@ -52,22 +56,39 @@ func assertTTSRequest(t *testing.T, req *http.Request) {
 		return
 	}
 
-	// OpenAI may refuse a field it does not know, so no language goes to a server without them.
-	want := map[string]string{
-		"model": testTTSModel, "input": "hello world", "voice": "nova", "response_format": "wav", "instructions": "slowly",
-	}
 	if !maps.Equal(payload, want) {
 		t.Errorf("payload = %v, want %v", payload, want)
 	}
 }
 
-func TestSynthesizeRequestAndResponse(t *testing.T) {
+// A server may refuse a field that it does not know. So no language goes to one
+// without them, and the manner goes only to a model that follows it.
+func TestSynthesizeSendsOnlyWhatTheServerTakes(t *testing.T) {
 	t.Parallel()
+
+	for name, want := range map[string]map[string]string{
+		"a model without a manner": {
+			"model": testTTSModel, "input": testText, "voice": testVoice, "response_format": "wav",
+		},
+		"a model with a manner": {
+			"model": "gpt-4o-mini-tts", "input": testText, "voice": testVoice, "response_format": "wav", "instructions": "slowly",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			synthesizes(t, want)
+		})
+	}
+}
+
+func synthesizes(t *testing.T, want map[string]string) {
+	t.Helper()
 
 	wantAudio := []byte("OggS-audio-bytes")
 
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, req *http.Request) {
-		assertTTSRequest(t, req)
+		assertTTSRequest(t, req, want)
 
 		_, err := writer.Write(wantAudio)
 		if err != nil {
@@ -77,11 +98,11 @@ func TestSynthesizeRequestAndResponse(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := speech.NewTTS(config.TTS{
-		URL: server.URL + "/v1/", Key: "tts-secret", Model: testTTSModel, Voice: "alloy",
+		URL: server.URL + "/v1/", Key: "tts-secret", Model: want["model"], Voice: "alloy",
 	})
 
 	got, err := client.Synthesize(t.Context(), module.Utterance{
-		Text: "hello world", Language: "en", Voice: "nova", Manner: "slowly",
+		Text: testText, Language: "en", Voice: testVoice, Manner: "slowly",
 	})
 	if err != nil {
 		t.Fatalf("Synthesize() error = %v", err)
