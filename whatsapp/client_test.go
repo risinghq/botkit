@@ -251,6 +251,38 @@ func TestDisconnectEndsTheSessionContext(t *testing.T) {
 	}
 }
 
+// The bot ends its session as soon as it hears of a logout. The next start must
+// still find a store that can link a phone again.
+func TestALogoutFreesTheStoreForAnotherDevice(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "bot.db")
+	client, _ := pairedOffline(t, path)
+
+	err := client.SaveDevice(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := openUnpaired(t, path).OwnAddress(); got != ownPhone {
+		t.Fatalf("stored device = %q, want %q before the logout", got, ownPhone)
+	}
+
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+
+	err = client.Connect(ctx, func(messaging.Event) { stop() })
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.Dispatch(&events.LoggedOut{})
+
+	if got := openUnpaired(t, path).OwnAddress(); got != "" {
+		t.Errorf("stored device after the logout = %q, want none", got)
+	}
+}
+
 func TestConnectFailsWhenContextEnds(t *testing.T) {
 	t.Parallel()
 
