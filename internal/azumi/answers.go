@@ -253,6 +253,8 @@ func (a *answers) allow(ctx context.Context, msg messaging.Message, chat *messag
 		return err == nil, err
 	}
 
+	a.log.InfoContext(ctx, "left a message for the bot unanswered", "id", msg.ID, "chat", msg.Chat, "reason", refused.text)
+
 	if !refused.isFirst {
 		return false, nil
 	}
@@ -289,14 +291,26 @@ func (a *answers) answer(ctx context.Context, msg messaging.Message, chat *messa
 	}
 
 	// Without text, a tool gave the answer.
-	if reply.Answer != "" {
-		_, err := chat.Notify(ctx, reply.Answer)
-		if err != nil {
-			return err
-		}
+	if reply.Answer == "" {
+		return a.keep(ctx, msg, reply)
 	}
 
-	return a.keep(ctx, msg, reply)
+	// Only the first message replies to the person, so that the rest does not notify
+	// them again.
+	notify := func(ctx context.Context, text string) error {
+		_, err := chat.Notify(ctx, text)
+
+		return err
+	}
+
+	said, err := sayEach(ctx, unasked.Messages(reply.Answer), notify, sayIn(chat, msg.Chat))
+	if len(said) == 0 {
+		return err
+	}
+
+	reply.Answer = strings.Join(said, "\n\n")
+
+	return errors.Join(err, a.keep(ctx, msg, reply))
 }
 
 // carryOut answers a reminder as if its owner had asked for the task just now, but
@@ -312,19 +326,25 @@ func (a *answers) carryOut(ctx context.Context, transport messaging.Transport, d
 	reply, err := a.think(ctx, forAnswer, ai.Prompt{
 		Message: msg, Chat: chat, Asked: ai.Question{At: now, From: due.name, Text: dueNow + "\n" + due.task}, Tools: a.tools,
 	})
+
+	var said []string
+
 	if err == nil && reply.Answer != "" {
-		err = chat.SendTo(ctx, due.chat, reply.Answer)
+		say := sayIn(chat, due.chat)
+		said, err = sayEach(ctx, unasked.Messages(reply.Answer), say, say)
+		reply.Answer = strings.Join(said, "\n\n")
 	}
 
-	if err != nil {
+	if err != nil && len(said) == 0 {
 		a.log.ErrorContext(ctx, "could not carry out a reminder", "error", err)
 
 		return reply.Used.Acted()
 	}
 
-	err = a.keep(ctx, msg, reply)
+	// What people saw counts, also when the rest of it failed.
+	err = errors.Join(err, a.keep(ctx, msg, reply))
 	if err != nil {
-		a.log.ErrorContext(ctx, "could not keep what a reminder did", "error", err)
+		a.log.ErrorContext(ctx, "could not finish a reminder", "error", err)
 	}
 
 	return true
@@ -348,8 +368,10 @@ func (a *answers) joinIn(
 	})
 
 	var said []string
+
 	if err == nil {
-		said, err = sayEach(ctx, chat, place.Chat, unasked.Parts(reply.Answer))
+		say := sayIn(chat, place.Chat)
+		said, err = sayEach(ctx, unasked.Parts(reply.Answer), say, say)
 	}
 
 	if len(said) == 0 && !reply.Used.Acted() {
@@ -376,10 +398,23 @@ func (a *answers) joinIn(
 	return reply.Answer, nil
 }
 
+// say sends one message.
+type say func(ctx context.Context, text string) error
+
+// sayIn sends to place, as a reply to nobody.
+func sayIn(chat *messaging.Chat, place messaging.Address) say {
+	return func(ctx context.Context, text string) error { return chat.SendTo(ctx, place, text) }
+}
+
 // sayEach sends the parts one by one, as a person does, and returns those that went.
-func sayEach(ctx context.Context, chat *messaging.Chat, place messaging.Address, parts []string) ([]string, error) {
+// The first part goes through first, and the others through next.
+func sayEach(ctx context.Context, parts []string, first, next say) ([]string, error) {
+	send := first
+
 	for index, part := range parts {
 		if index > 0 {
+			send = next
+
 			select {
 			case <-ctx.Done():
 				return parts[:index], fmt.Errorf("say the rest: %w", ctx.Err())
@@ -387,7 +422,7 @@ func sayEach(ctx context.Context, chat *messaging.Chat, place messaging.Address,
 			}
 		}
 
-		err := chat.SendTo(ctx, place, part)
+		err := send(ctx, part)
 		if err != nil {
 			return parts[:index], err
 		}

@@ -626,8 +626,14 @@ func (b *Bot) background(name string, work func(ctx context.Context) error) erro
 	return nil
 }
 
+// drop logs a message for the bot, because its author waits for an answer. It leaves
+// out the chats where the bot does not work, which are nobody's business here.
 func (b *Bot) drop(msg messaging.Message, reason string) {
 	b.rec.Record(b.ctx, "message_dropped", append(messageAttrs(msg), slog.String("reason", reason))...)
+
+	if msg.ForBot() && reason != dropChat && reason != dropFromMe {
+		b.log.InfoContext(b.ctx, "left a message for the bot unanswered", "id", msg.ID, "chat", msg.Chat, "reason", reason)
+	}
 }
 
 // spawn runs work on its own goroutine unless the runtime has stopped, in which

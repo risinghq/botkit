@@ -70,7 +70,11 @@ func TestATagIsReadAndAnsweredToWhoWroteIt(t *testing.T) {
 	model.Next(aitest.Says("It rained.", "https://rain.example/a", "https://sky.example"))
 
 	got := room.Write(ana, tag+" what happened?")
-	expect(t, got, "It rained.\n\nhttps://rain.example/a\nhttps://sky.example")
+	expect(t, got, "It rained.\nhttps://rain.example/a\nhttps://sky.example")
+
+	if len(got.Messages) != 2 {
+		t.Errorf("the answer took %d messages, want the sentence and the pages apart", len(got.Messages))
+	}
 
 	if !got.Read || got.Notified != ana {
 		t.Errorf("the message was read: %t, and the answer notified %q", got.Read, got.Notified)

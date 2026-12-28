@@ -59,8 +59,8 @@ type Answer struct {
 	Reaction string
 	// ReactedTo is the ID of the message with the Reaction.
 	ReactedTo string
-	// Notified is the member whom the newest text notified without naming them, or
-	// empty.
+	// Notified is the member whom the newest text that notifies someone notified
+	// without naming them, or empty.
 	Notified string
 	// Read is set when the bot marked a message as read.
 	Read bool
@@ -364,7 +364,10 @@ func (r *Room) answer(act func()) Answer {
 			Image: message.Image, Audio: message.Audio, Sticker: message.Sticker, File: message.File,
 			Buttons: buttons[sent+i],
 		})
-		answer.Notified = string(message.Notifies)
+
+		if message.Notifies != "" {
+			answer.Notified = string(message.Notifies)
+		}
 	}
 
 	for _, reaction := range r.server.Reactions()[reactions:] {
