@@ -18,6 +18,7 @@ import (
 const (
 	testTTSModel = "tts-1"
 	testText     = "hello world"
+	testVoice    = "nova"
 )
 
 func TestNewTTSNilWhenEmpty(t *testing.T) {
@@ -67,10 +68,10 @@ func TestSynthesizeSendsOnlyWhatTheServerTakes(t *testing.T) {
 
 	for name, want := range map[string]map[string]string{
 		"a model without a manner": {
-			"model": testTTSModel, "input": testText, "voice": "nova", "response_format": "wav",
+			"model": testTTSModel, "input": testText, "voice": testVoice, "response_format": "wav",
 		},
 		"a model with a manner": {
-			"model": "gpt-4o-mini-tts", "input": testText, "voice": "nova", "response_format": "wav", "instructions": "slowly",
+			"model": "gpt-4o-mini-tts", "input": testText, "voice": testVoice, "response_format": "wav", "instructions": "slowly",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -101,7 +102,7 @@ func synthesizes(t *testing.T, want map[string]string) {
 	})
 
 	got, err := client.Synthesize(t.Context(), module.Utterance{
-		Text: testText, Language: "en", Voice: "nova", Manner: "slowly",
+		Text: testText, Language: "en", Voice: testVoice, Manner: "slowly",
 	})
 	if err != nil {
 		t.Fatalf("Synthesize() error = %v", err)
