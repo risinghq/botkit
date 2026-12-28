@@ -28,47 +28,6 @@ func rowOf(chat messaging.Address, number int64) string {
 	return strconv.FormatInt(number, 10) + " " + string(chat)
 }
 
-func (m memories) page() []module.Section {
-	type fact struct {
-		Chat messaging.Address `label:"Chat"`
-		Text string            `about:"One short sentence that makes sense on its own" label:"What to remember"`
-	}
-
-	return []module.Section{{
-		Title: "Memories",
-		About: "What people asked the bot to remember. It reads those of a chat with each question there.",
-		Read:  m.read,
-		Actions: []module.Action{{
-			Label: "Add",
-			Run: module.Submits(func(ctx context.Context, visit module.Visit, _ string, asked fact) (string, error) {
-				return saved, m.save(ctx, asked.Chat, visit.Now, asked.Text)
-			}),
-		}},
-		RowActions: []module.Action{{
-			Label: "Forget", Confirm: "Forget this for good?",
-			Run: onNumber("Forgotten.", m.drop),
-		}},
-	}}
-}
-
-func (m memories) read(ctx context.Context, visit module.Visit) (module.Content, error) {
-	kept, err := m.store.AllMemories(ctx)
-	if err != nil {
-		return module.Content{}, err
-	}
-
-	content := module.Content{
-		Columns: []string{"Memory", chatColumn, "Since"}, Empty: "Nothing yet. People tag the bot and ask it to remember something.",
-	}
-	for _, one := range kept {
-		content.Rows = append(content.Rows, module.Row{
-			ID: rowOf(one.Chat, one.ID), Cells: []any{one.Text, visit.Chat(ctx, one.Chat), time.Unix(one.At, 0)},
-		})
-	}
-
-	return content, nil
-}
-
 func (r reminders) page() []module.Section {
 	return []module.Section{{
 		Title: "Reminders",

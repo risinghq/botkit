@@ -108,8 +108,13 @@ func (m Model) Answer(ctx context.Context, prompt Prompt) (Reply, error) {
 		return Reply{}, err
 	}
 
+	ofMessage, err := here.KnownOf(ctx, prompt.Message)
+	if err != nil {
+		return Reply{}, err
+	}
+
 	answering := &answering{
-		model: m, prompt: prompt, request: m.request(prompt, known), silent: prompt.Silent,
+		model: m, prompt: prompt, request: m.request(prompt, known, ofMessage), silent: prompt.Silent,
 		reply: Reply{Exchange: Exchange{Question: prompt.Asked}},
 	}
 
@@ -121,7 +126,7 @@ func (m Model) Answer(ctx context.Context, prompt Prompt) (Reply, error) {
 	return reply, err
 }
 
-func (m Model) request(prompt Prompt, known string) anthropic.MessageNewParams {
+func (m Model) request(prompt Prompt, known, ofMessage string) anthropic.MessageNewParams {
 	var system []anthropic.TextBlockParam
 
 	// The first mark caches the tools and the rules for every chat, and the second
@@ -139,7 +144,7 @@ func (m Model) request(prompt Prompt, known string) anthropic.MessageNewParams {
 		MaxTokens:    maxTokens,
 		System:       system,
 		CacheControl: anthropic.NewCacheControlEphemeralParam(),
-		Messages:     conversation(prompt.Past, prompt.Asked, prompt.Zone),
+		Messages:     conversation(prompt.Past, prompt.Asked, ofMessage, prompt.Zone),
 		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
 		Tools:        offered(prompt.Tools, prompt.Search),
 	}

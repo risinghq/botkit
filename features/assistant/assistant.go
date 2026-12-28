@@ -37,7 +37,6 @@ type assistant struct {
 	tools     module.Toolbox
 	store     *tables.Store
 	threads   threads
-	memories  memories
 	zones     zones
 	reminders reminders
 	checklist checklist
@@ -64,7 +63,6 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 		model:     model,
 		store:     store,
 		threads:   threads{store: store},
-		memories:  memories{store: store},
 		zones:     zones{store: store},
 		reminders: reminders{store: store, zones: zones{store: store}},
 		checklist: checklist{store: store},
@@ -149,20 +147,6 @@ func offerSettings(env *module.Env, address string) {
 // parts are what the operator can switch off while the bot still answers.
 func (a *assistant) parts() []module.Module {
 	return []module.Module{{
-		Name:  "memory",
-		About: "Remembers facts about a chat when someone asks for it.",
-		Commands: []module.Command{{
-			Name:        "memories",
-			Description: "Show what I remember in this chat",
-			Usage:       "memories",
-			Place:       module.InBoth,
-			Run:         a.recall,
-		}},
-		Tools: a.memories.tools(),
-		Guide: "When a new fact replaces a remembered one, forget the old one too.",
-		Knows: a.memories.known,
-		Page:  a.memories.page(),
-	}, {
 		Name:  remindersName,
 		About: "Reminds people at the time they chose, once or again and again.",
 		Commands: []module.Command{{
@@ -347,24 +331,6 @@ func (a *assistant) spent(ctx context.Context, req module.Request) error {
 		used.person, a.spending.person, place, used.community, a.spending.community)
 }
 
-func (a *assistant) recall(ctx context.Context, req module.Request) error {
-	kept, err := a.store.MemoriesOf(ctx, req.Message.Chat)
-	if err != nil {
-		return err
-	}
-
-	if len(kept) == 0 {
-		return req.Reply(ctx, "I remember nothing in this chat. Tag me and ask me to remember something.")
-	}
-
-	lines := make([]string, 0, len(kept))
-	for _, one := range kept {
-		lines = append(lines, "- "+one.Text)
-	}
-
-	return req.Reply(ctx, "%s", strings.Join(lines, "\n"))
-}
-
 func (a *assistant) upcoming(ctx context.Context, req module.Request) error {
 	planned, err := a.reminders.of(ctx, req.Message.Chat)
 	if err != nil {
@@ -416,7 +382,7 @@ func (a *assistant) reset(ctx context.Context, req module.Request) error {
 		return err
 	}
 
-	return req.Reply(ctx, "I forgot the conversations of this chat. I still have its memories, reminders and list.")
+	return req.Reply(ctx, "I forgot the conversations of this chat. I still have its reminders, its list and what I was asked to remember.")
 }
 
 func (a *assistant) forget(ctx context.Context, _ messaging.Transport, now time.Time) error {
@@ -444,7 +410,6 @@ func deleteChat(ctx context.Context, change *sql.Tx, place messaging.Address) er
 
 	return errors.Join(
 		kept.ForgetExchangesOf(ctx, place),
-		kept.RemoveMemoriesOf(ctx, place),
 		kept.RemoveZoneOf(ctx, place),
 		kept.RemoveRemindersOf(ctx, place),
 		kept.RemoveItemsOf(ctx, place),

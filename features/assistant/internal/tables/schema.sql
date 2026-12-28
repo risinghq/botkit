@@ -37,15 +37,6 @@ CREATE TABLE IF NOT EXISTS assistant_spending (
 CREATE INDEX IF NOT EXISTS assistant_spending_person ON assistant_spending (person, at);
 CREATE INDEX IF NOT EXISTS assistant_spending_community ON assistant_spending (community, at);
 
--- Memories stay until someone asks the bot to forget them.
-CREATE TABLE IF NOT EXISTS assistant_memories (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chat TEXT NOT NULL,
-    text TEXT NOT NULL,
-    at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS assistant_memories_chat ON assistant_memories (chat);
-
 CREATE TABLE IF NOT EXISTS assistant_zones (
     chat TEXT PRIMARY KEY NOT NULL,
     zone TEXT NOT NULL

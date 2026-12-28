@@ -26,8 +26,8 @@ To run it on Discord, [create its Discord user](discord.md), then start it with
   JavaScript.
 - Link a page and ask for a [screenshot](#screenshots), as a computer or a phone
   shows it. `!screenshot LINK` does it without the AI.
-- Ask it to remember or forget something. Each chat has its own memories, and
-  anyone in the chat can change them.
+- Ask it to [remember or forget](#memories) something, about you or for the
+  whole chat.
 - Ask it for a YouTube video, or what is said in one. It can also
   [send the file](#youtube).
 - Ask what a dollar costs in Peru. It reads the official rate of SUNAT and the
@@ -62,7 +62,7 @@ To run it on Discord, [create its Discord user](discord.md), then start it with
 
 | Command      | Does                                                                                             |
 | ------------ | ------------------------------------------------------------------------------------------------ |
-| `!memories`  | Lists what it remembers in the chat.                                                             |
+| `!memories`  | Lists what it remembers about you and for the whole chat.                                        |
 | `!reminders` | Lists the reminders of the chat, the next one first.                                             |
 | `!list`      | Shows the list of the chat.                                                                      |
 | `!help`      | Lists the other commands, such as those of moderation and stickers.                              |
@@ -81,7 +81,7 @@ off and on. The page of each feature shows what it keeps, in every chat:
 | Page        | Shows                                                     | Changes                                     |
 | ----------- | --------------------------------------------------------- | ------------------------------------------- |
 | `assistant` | What the answers cost, by day, by community and by person |                                             |
-| `memory`    | What people asked it to remember                          | Adds a memory, or forgets one               |
+| `memory`    | What it remembers, and about whom                         | Adds, changes and forgets memories          |
 | `reminders` | The reminders, the next one first                         | Deletes a reminder                          |
 | `list`      | The items of each list                                    | Adds, marks and removes items               |
 | `tone`      | How it sounds in the chats that chose it                  | Chooses, changes or ends the tone of a chat |
@@ -121,6 +121,26 @@ every chat, so the API reads them from its cache at a tenth of the price or
 less. A thread that goes on within five minutes is read from the cache too. The
 log line `asked the model` shows the tokens, the cached part, and the cost of
 each answer.
+
+## Memories
+
+Say `remember that I am vegan`, or
+`remember for everyone that we meet on Friday`. The bot also notes what you tell
+it about yourself that will still matter later, and says so.
+
+| Kind         | Who makes it                 | When the AI reads it              | Up to                                        |
+| ------------ | ---------------------------- | --------------------------------- | -------------------------------------------- |
+| About you    | You, in a group              | When you write in that group      | 20 for each person in a group                |
+| For the chat | Anyone in it                 | With each question in the chat    | 50 in a chat, and 10 from one person a group |
+| Everywhere   | The operator, on the website | With each question, in every chat | 50                                           |
+
+- In a direct chat, all memories are for the chat.
+- What one group knows stays in that group.
+- In a group, only who saved a memory, or who manages the group, can change or
+  forget it.
+- Other people of the group can ask the bot what you told it there. The operator
+  sees every memory on the website.
+- Say what changed, and the bot replaces the old memory.
 
 ## Web search
 
@@ -289,7 +309,8 @@ cost, with the address of the person who asked.
 It holds the rest until someone asks the bot to delete it, or until a reminder
 is sent. Each chat has its timezone, a tone of up to 300 characters, and up to:
 
-- 50 memories of 300 characters
+- 50 [memories](#memories) of 300 characters and 20 more about each person, with
+  the name and the address of who saved them
 - 25 reminders of 300 characters, with the name and the address of who asked
 - 50 items of 200 characters on its list
 
@@ -303,5 +324,6 @@ characters.
 When it joins in, it holds the messages that it read together with what it said,
 for the same 30 days.
 
-The model reads the memories, reminders, list and tone with each question,
-together with the name of the person who asks.
+The model reads the memories for the chat, the reminders, the list and the tone
+with each question, together with the name of the person who asks and the
+memories about them.

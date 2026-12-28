@@ -8,6 +8,7 @@ import (
 	"github.com/risinghq/botkit/features/dollar"
 	"github.com/risinghq/botkit/features/files"
 	"github.com/risinghq/botkit/features/github"
+	"github.com/risinghq/botkit/features/memory"
 	"github.com/risinghq/botkit/features/moderation"
 	"github.com/risinghq/botkit/features/notion"
 	"github.com/risinghq/botkit/features/polls"
@@ -33,11 +34,11 @@ func newBot() botkit.Bot {
 	return botkit.Bot{
 		Name:      "assistant",
 		Platforms: []messaging.Platform{discord.Platform(), whatsapp.Platform(), telegram.Platform()},
-		Modules:   []module.New{assistant.New, tone.New, polls.New, say.New, stickers.New, moderation.New, web.New, screenshots.New, files.New, tables.New, youtube.New, dollar.New, github.New, notion.New, sheets.New},
+		Modules:   []module.New{assistant.New, tone.New, memory.New, polls.New, say.New, stickers.New, moderation.New, web.New, screenshots.New, files.New, tables.New, youtube.New, dollar.New, github.New, notion.New, sheets.New},
 		Site:      true,
 		Groups: []module.Group{
 			{Title: "Conversation", Features: []string{"assistant", "tone", "say"}},
-			{Title: "Everyday help", Features: []string{"polls", "stickers", "dollar", "moderation"}},
+			{Title: "Everyday help", Features: []string{"memory", "polls", "stickers", "dollar", "moderation"}},
 			{Title: "The web and files", Features: []string{"web", "screenshots", "youtube", "files", "tables", "github", "notion", "sheets"}},
 		},
 	}

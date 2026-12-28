@@ -38,12 +38,10 @@ func TestTheWebsiteShowsAndChangesWhatChatsKeep(t *testing.T) {
 
 	use(t, room, "set_timezone", `{"zone": "America/Lima"}`)
 	use(t, room, "remind", `{"text": "water the plants", "minutes": 60, "every": "day"}`)
-	use(t, room, "remember", `{"text": "Ana is vegan"}`)
 	use(t, room, "add_to_list", `{"items": ["bread"]}`)
 	room.Write("owner", "!digest daily")
 
-	chat := fmt.Sprint(room.Page("memory", "Memories").Rows[0].Cells[1])
-	since := saturday.UTC().Format(dueLayout)
+	chat := fmt.Sprint(room.Page(listName, "Lists").Rows[0].Cells[1])
 	next := saturday.Add(time.Hour).UTC().Format(dueLayout)
 
 	press := func(feature, title, label, input string) string {
@@ -64,9 +62,6 @@ func TestTheWebsiteShowsAndChangesWhatChatsKeep(t *testing.T) {
 		said           string
 		after          string
 	}{
-		{"memory", "Memories", "Ana is vegan | " + chat + " | " + since, "Forget", "{}", "Forgotten.", ""},
-		{"memory", "Memories", "", "Add", `{"chat":"general","text":"Luis  sings"}`, "Saved.", "Luis sings | " + chat + " | " + since},
-		{"memory", "Memories", "Luis sings | " + chat + " | " + since, "Add", `{"chat":"general","text":" "}`, "What to remember is empty.", "Luis sings | " + chat + " | " + since},
 		{remindersName, "Reminders", "water the plants | ana | " + chat + " | " + next + " | every day", "Delete", "{}", "Deleted.", ""},
 		{listName, "Lists", "bread | " + chat + " | Open", "Done", "{}", "Marked as done.", "bread | " + chat + " | Done"},
 		{listName, "Lists", "bread | " + chat + " | Done", "Not done", "{}", "Marked as not done.", "bread | " + chat + " | Open"},

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/risinghq/botkit/internal/words"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -86,8 +87,8 @@ func codeOf(language string) string {
 }
 
 func (s *searcher) run(ctx context.Context, _ module.Request, asked query) (string, error) {
-	words := wordsOf(asked.Words)
-	if len(words) == 0 {
+	wanted := words.In(asked.Words)
+	if len(wanted) == 0 {
 		return "", messaging.Refuse("There are no words to search for.")
 	}
 
@@ -96,21 +97,21 @@ func (s *searcher) run(ctx context.Context, _ module.Request, asked query) (stri
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	found := best(s.ask(ctx, s.first, words, language), words)
+	found := best(s.ask(ctx, s.first, wanted, language), wanted)
 	if s.backup != nil && !complete(found) {
-		found = best(slices.Concat(found, s.ask(ctx, []source{s.backup}, words, language)), words)
+		found = best(slices.Concat(found, s.ask(ctx, []source{s.backup}, wanted, language)), wanted)
 	}
 
 	if len(found) == 0 {
 		return "", messaging.Refuse("This search found nothing. Use another web search if you have one, or say that you do not know.")
 	}
 
-	return s.tell(ctx, found, words) + "\n\nWrite your answer in the language " + codeOf(asked.Answer) + ".", nil
+	return s.tell(ctx, found, wanted) + "\n\nWrite your answer in the language " + codeOf(asked.Answer) + ".", nil
 }
 
 // ask returns what all the sources found. One that fails only leaves less to
 // choose from.
-func (s *searcher) ask(ctx context.Context, sources []source, words []string, language string) []page {
+func (s *searcher) ask(ctx context.Context, sources []source, wanted []string, language string) []page {
 	var (
 		found = make([][]page, len(sources))
 		group sync.WaitGroup
@@ -118,7 +119,7 @@ func (s *searcher) ask(ctx context.Context, sources []source, words []string, la
 
 	for position, look := range sources {
 		group.Go(func() {
-			pages, err := look(ctx, words, language)
+			pages, err := look(ctx, wanted, language)
 			if err != nil {
 				s.log.WarnContext(ctx, "a search source failed", "error", err)
 			}
@@ -132,16 +133,16 @@ func (s *searcher) ask(ctx context.Context, sources []source, words []string, la
 	return slices.Concat(found...)
 }
 
-// best returns the pages with at least half of the words: those with the most
-// first, then those with the most in the title, then the newest.
-func best(found []page, words []string) []page {
+// best returns the pages with at least half of the wanted words: those with the
+// most first, then those with the most in the title, then the newest.
+func best(found []page, wanted []string) []page {
 	const half = 0.5
 
 	var kept []page
 
 	for _, candidate := range found {
-		candidate.share = shareOf(candidate.title+" "+shorten(candidate.text, maxSnippet), words)
-		candidate.inTitle = shareOf(candidate.title, words)
+		candidate.share = shareOf(candidate.title+" "+shorten(candidate.text, maxSnippet), wanted)
+		candidate.inTitle = shareOf(candidate.title, wanted)
 
 		known := slices.ContainsFunc(kept, func(other page) bool { return other.link == candidate.link })
 		if candidate.share >= half && !known {
@@ -158,7 +159,7 @@ func best(found []page, words []string) []page {
 
 func complete(found []page) bool { return len(found) > 0 && found[0].share == 1 }
 
-func (s *searcher) tell(ctx context.Context, found []page, words []string) string {
+func (s *searcher) tell(ctx context.Context, found []page, wanted []string) string {
 	var group sync.WaitGroup
 
 	for position := range found {
@@ -176,7 +177,7 @@ func (s *searcher) tell(ctx context.Context, found []page, words []string) strin
 				found[position].text = read
 			}
 
-			found[position].text = passages(found[position].text, words, maxPassage)
+			found[position].text = passages(found[position].text, wanted, maxPassage)
 		})
 	}
 

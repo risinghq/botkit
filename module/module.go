@@ -132,6 +132,10 @@ type Module struct {
 	// Knows is what an AI should know of the module when it answers in chat, such
 	// as what people there asked it to remember. Empty is nothing.
 	Knows func(ctx context.Context, chat messaging.Address) (string, error)
+	// KnowsOf is what an AI should know of the module only for its answer to msg,
+	// such as what the person who wrote it told the bot. The answers after that one
+	// do not read it again. Empty is nothing.
+	KnowsOf func(ctx context.Context, msg messaging.Message) (string, error)
 	// Serves reports whether an AI has the module and its Parts in chat. Where it
 	// does not, the AI never hears of them. Nil is every chat.
 	Serves func(ctx context.Context, chat messaging.Address) (bool, error)
@@ -332,7 +336,7 @@ func (a *assembly) add(built *Module, whole string, open gate, around *reach) {
 
 	a.addTools(built.Tools, isOn, within)
 	a.toolbox.briefs = append(a.toolbox.briefs, brief{
-		guide: built.Guide, knows: built.Knows, tools: built.Tools, isOn: isOn, within: within,
+		guide: built.Guide, knows: built.Knows, knowsOf: built.KnowsOf, tools: built.Tools, isOn: isOn, within: within,
 	})
 
 	if built.Equip != nil {

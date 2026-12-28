@@ -33,11 +33,6 @@ func (s *Store) Create(ctx context.Context) error {
 		return fmt.Errorf("create the tables: %w", err)
 	}
 
-	err = module.AddColumn(ctx, s.database, "azumi_memories", "owner", "TEXT NOT NULL DEFAULT ''")
-	if err != nil {
-		return fmt.Errorf("update the tables: %w", err)
-	}
-
 	return nil
 }
 

@@ -95,7 +95,8 @@ A `module.Tool` names nothing of the SDK, so a feature offers tools without
 knowing which AI uses them. `module.Build` collects the tools of all modules,
 with what each tells an AI, and hands them to each `Equip`. The toolbox itself
 refuses a tool that is off or does not serve the chat, and `ai` tells the model
-the `Guide` and the `Knows` of the modules, so no AI module has to do either.
+the `Guide`, the `Knows` and the `KnowsOf` of the modules, so no AI module has
+to do either.
 
 How to use it is in [writing a bot](writing-a-bot.md).
 

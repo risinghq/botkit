@@ -553,8 +553,9 @@ Modules: []module.New{assistant.New, polls.New, newOrders},
 ```
 
 Add `tone.New`, in [`features/tone`](../features/tone), to let each chat choose
-how the AI sounds. It works with [your own assistant](#write-your-own-assistant)
-too, when that tells the model what `Toolbox.Known` returns.
+how the AI sounds, and `memory.New`, in [`features/memory`](../features/memory),
+to let it [remember](assistant-bot.md#memories) what people tell it. Both work
+with [your own assistant](#write-your-own-assistant) too.
 
 A module gives it an ability with a `Tool`. Here `newOrders` lets people ask for
 the state of an order in their own words:
@@ -594,13 +595,14 @@ func newOrders(context.Context, module.Host) (module.Module, error) {
 - Each tool makes every question cost a little more. Leave a module out of the
   list, and its tools are gone.
 
-Three more fields of the module are for the AI:
+Four more fields of the module are for the AI:
 
-| Field    | What it gives                                                                                             |
-| -------- | --------------------------------------------------------------------------------------------------------- |
-| `Guide`  | A rule for using the tools, the same in every chat. The AI reads it only while it has one of the tools.   |
-| `Knows`  | What the AI should know in this chat, such as the open orders. It is asked for each answer.               |
-| `Serves` | Whether the AI has the module in this chat. Where it does not, it hears of neither the tools nor `Knows`. |
+| Field     | What it gives                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `Guide`   | A rule for using the tools, the same in every chat. The AI reads it only while it has one of the tools.                          |
+| `Knows`   | What the AI should know in this chat, such as the open orders. It is asked for each answer.                                      |
+| `KnowsOf` | What the AI should know only for the answer to one message, such as the orders of who wrote it.                                  |
+| `Serves`  | Whether the AI has the module in this chat. Where it does not, it hears of neither the tools nor what `Knows` and `KnowsOf` say. |
 
 `Serves` also covers the `Parts`. It limits only the AI: commands and messages
 still reach the module everywhere.
@@ -643,8 +645,9 @@ func newButler(_ context.Context, host module.Host) (module.Module, error) {
 }
 ```
 
-- `Answer` gives the model the tools that the chat has, with the `Guide` and the
-  `Knows` of their modules, and runs the ones it calls for whoever wrote.
+- `Answer` gives the model the tools that the chat has, with the `Guide`, the
+  `Knows` and the `KnowsOf` of their modules, and runs the ones it calls for
+  whoever wrote.
 - `Answer` is empty in the reply when a tool gave the answer, such as a sticker.
 - `reply.Usage` is what the answer cost, also when it failed. Nothing here
   limits that. `Model.Hold` is what to set aside before you ask, when a limit is

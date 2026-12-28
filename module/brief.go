@@ -12,9 +12,10 @@ import (
 
 // brief is what a module tells an AI beside its tools.
 type brief struct {
-	guide string
-	knows func(ctx context.Context, chat messaging.Address) (string, error)
-	tools []Tool
+	guide   string
+	knows   func(ctx context.Context, chat messaging.Address) (string, error)
+	knowsOf func(ctx context.Context, msg messaging.Message) (string, error)
+	tools   []Tool
 
 	isOn   gate
 	within *reach
@@ -100,14 +101,35 @@ func (t Toolbox) Guides() []string {
 // Known is what the modules know that matters in chat, with an empty line between
 // two of them.
 func (t Toolbox) Known(ctx context.Context, chat messaging.Address) (string, error) {
+	return t.gather(func(one brief) (string, error) {
+		if one.knows == nil {
+			return "", nil
+		}
+
+		return one.knows(ctx, chat)
+	})
+}
+
+// KnownOf is what the modules know that matters only for the answer to msg.
+func (t Toolbox) KnownOf(ctx context.Context, msg messaging.Message) (string, error) {
+	return t.gather(func(one brief) (string, error) {
+		if one.knowsOf == nil {
+			return "", nil
+		}
+
+		return one.knowsOf(ctx, msg)
+	})
+}
+
+func (t Toolbox) gather(tell func(one brief) (string, error)) (string, error) {
 	var known []string
 
 	for _, one := range t.briefs {
-		if one.knows == nil || !one.isOn() {
+		if !one.isOn() {
 			continue
 		}
 
-		text, err := one.knows(ctx, chat)
+		text, err := tell(one)
 		if err != nil {
 			return "", err
 		}

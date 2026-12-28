@@ -53,13 +53,6 @@ type Joined struct {
 	Spoken    int
 }
 
-type Memory struct {
-	ID   int64
-	Chat messaging.Address
-	Text string
-	At   int64
-}
-
 type Reminder struct {
 	ID        int64
 	Chat      messaging.Address
