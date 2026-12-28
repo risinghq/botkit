@@ -36,6 +36,7 @@ mise exec -- go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...
 | [`cmd/flow`](../cmd/flow/main.go)               | Starting the flow bot, and its `handoff` subcommand.                                                                                            |
 | [`internal/cli`](../internal/cli)               | The subcommands `run`, `pair`, and `--repl`, the assembly of a bot, and the exit status. A bot adds its own subcommands, as `handoff` for flow. |
 | [`internal/site`](../internal/site)             | The website of a bot: the sign-in, the switches and the pages of the modules.                                                                   |
+| [`internal/chosen`](../internal/chosen)         | The groups that the operator chooses on the website, for `BOTKIT_CHATS=website`.                                                                |
 | [`internal/config`](../internal/config)         | Typed environment settings. It collects every malformed value before anything is opened.                                                        |
 | [`internal/envfile`](../internal/envfile)       | `.env.example`, generated from the settings the bots read.                                                                                      |
 | [`messaging`](../messaging)                     | The public contract: addresses, events, `Chat`, `Transport`, what a community can do, and what a platform and a subcommand are.                 |

@@ -112,6 +112,26 @@ func TestSharedUserListsSkipBlankEntries(t *testing.T) {
 	}
 }
 
+func TestTheOperatorCanChooseChatsOnTheWebsite(t *testing.T) {
+	t.Parallel()
+
+	for raw, want := range map[string]struct {
+		onWebsite bool
+		listed    []messaging.Address
+	}{
+		"":               {false, nil},
+		"website":        {true, nil},
+		"website, #hall": {true, []messaging.Address{"#hall"}},
+	} {
+		env := fromMap(map[string]string{config.KeyChats: raw})
+
+		got := env.Shared(config.DefaultShared(), parseUser, parseChat)
+		if got.ChatsOnWebsite != want.onWebsite || !slices.Equal(got.Chats, want.listed) || env.Err() != nil {
+			t.Errorf("%q: on the website = %t, chats = %v, Err() = %v, want %+v", raw, got.ChatsOnWebsite, got.Chats, env.Err(), want)
+		}
+	}
+}
+
 func TestSharedBadValuesNameTheirKey(t *testing.T) {
 	t.Parallel()
 

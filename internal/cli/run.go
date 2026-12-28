@@ -107,14 +107,19 @@ func host(cfg settings, database *sql.DB, log *slog.Logger) module.Host {
 // runBot runs the bot, its jobs and its hooks. The jobs and the hooks stop
 // before it returns, so none uses the store after run closes it.
 func runBot(ctx context.Context, client messaging.Transport, built module.Built, limiter *ratelimit.Limiter, cfg settings, log *slog.Logger) error {
-	runtime := bot.New(client, built.App, log, bot.Options{
+	options := bot.Options{
 		OwnMessages: cfg.shared.OwnMessages,
 		AllowOnly:   cfg.shared.AllowOnly,
 		Chats:       cfg.shared.Chats,
 		Limiter:     limiter,
 		MaxInFlight: cfg.shared.MaxInFlight,
 		AfterFunc:   cfg.afterFunc,
-	})
+	}
+	if cfg.chosen != nil {
+		options.Chosen = cfg.chosen.Has
+	}
+
+	runtime := bot.New(client, built.App, log, options)
 
 	stopListening, err := listen(ctx, cfg.http, requestHandler(client, built, cfg, log), log)
 	if err != nil {

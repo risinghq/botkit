@@ -46,6 +46,27 @@ func places(t *testing.T, client *whatsapp.Client) []messaging.Address {
 	return found
 }
 
+func TestTheGroupsOfTheAccountAreNamedWithTheirCommunity(t *testing.T) {
+	t.Parallel()
+
+	server := newNeighbors()
+	server.joined[0].Name = "Plaza"
+
+	groups, err := inGroup(t, server).Groups(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	names := map[messaging.Address]string{}
+	for _, group := range groups {
+		names[group.Address] = group.Name
+	}
+
+	if _, found := names[communityJID]; found || names[groupChat] != bookClub+", Plaza" || names[looseGroup] != "Chess  fans" {
+		t.Errorf("Groups() = %v", names)
+	}
+}
+
 func TestAGroupIsFoundByItsName(t *testing.T) {
 	t.Parallel()
 

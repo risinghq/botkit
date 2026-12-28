@@ -111,7 +111,8 @@ var docs = []doc{
 		"Empty answers everyone. Useful to test a bot on an account others also message."},
 	{config.KeyChats, "Comma-separated places the bot works in: a WhatsApp group such as 120363000000000000@g.us, a " +
 		"Discord server or channel, a Telegram group or topic, or a user for the direct chat with them. It ignores messages and new members " +
-		"anywhere else. Empty means everywhere. Set it before pairing an account that has chats of its own."},
+		"anywhere else. Empty means everywhere. The entry website lets you choose WhatsApp groups by name on the bot's website, " +
+		"and none works until you do. Set it before pairing an account that has chats of its own."},
 	{whatsapp.KeyChannels, "Comma-separated links of the WhatsApp channels the bot may post in, such as " +
 		"https://whatsapp.com/channel/0029Va0000000000000000. The bot's account must be an admin of each. Any admin " +
 		"of a community the bot serves can then post there. A channel the bot made needs no entry, but then only its " +

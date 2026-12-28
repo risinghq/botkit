@@ -104,6 +104,13 @@ type Invite struct {
 	Lasts time.Duration
 }
 
+// GroupLister is an optional Transport capability: a service that tells the bot
+// which groups its account is in, so that its operator can choose among them.
+type GroupLister interface {
+	// Groups are named so that people can tell them apart, in any order.
+	Groups(ctx context.Context) ([]Entity, error)
+}
+
 // ErrNoBroadcasts is returned by Chat.FindBroadcast when no service of the bot
 // has feeds.
 var ErrNoBroadcasts = errors.New("the transport has no feeds")

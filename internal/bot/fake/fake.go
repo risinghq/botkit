@@ -49,6 +49,7 @@ var (
 	_ messaging.ReadMarker  = (*Client)(nil)
 	_ messaging.DutyTaker   = (*Client)(nil)
 	_ messaging.Identified  = (*Client)(nil)
+	_ messaging.GroupLister = (*Client)(nil)
 )
 
 // Sent is one message the bot sent. It has a text or exactly one of the fields
@@ -85,6 +86,7 @@ type Client struct {
 	up        chan struct{}         // closed while connected
 	sendErr   error
 	duties    messaging.Duties
+	groups    []messaging.Entity
 	// blocked are the users who take no direct message.
 	blocked   map[messaging.Address]bool
 	sent      []Sent
@@ -108,6 +110,21 @@ func New() *Client {
 // with NotPaired.
 func NewUnpaired() *Client {
 	return newClient(false)
+}
+
+// JoinGroups puts the account in more groups.
+func (c *Client) JoinGroups(groups ...messaging.Entity) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.groups = append(c.groups, groups...)
+}
+
+func (c *Client) Groups(context.Context) ([]messaging.Entity, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return slices.Clone(c.groups), nil
 }
 
 func (c *Client) TakeDuties(duties messaging.Duties) {

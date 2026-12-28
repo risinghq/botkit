@@ -15,10 +15,45 @@ import (
 )
 
 var (
-	_ messaging.Channels   = (*Client)(nil)
-	_ messaging.ChatLinker = (*Client)(nil)
-	_ messaging.Invites    = (*Client)(nil)
+	_ messaging.Channels    = (*Client)(nil)
+	_ messaging.ChatLinker  = (*Client)(nil)
+	_ messaging.Invites     = (*Client)(nil)
+	_ messaging.GroupLister = (*Client)(nil)
 )
+
+// Groups are those of the account. The name of one in a community ends with that
+// of the community, because the groups of two communities often share a name.
+func (c *Client) Groups(ctx context.Context) ([]messaging.Entity, error) {
+	joined, err := c.joined(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	communities := map[types.JID]string{}
+
+	for _, group := range joined {
+		if group.IsParent {
+			communities[group.JID] = group.Name
+		}
+	}
+
+	groups := make([]messaging.Entity, 0, len(joined))
+
+	for _, group := range joined {
+		if group.IsParent {
+			continue
+		}
+
+		found := chat(group)
+		if community := communities[group.LinkedParentJID]; community != "" && community != found.Name {
+			found.Name += ", " + community
+		}
+
+		groups = append(groups, found)
+	}
+
+	return groups, nil
+}
 
 // ListChannels returns the groups of a community, or the group itself when it
 // is in none. The announcement group comes first and the others by name, because

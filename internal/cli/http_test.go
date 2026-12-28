@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -40,14 +41,26 @@ func hookBot(hooks ...module.Hook) cli.Command {
 func listening(ctx context.Context, t *testing.T, cmd cli.Command, client *fake.Client) (url string, done <-chan error) {
 	t.Helper()
 
+	return listeningWith(ctx, t, cmd, client, nil)
+}
+
+// listeningWith is listening with more settings.
+func listeningWith(
+	ctx context.Context, t *testing.T, cmd cli.Command, client *fake.Client, more map[string]string,
+) (url string, done <-chan error) {
+	t.Helper()
+
+	vars := map[string]string{
+		config.KeyHTTPAddr: anyPort, config.KeyHTTPToken: hookToken, config.KeySitePassword: sitePassword,
+	}
+	maps.Copy(vars, more)
+
 	logs, output := io.Pipe()
 	log := slog.New(slog.NewJSONHandler(output, nil))
 	ended := make(chan error, 1)
 
 	go func() {
-		err := cli.Run(ctx, cmd, runEnvironment(t, map[string]string{
-			config.KeyHTTPAddr: anyPort, config.KeyHTTPToken: hookToken, config.KeySitePassword: sitePassword,
-		}), log, using(client))
+		err := cli.Run(ctx, cmd, runEnvironment(t, vars), log, using(client))
 
 		ended <- errors.Join(err, output.Close())
 	}()

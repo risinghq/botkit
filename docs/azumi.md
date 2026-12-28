@@ -38,7 +38,10 @@ AZUMI_API_KEY=... mise exec -- bin/botkit-azumi run
 | `AZUMI_BOARD_CUT_AFTER`       | none                                 | CSS selector of the last element that a picture of the board shows.                                                  |
 
 The settings [shared by the bots](configuration.md#shared-by-the-bots) apply
-too, except `BOTKIT_RATE_LIMIT_*`: this bot has limits of its own.
+too, except `BOTKIT_RATE_LIMIT_*`: this bot has limits of its own. Set
+`BOTKIT_CHATS=website` to
+[choose its groups](configuration.md#limit-the-bot-to-some-chats) by name on its
+website.
 
 ## When it answers
 
