@@ -63,7 +63,7 @@ func round(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, 
 	}
 
 	if cfg.isFirstStart {
-		log.InfoContext(ctx, "open this link to set up the bot; it works once, for 15 minutes", "link", signInLink(cfg.http, cfg.password))
+		log.InfoContext(ctx, "open this link to set up the bot; it works once, for 15 minutes", "link", signInLink(cfg, cfg.password))
 	}
 
 	return runBot(ctx, client, ready, cfg, log)
@@ -97,7 +97,7 @@ func fillFrom(ctx context.Context, database *sql.DB, cfg configuration, cmd Comm
 		return configuration{}, err
 	}
 
-	safe, err := vault.New(ctx, database, password)
+	safe, err := vault.New(ctx, database, password, cfg.rounds)
 	if err != nil {
 		return configuration{}, fmt.Errorf("open the vault: %w", err)
 	}

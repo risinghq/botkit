@@ -7,7 +7,7 @@ type Sessions = sessions
 
 // NewSessions makes the sessions of a password, with the clock of the test.
 func NewSessions(password string, now func() time.Time) *Sessions {
-	made := newSessions(password)
+	made := newSessions(password, 1)
 	made.now = now
 
 	return made

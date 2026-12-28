@@ -46,7 +46,7 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 		return ExitFailure
 	}
 
-	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http, password))
+	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg, password))
 	if err != nil {
 		return ExitFailure
 	}
@@ -54,16 +54,16 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 	return ExitOK
 }
 
-func signInLink(cfg config.HTTP, password string) string {
-	address := cfg.URL
+func signInLink(cfg configuration, password string) string {
+	address := cfg.http.URL
 	if address == "" {
-		address = "http://" + cfg.Addr
+		address = "http://" + cfg.http.Addr
 	}
 
 	// An address with only a port listens on every address of the machine.
-	if strings.HasPrefix(cfg.Addr, ":") && cfg.URL == "" {
-		address = "http://localhost" + cfg.Addr
+	if strings.HasPrefix(cfg.http.Addr, ":") && cfg.http.URL == "" {
+		address = "http://localhost" + cfg.http.Addr
 	}
 
-	return address + site.SignInPath(password)
+	return address + site.SignInPath(password, cfg.rounds)
 }
