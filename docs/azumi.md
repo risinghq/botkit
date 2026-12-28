@@ -104,6 +104,8 @@ People ask for all of these in their own words:
 - **Screenshots.** It sends a picture of [a web page](#layouts-and-screenshots).
 - **YouTube.** It finds a video, says what is in it, or sends it, its audio or a
   sticker of it ([how](#youtube)).
+- **Dollar.** It says what a dollar costs in Peru: the official rate of SUNAT,
+  and the best exchange houses of [perexchange](https://perexchange.vercel.app).
 - **Notion.** It searches, reads and writes the pages that a chat shared with
   it. People connect their chat with a link that the bot makes
   ([how to set it up](notion-and-sheets.md#notion)).
@@ -454,6 +456,7 @@ The operator turns these off and on under Features:
 | `layouts`            | The bot draws no tables or cards.                       |
 | `screenshots`        | The bot sends no pictures of web pages.                 |
 | `youtube`            | The bot finds, reads and sends no videos of YouTube.    |
+| `dollar`             | The bot looks for the exchange rate on the web.         |
 | `notion`             | The bot reaches no Notion, and connects no chat.        |
 | `sheets`             | The bot neither reads nor changes a Google sheet.       |
 | `github`             | The bot neither reads nor changes anything on GitHub.   |

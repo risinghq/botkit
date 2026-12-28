@@ -7,6 +7,7 @@ package azumi
 import (
 	"github.com/risinghq/botkit"
 	"github.com/risinghq/botkit/discord"
+	"github.com/risinghq/botkit/features/dollar"
 	"github.com/risinghq/botkit/features/notion"
 	"github.com/risinghq/botkit/features/sheets"
 	"github.com/risinghq/botkit/features/tone"
@@ -21,7 +22,7 @@ func Bot() botkit.Bot {
 	return botkit.Bot{
 		Name:      "azumi",
 		Platforms: []messaging.Platform{whatsapp.Platform(), discord.Platform(), telegram.Platform()},
-		Modules:   []module.New{newAnswers, tone.New, notion.New, sheets.ByLink},
+		Modules:   []module.New{newAnswers, tone.New, dollar.New, notion.New, sheets.ByLink},
 		Commands:  []string{},
 		OwnLimits: true,
 		Site:      true,

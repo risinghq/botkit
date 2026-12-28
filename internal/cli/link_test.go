@@ -59,7 +59,11 @@ func operatorWith(t *testing.T, url, password string) *visitor {
 		t.Fatal(err)
 	}
 
-	browser := &visitor{t: t, url: url, client: http.Client{Jar: jar}}
+	// With connections of its own, it uses none that a bot stopped at url left behind.
+	connections := &http.Transport{}
+	t.Cleanup(connections.CloseIdleConnections)
+
+	browser := &visitor{t: t, url: url, client: http.Client{Jar: jar, Transport: connections}}
 
 	status, answer := browser.ask(http.MethodPost, "/site/session", `{"password":"`+password+`"}`)
 	if status != http.StatusOK {

@@ -56,6 +56,7 @@ Each is a package under [`features`](../features).
 | Module            | Gives the bot                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------- |
 | `connect.New`     | One announcement for connected communities, on one platform or two, and for WhatsApp channels.                |
+| `dollar.New`      | The dollar in soles, from SUNAT and [perexchange](https://perexchange.vercel.app), for an AI to read.         |
 | `events.New`      | Events, who goes to them, and a reminder. Needs `posts.New`, for its `!timezone`.                             |
 | `files.New`       | Text files that an AI writes, such as a CSV.                                                                  |
 | `github.New`      | GitHub repositories and their issues, for an AI. [Settings](assistant-bot.md#github).                         |

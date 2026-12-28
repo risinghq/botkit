@@ -5,6 +5,7 @@ import (
 	"github.com/risinghq/botkit"
 	"github.com/risinghq/botkit/discord"
 	"github.com/risinghq/botkit/features/assistant"
+	"github.com/risinghq/botkit/features/dollar"
 	"github.com/risinghq/botkit/features/files"
 	"github.com/risinghq/botkit/features/github"
 	"github.com/risinghq/botkit/features/moderation"
@@ -32,7 +33,7 @@ func newBot() botkit.Bot {
 	return botkit.Bot{
 		Name:      "assistant",
 		Platforms: []messaging.Platform{discord.Platform(), whatsapp.Platform(), telegram.Platform()},
-		Modules:   []module.New{assistant.New, tone.New, polls.New, say.New, stickers.New, moderation.New, web.New, screenshots.New, files.New, tables.New, youtube.New, github.New, notion.New, sheets.New},
+		Modules:   []module.New{assistant.New, tone.New, polls.New, say.New, stickers.New, moderation.New, web.New, screenshots.New, files.New, tables.New, youtube.New, dollar.New, github.New, notion.New, sheets.New},
 		Site:      true,
 	}
 }

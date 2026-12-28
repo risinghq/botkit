@@ -30,6 +30,8 @@ To run it on Discord, [create its Discord user](discord.md), then start it with
   anyone in the chat can change them.
 - Ask it for a YouTube video, or what is said in one. It can also
   [send the file](#youtube).
+- Ask what a dollar costs in Peru. It reads the official rate of SUNAT and the
+  best exchange houses of [perexchange](https://perexchange.vercel.app).
 - Ask about a GitHub repository or its issues. It can [open issues](#github) in
   the repositories that you name.
 - Ask it about your [Notion pages and Google Sheets](notion-and-sheets.md), and
