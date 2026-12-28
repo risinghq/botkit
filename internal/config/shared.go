@@ -1,7 +1,9 @@
 package config
 
 import (
+	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -49,9 +51,21 @@ type Shared struct {
 	// AllowOnly limits the senders the bot answers to these users. Empty means
 	// everyone.
 	AllowOnly []messaging.Address
-	// Chats limits the bot to these chats and communities. Empty means everywhere.
+	// Chats limits the bot to these chats and communities. Empty means everywhere,
+	// unless ChatsOnWebsite is set.
 	Chats []messaging.Address
+	// ChatsOnWebsite also lets the bot work in the groups that the operator chooses
+	// on its website, and nowhere until then.
+	ChatsOnWebsite bool
 }
+
+// chatsOnWebsite is the entry of BOTKIT_CHATS that sets Shared.ChatsOnWebsite. No
+// address looks like it.
+const chatsOnWebsite = "website"
+
+// ErrNoWebsite is returned by Env.Err when the operator wants to choose the chats
+// on a website that the bot does not serve.
+var ErrNoWebsite = errors.New("the bot serves no website")
 
 // ParseAddress reads an address the operator typed.
 type ParseAddress func(raw string) (messaging.Address, error)
@@ -79,12 +93,22 @@ func DefaultShared() Shared {
 // parseUser and parseChat check each address in a list here, so a malformed one
 // fails startup with the key named.
 func (e *Env) Shared(def Shared, parseUser, parseChat ParseAddress) Shared {
+	chats := List(e, KeyChats, def.Chats, func(raw string) (messaging.Address, error) {
+		if raw == chatsOnWebsite {
+			return chatsOnWebsite, nil
+		}
+
+		return parseChat(raw)
+	})
+	isWebsite := func(chat messaging.Address) bool { return chat == chatsOnWebsite }
+
 	return Shared{
-		Store:     e.String(KeyStore, def.Store),
-		LogLevel:  e.Level(KeyLogLevel, def.LogLevel),
-		Owners:    List(e, KeyOwners, def.Owners, parseUser),
-		AllowOnly: List(e, KeyAllowOnly, def.AllowOnly, parseUser),
-		Chats:     List(e, KeyChats, def.Chats, parseChat),
+		Store:          e.String(KeyStore, def.Store),
+		LogLevel:       e.Level(KeyLogLevel, def.LogLevel),
+		Owners:         List(e, KeyOwners, def.Owners, parseUser),
+		AllowOnly:      List(e, KeyAllowOnly, def.AllowOnly, parseUser),
+		ChatsOnWebsite: slices.ContainsFunc(chats, isWebsite),
+		Chats:          slices.DeleteFunc(slices.Clone(chats), isWebsite),
 		RateLimit: RateLimit{
 			Requests: e.Int(KeyRateLimitRequests, def.RateLimit.Requests, 1),
 			Period:   e.Duration(KeyRateLimitPeriod, def.RateLimit.Period, time.Millisecond),

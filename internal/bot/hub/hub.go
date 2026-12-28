@@ -57,6 +57,7 @@ var (
 	_ messaging.DutyTaker   = (*Hub)(nil)
 	_ messaging.Broadcasts  = (*Hub)(nil)
 	_ messaging.Identified  = (*Hub)(nil)
+	_ messaging.GroupLister = (*Hub)(nil)
 )
 
 // origin is the Raw value of the media the hub delivers.
@@ -238,6 +239,27 @@ func (h *Hub) Accounts() []messaging.Account {
 	}
 
 	return all
+}
+
+// Groups are those of every platform that lists them.
+func (h *Hub) Groups(ctx context.Context) ([]messaging.Entity, error) {
+	var all []messaging.Entity
+
+	for _, each := range h.links {
+		lister, ok := each.Transport.(messaging.GroupLister)
+		if !ok {
+			continue
+		}
+
+		groups, err := lister.Groups(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", each.Name, err)
+		}
+
+		all = append(all, groups...)
+	}
+
+	return all, nil
 }
 
 // FindBroadcast asks each platform that has feeds until one knows the link. A

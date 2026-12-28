@@ -29,6 +29,7 @@ import (
 	"github.com/risinghq/botkit/features/tone"
 	"github.com/risinghq/botkit/internal/azumi"
 	"github.com/risinghq/botkit/internal/bot/fake"
+	"github.com/risinghq/botkit/internal/chosen"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -83,6 +84,7 @@ func keepers() map[string]botkit.Bot {
 			Modules: []module.New{
 				assistant.New, connect.New, events.New, identity.New, lighthouse.New, moderation.New, notion.New, places.New,
 				posts.New, roles.New, sheets.New, spam.New, stickers.New, tasks.New, tickets.New, tone.New,
+				new(chosen.Chats).New,
 			},
 		},
 		"azumi": azumi.Bot(),

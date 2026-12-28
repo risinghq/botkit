@@ -79,8 +79,11 @@ type Options struct {
 	AllowOnly []messaging.Address
 	// Chats limits where the bot works: to a chat, to every chat of a community,
 	// or to the direct chat with a user. It ignores messages and joins anywhere
-	// else. Empty means everywhere.
+	// else. Empty means everywhere, unless Chosen is set.
 	Chats []messaging.Address
+	// Chosen reports the groups where the bot works besides Chats. They can change
+	// while it runs. Nil means that Chats are all.
+	Chosen func(group messaging.Address) bool
 	// Limiter limits requests per user. Nil disables the limit.
 	Limiter *ratelimit.Limiter
 	// Recorder receives the runtime's events. Nil logs them at debug level.
@@ -472,14 +475,24 @@ func (b *Bot) wants(msg messaging.Message) bool {
 	return !ok || selective.Wants(msg)
 }
 
-// worksIn reports whether Chats covers the chat of msg.
+// worksEverywhere reports whether nothing limits where the bot works.
+func (b *Bot) worksEverywhere() bool {
+	return len(b.opts.Chats) == 0 && b.opts.Chosen == nil
+}
+
+// covers reports whether the bot works in a group or a community.
+func (b *Bot) covers(place messaging.Address) bool {
+	return slices.Contains(b.opts.Chats, place) || b.opts.Chosen != nil && b.opts.Chosen(place)
+}
+
+// worksIn reports whether the bot works in the chat of msg.
 func (b *Bot) worksIn(msg messaging.Message) bool {
-	if len(b.opts.Chats) == 0 || slices.Contains(b.opts.Chats, msg.Chat) {
+	if b.worksEverywhere() || slices.Contains(b.opts.Chats, msg.Chat) {
 		return true
 	}
 
 	if msg.Group {
-		return slices.Contains(b.opts.Chats, msg.Community)
+		return b.covers(msg.Chat) || b.covers(msg.Community)
 	}
 
 	// The User of an own message is the bot's account, not the person the direct
@@ -488,10 +501,10 @@ func (b *Bot) worksIn(msg messaging.Message) bool {
 }
 
 // onJoin runs on the connection's goroutine. An app without HandleJoin ignores
-// joins, and the bot ignores those of a community outside Chats.
+// joins, and the bot ignores those of a community where it does not work.
 func (b *Bot) onJoin(join messaging.MemberJoined) {
 	greeter, ok := b.app.(messaging.JoinHandler)
-	if !ok || (len(b.opts.Chats) > 0 && !slices.Contains(b.opts.Chats, join.Community)) {
+	if !ok || !b.worksEverywhere() && !b.covers(join.Community) {
 		return
 	}
 

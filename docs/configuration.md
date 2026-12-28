@@ -69,6 +69,14 @@ has chats of its own. Each entry is one of these:
 - A Discord server, which covers all its channels, or one channel.
 - A Telegram group, which covers all its topics, or one topic.
 - A user, for the direct chat with that person.
+- `website`, for the WhatsApp groups that you choose on the bot's website.
+
+With `website`, you need no addresses. The page `chats` lists the groups of the
+account by name, and **Work here** turns the bot on in one. It works in none of
+them until you do. A change counts at once, and the choice outlasts a restart.
+Discord and Telegram do not list their groups there, so add those by address:
+`BOTKIT_CHATS=website,81384788765712384`. A bot without a website refuses to
+start with this entry.
 
 The bot greets new members only in a community on the list: a server, a WhatsApp
 community, a group that is in none, or a Telegram group. A listed channel does

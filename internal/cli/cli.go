@@ -25,6 +25,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/risinghq/botkit/internal/chosen"
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/sqlite"
 	"github.com/risinghq/botkit/messaging"
@@ -99,6 +100,8 @@ type settings struct {
 	site      bool
 	http      config.HTTP
 	setup     Setup
+	// chosen are the groups that the operator chooses on the website, or nil.
+	chosen    *chosen.Chats
 	startJobs func(context.Context, messaging.Transport, module.Built, *slog.Logger) (wait func())
 	afterFunc func(time.Duration, func()) (stop func() bool)
 	// lookup is the environment itself, for the settings of the modules.
@@ -149,6 +152,15 @@ func read(cmd Command, env *config.Env) settings {
 	}
 
 	cfg.name, cfg.site = cmd.Name, cmd.Site && cfg.http.Addr != ""
+
+	if cfg.shared.ChatsOnWebsite {
+		cfg.chosen = new(chosen.Chats)
+		cfg.setup.Modules = append(slices.Clone(cfg.setup.Modules), cfg.chosen.New)
+
+		if !cfg.site {
+			env.Reject(fmt.Errorf("%s: %w: set %s, or list the chats by address", config.KeyChats, config.ErrNoWebsite, config.KeyHTTPAddr))
+		}
+	}
 
 	return cfg
 }
