@@ -22,7 +22,8 @@ const (
 // withPassword returns cfg with the password of its website: the one in the
 // environment, or the one that the first start of the bot made beside the store.
 func withPassword(cfg configuration) (configuration, error) {
-	if !cfg.site || cfg.http.Password != "" {
+	cfg.password = cfg.http.Password
+	if !cfg.site || cfg.password != "" {
 		return cfg, nil
 	}
 
@@ -30,7 +31,7 @@ func withPassword(cfg configuration) (configuration, error) {
 
 	made, err := makePassword(path)
 	if err == nil {
-		cfg.http.Password, cfg.isFirstStart = made, true
+		cfg.password, cfg.isFirstStart = made, true
 
 		return cfg, nil
 	}
@@ -44,8 +45,8 @@ func withPassword(cfg configuration) (configuration, error) {
 		return cfg, fmt.Errorf("read the password of the website: %w", err)
 	}
 
-	cfg.http.Password = strings.TrimSpace(string(kept))
-	if len(cfg.http.Password) < config.MinSecret {
+	cfg.password = strings.TrimSpace(string(kept))
+	if len(cfg.password) < config.MinSecret {
 		return cfg, fmt.Errorf("%s: %w: delete the file to get a new password", path, config.ErrWeakToken)
 	}
 

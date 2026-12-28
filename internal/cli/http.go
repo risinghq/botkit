@@ -195,7 +195,7 @@ func requestHandler(client messaging.Transport, built module.Built, desks desks,
 	}
 
 	mux.Handle("/", site.New(site.Bot{
-		Name: cfg.name, Password: cfg.http.Password, Switches: built.Switches, Pages: built.Pages, Glances: built.Glances,
+		Name: cfg.name, Password: cfg.password, Switches: built.Switches, Pages: built.Pages, Glances: built.Glances,
 		Carrier: built.Carrier, Front: built.Front, Visit: func() module.Visit { return built.Visit(client, time.Now()) },
 		Desk: desks.linking, Settings: desks.settings,
 	}, log))

@@ -113,7 +113,9 @@ type configuration struct {
 
 	// The rest comes from openStore.
 
-	// isFirstStart is set when this start made the password of the website.
+	// password opens the website and the vault. withPassword finds it.
+	password string
+	// isFirstStart is set when this start made the password.
 	isFirstStart bool
 	database     *sql.DB
 	// saved and vault are nil in a bot without a website.

@@ -46,7 +46,7 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 		return ExitFailure
 	}
 
-	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http))
+	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http, cfg.password))
 	if err != nil {
 		return ExitFailure
 	}
@@ -54,7 +54,7 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 	return ExitOK
 }
 
-func signInLink(cfg config.HTTP) string {
+func signInLink(cfg config.HTTP, password string) string {
 	address := cfg.URL
 	if address == "" {
 		address = "http://" + cfg.Addr
@@ -65,5 +65,5 @@ func signInLink(cfg config.HTTP) string {
 		address = "http://localhost" + cfg.Addr
 	}
 
-	return address + site.SignInPath(cfg.Password)
+	return address + site.SignInPath(password)
 }
