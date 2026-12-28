@@ -34,8 +34,8 @@ func TestTheOperatorTakesThingsToAnotherGroup(t *testing.T) {
 	)
 
 	tell(other, model, luis, "add_tasks", `{"items":["Sweep"]}`)
-	tell(room, model, ana, "remember", `{"text":"`+demo+`"}`)
-	tell(room, model, ana, "remember", `{"text":"`+diet+`"}`)
+	tell(room, model, ana, "remember", `{"of":"group","text":"`+demo+`"}`)
+	tell(room, model, ana, "remember", `{"of":"person","text":"`+diet+`"}`)
 	tell(room, model, ana, "add_tasks", `{"items":["`+book+`","`+tape+`"]}`)
 	remind(room, model, `"minutes": 30`)
 

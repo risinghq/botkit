@@ -73,7 +73,8 @@ type Exchange struct {
 	Answer   string
 }
 
-func conversation(past []Exchange, asked Question, zone *time.Location) []anthropic.MessageParam {
+// conversation ends with the question asked and note, which is for its answer only.
+func conversation(past []Exchange, asked Question, note string, zone *time.Location) []anthropic.MessageParam {
 	past = slices.Clone(past)
 	pictures := 0
 
@@ -113,7 +114,22 @@ func conversation(past []Exchange, asked Question, zone *time.Location) []anthro
 		}
 	}
 
-	return append(turns, asked.turn(zone))
+	return append(turns, anthropic.NewUserMessage(withNote(asked.blocks(zone), note)...))
+}
+
+// withNote adds note to the blocks of a question. The next question comes without
+// the note, so a mark before it keeps the conversation cached for that one.
+func withNote(question []anthropic.ContentBlockParamUnion, note string) []anthropic.ContentBlockParamUnion {
+	if note == "" {
+		return question
+	}
+
+	if len(question) > 0 {
+		mark := question[len(question)-1].GetCacheControl()
+		*mark = anthropic.NewCacheControlEphemeralParam()
+	}
+
+	return append(question, anthropic.NewTextBlock(note))
 }
 
 // WithoutPicture is q with a note in place of its picture, for a conversation that

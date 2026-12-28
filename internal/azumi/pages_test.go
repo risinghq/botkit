@@ -122,7 +122,7 @@ func TestAGroupThatIsGoneLeavesNothing(t *testing.T) {
 	other := room.In(elsewhere)
 
 	for _, in := range []*botkittest.Room{room, other} {
-		tell(in, model, ana, "remember", `{"text":"`+trip+`"}`)
+		tell(in, model, ana, "remember", `{"of":"person","text":"`+trip+`"}`)
 		tell(in, model, ana, "add_tasks", `{"items":["Pack"]}`)
 		remind(in, model, `"minutes": 3000`)
 	}

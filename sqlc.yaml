@@ -29,7 +29,6 @@ sql:
           assistant_heard: Heard
           assistant_item: Item
           assistant_joining: Joined
-          assistant_memory: Memory
           assistant_reminder: Reminder
         overrides:
           - column: "*.person"
@@ -97,6 +96,18 @@ sql:
         omit_unused_structs: true
         overrides:
           - column: "*.address"
+            go_type: *address
+
+  - engine: sqlite
+    schema: features/memory/internal/tables/schema.sql
+    queries: features/memory/internal/tables/queries.sql
+    gen:
+      go:
+        package: tables
+        out: features/memory/internal/tables
+        omit_unused_structs: true
+        overrides:
+          - column: memories.owner
             go_type: *address
 
   - engine: sqlite
@@ -281,7 +292,6 @@ sql:
           azumi_item: Item
           azumi_joining: Joining
           azumi_leaderboard: Watch
-          azumi_memory: Memory
           azumi_quota: Quota
           azumi_reminder: Reminder
           azumi_removal: Rules

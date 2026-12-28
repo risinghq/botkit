@@ -72,84 +72,6 @@ func expectNoPart(t *testing.T, text, unwanted string) {
 	}
 }
 
-func TestAMemoryReachesItsChatOrEveryChat(t *testing.T) {
-	t.Parallel()
-
-	const (
-		here  = "Ana is vegan"
-		there = "Luis lives in Cusco"
-	)
-
-	room, model := newGroup(t, unlimited())
-	other := room.In(elsewhere)
-
-	expectPart(t, tell(room, model, ana, "remember", `{"text": "Ana is vegan"}`), "Saved as [1], for this chat.")
-	room.Press("memory", "Memories", "Remember everywhere", "", `{"text": "`+there+`"}`)
-
-	known := situation(room, model)
-	expectPart(t, known, here)
-	expectPart(t, known, there)
-
-	known = situation(other, model)
-	expectNoPart(t, known, here)
-	expectPart(t, known, there)
-
-	expectPart(t, tell(other, model, ana, "forget", `{"number": 1}`), "No memory of this chat has the number 1.")
-	expectPart(t, tell(other, model, owner, "forget", `{"number": 2}`), "No memory of this chat has the number 2.")
-
-	known = situation(room, model)
-	expectPart(t, known, here)
-	expectPart(t, known, there)
-}
-
-func TestOnlyWhoSavedAMemoryOrManagesTheGroupForgetsIt(t *testing.T) {
-	t.Parallel()
-
-	room, model := newGroup(t, unlimited())
-	tell(room, model, ana, "remember", `{"text": "Ana is vegan"}`)
-	tell(room, model, ana, "remember", `{"text": "Ana sings"}`)
-
-	expectPart(t, tell(room, model, luis, "forget", `{"number": 1}`), "You don't have permission to do that here.")
-	expectPart(t, situation(room, model), "Ana is vegan")
-
-	expectPart(t, tell(room, model, ana, "forget", `{"number": 1}`), "Forgot: Ana is vegan")
-	expectPart(t, tell(room, model, owner, "forget", `{"number": 2}`), "Forgot: Ana sings")
-}
-
-func TestAChatHasAMostOfMemories(t *testing.T) {
-	t.Parallel()
-
-	room, model := newGroup(t, unlimited())
-	for range 50 {
-		tell(room, model, ana, "remember", `{"text": "one more thing"}`)
-	}
-
-	expectPart(t, tell(room, model, ana, "remember", `{"text": "too much"}`), "There are 50 memories here, which is the most.")
-	expectPart(t, tell(room.In(elsewhere), model, ana, "remember", `{"text": "a thing"}`), "for this chat.")
-}
-
-func TestTheOperatorForgetsAMemory(t *testing.T) {
-	t.Parallel()
-
-	const (
-		feature = "memory"
-		title   = "Memories"
-	)
-
-	room, model := newGroup(t, unlimited())
-	tell(room, model, ana, "remember", `{"text": "one thing"}`)
-	tell(room, model, ana, "remember", `{"text": "another thing"}`)
-
-	room.Press(feature, title, "Forget", "1", `{}`)
-
-	if rows := room.Page(feature, title).Rows; len(rows) != 1 || rows[0].Cells[0] != "another thing" {
-		t.Errorf("the page shows %v", rows)
-	}
-
-	room.Press(feature, title, "Clear all", "", `{}`)
-	expectPart(t, situation(room, model), "You remember nothing about this chat yet.")
-}
-
 func TestAGroupChoosesHowTheBotSounds(t *testing.T) {
 	t.Parallel()
 
@@ -350,7 +272,7 @@ func TestTheOverviewCountsWhatTheBotKeeps(t *testing.T) {
 	t.Parallel()
 
 	room, model := newGroup(t, unlimited())
-	tell(room, model, ana, "remember", `{"text":"The demo is on Friday"}`)
+	tell(room, model, ana, "remember", `{"of":"group","text":"The demo is on Friday"}`)
 	tell(room, model, ana, "add_tasks", `{"items":["Book the room","Buy the cable"]}`)
 
 	for feature, want := range map[string]string{"memory": "1", "checklist": "2", "reminders": "0"} {

@@ -27,6 +27,8 @@ type request struct {
 			Source struct {
 				Data []byte `json:"data"`
 			} `json:"source"`
+			// Cache is there on the last block that the API keeps for later.
+			Cache any `json:"cache_control"`
 		} `json:"content"`
 	} `json:"messages"`
 }
@@ -67,8 +69,8 @@ func says(text string, usage object) object {
 	}
 }
 
-// toolboxWith is that of a bot with one tool.
-func toolboxWith(t *testing.T, tool module.Tool) module.Toolbox {
+// toolboxOf is that of a bot with one module.
+func toolboxOf(t *testing.T, only module.Module) module.Toolbox {
 	t.Helper()
 
 	database, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "bot.db"))
@@ -85,10 +87,10 @@ func toolboxWith(t *testing.T, tool module.Tool) module.Toolbox {
 
 	var tools module.Toolbox
 
+	only.Equip = func(all module.Toolbox) { tools = all }
+
 	_, err = module.Build(t.Context(), module.Host{Database: database, Log: slog.New(slog.DiscardHandler)},
-		func(context.Context, module.Host) (module.Module, error) {
-			return module.Module{Tools: []module.Tool{tool}, Equip: func(all module.Toolbox) { tools = all }}, nil
-		})
+		func(context.Context, module.Host) (module.Module, error) { return only, nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,12 +238,12 @@ func TestAnExchangeKeepsTheStartOfALongUse(t *testing.T) {
 		Text string `about:"What to write"`
 	}
 
-	tools := toolboxWith(t, module.Tool{
+	tools := toolboxOf(t, module.Module{Tools: []module.Tool{{
 		Name: "write", Description: "Write a page.", Place: module.InBoth,
 		Run: module.Takes(func(_ context.Context, _ module.Request, asked page) (string, error) {
 			return strings.Repeat("ñ", len(asked.Text)), nil
 		}),
-	})
+	}}})
 
 	model := modelThat(t, "claude-haiku-5-5", func(sent request) object {
 		if len(sent.Messages) > 1 {

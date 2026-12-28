@@ -79,15 +79,6 @@ type Joining struct {
 	Problem   string
 }
 
-type Memory struct {
-	ID     int64
-	Chat   messaging.Address
-	Text   string
-	Author string
-	At     int64
-	Owner  string
-}
-
 type Quota struct {
 	Person    messaging.Address
 	PerMinute int
