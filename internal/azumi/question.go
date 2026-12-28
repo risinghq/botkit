@@ -18,13 +18,18 @@ func (a *answers) question(ctx context.Context, msg messaging.Message, chat *mes
 	}
 
 	if msg.Media != nil {
-		asked.Text = fmt.Sprintf("(sent with %s)\n%s", describe(msg.Media), asked.Text)
+		asked.Text = fmt.Sprintf("(sent with %s)\n%s", a.hearing.describe(ctx, chat, msg.Media), asked.Text)
 	}
 
 	shown := msg.Media
 
 	if msg.Quoted != nil && a.switches.On(quotedFeature) {
-		asked.Text = replyingTo(msg.Quoted) + "\n" + asked.Text
+		attached := ""
+		if msg.Quoted.Media != nil {
+			attached = a.hearing.describe(ctx, chat, msg.Quoted.Media)
+		}
+
+		asked.Text = replyingTo(msg.Quoted, attached) + "\n" + asked.Text
 
 		if !isPicture(shown) {
 			shown = msg.Quoted.Media
@@ -59,13 +64,15 @@ func isPicture(media *messaging.Media) bool {
 	return media != nil && (media.Kind == messaging.MediaImage || media.Kind == messaging.MediaSticker)
 }
 
-func replyingTo(quoted *messaging.Quoted) string {
+// replyingTo says what the person replies to. What is attached to it is described in
+// attached, which is empty without anything.
+func replyingTo(quoted *messaging.Quoted, attached string) string {
 	replied := "replying to"
 	if quoted.FromBot {
 		replied = "replying to your own message"
 	}
 
-	if quoted.Media == nil {
+	if attached == "" {
 		return fmt.Sprintf("(%s: %q)", replied, quoted.Text)
 	}
 
@@ -74,10 +81,10 @@ func replyingTo(quoted *messaging.Quoted) string {
 	}
 
 	if quoted.Text == "" {
-		return fmt.Sprintf("(%s %s)", replied, describe(quoted.Media))
+		return fmt.Sprintf("(%s %s)", replied, attached)
 	}
 
-	return fmt.Sprintf("(%s %s, with the text: %q)", replied, describe(quoted.Media), quoted.Text)
+	return fmt.Sprintf("(%s %s, with the text: %q)", replied, attached, quoted.Text)
 }
 
 // describe says what an attachment is, and whether the model can tell what is in it.

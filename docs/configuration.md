@@ -115,7 +115,7 @@ The bot only posts in a channel. It reads no commands there and greets nobody.
 
 ### Transcription
 
-`!transcribe`, `!listen` and an assistant that understands voice messages need a
+`!transcribe`, `!listen` and an AI bot that understands voice messages need a
 server that speaks the OpenAI transcription API. Without one, the bots do not
 offer them. `BOTKIT_TRANSCRIBE_URL` is the part of the address before
 `/audio/transcriptions`.
