@@ -266,14 +266,14 @@ func runCommand(ctx context.Context, cmd Command, args []string) int {
 		return ExitUsage
 	}
 
-	cfg, log, err := setup(cmd)
+	_, log, err := setup(cmd)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, cmd.Name+":", err)
 
 		return ExitFailure
 	}
 
-	err = run(ctx, cfg, log, join(cfg.links))
+	err = Run(ctx, cmd, config.FromEnviron(), log, nil)
 
 	status := ExitStatus(ctx, err)
 	if status == ExitFailure {

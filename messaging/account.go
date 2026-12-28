@@ -13,6 +13,9 @@ type Account struct {
 	Connected bool `json:"connected"`
 	// Remedy is what the operator has to do before the bot can connect, or empty.
 	Remedy string `json:"remedy,omitempty"`
+	// Linkable is true while the bot has no account on the service and a Linker can
+	// give it one.
+	Linkable bool `json:"linkable,omitempty"`
 }
 
 // Identified is an optional Transport interface that reports the bot's own

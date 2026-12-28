@@ -97,6 +97,7 @@ type Client struct {
 	read      []string
 	lastID    int
 	now       func() time.Time
+	accepted  chan struct{} // holds the phone's answer to a Link
 	activity  chan struct{}
 	work      int
 	workDone  chan struct{}
@@ -151,6 +152,7 @@ func newClient(paired bool) *Client {
 		buttons:  make(map[int][]messaging.Button),
 		up:       make(chan struct{}),
 		dialUp:   make(chan struct{}),
+		accepted: make(chan struct{}, 1),
 		activity: make(chan struct{}),
 		workDone: make(chan struct{}),
 	}
@@ -249,6 +251,14 @@ func (c *Client) Connected() bool {
 
 // Accounts returns the one that the client is logged in as.
 func (c *Client) Accounts() []messaging.Account {
+	c.mu.Lock()
+	paired := c.paired
+	c.mu.Unlock()
+
+	if !paired {
+		return []messaging.Account{{Service: "WhatsApp", Remedy: Remedy, Linkable: true}}
+	}
+
 	return []messaging.Account{{Service: "WhatsApp", Name: "Kit", Handle: "+51900000000", Connected: c.Connected()}}
 }
 

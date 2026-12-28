@@ -23,7 +23,7 @@ type glanceView struct {
 // overview answers how the bot is doing.
 func (s *site) overview(request *http.Request) (any, error) {
 	visit := s.bot.Visit()
-	view := overviewView{Accounts: messaging.Accounts(visit.Transport), Glances: []glanceView{}}
+	view := overviewView{Accounts: s.bot.Desk.Accounts(), Glances: []glanceView{}}
 
 	if view.Accounts == nil {
 		view.Accounts = []messaging.Account{}

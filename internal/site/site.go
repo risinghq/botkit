@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -45,6 +46,8 @@ type Bot struct {
 	// Front is the page that anyone sees, or nil.
 	Front *module.Front
 	Visit func() module.Visit
+	// Desk links the bot to an account.
+	Desk *linking.Desk
 }
 
 type site struct {
@@ -68,6 +71,10 @@ func New(bot Bot, log *slog.Logger) http.Handler {
 		"GET /site/cargo":                                  served.cargo,
 		"GET /site/cargo/{chat}":                           served.cargoOf,
 		"POST /site/cargo/{chat}":                          served.carry,
+		"GET /site/link":                                   served.linking,
+		"POST /site/link":                                  served.startLinking,
+		"DELETE /site/link":                                served.stopLinking,
+		"POST /site/connect":                               served.connectAgain,
 		"PUT /site/features/{feature}":                     served.turn,
 		"GET /site/pages/{feature}":                        served.page,
 		"POST /site/pages/{feature}/{section}/{action...}": served.act,

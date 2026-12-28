@@ -17,6 +17,8 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types/events"
 	"golang.org/x/term"
+
+	"github.com/risinghq/botkit/messaging"
 )
 
 const (
@@ -98,10 +100,22 @@ func Pair(ctx context.Context, database *sql.DB, log *slog.Logger, opts PairOpti
 		return fmt.Errorf("%w: %s", ErrAlreadyPaired, client.OwnAddress())
 	}
 
-	return client.pair(ctx, opts)
+	return client.pairOnTerminal(ctx, opts)
 }
 
-func (c *Client) pair(ctx context.Context, opts PairOptions) error {
+func (c *Client) pairOnTerminal(ctx context.Context, opts PairOptions) error {
+	err := c.pair(ctx, opts.Phone, func(step messaging.LinkStep) error { return printStep(opts.Out, step) })
+	if err != nil {
+		return err
+	}
+
+	return printLine(opts.Out, "Paired as "+string(c.OwnAddress())+".")
+}
+
+// pair links the device of c to the account of phone, or to that of the phone
+// that scans the code when phone is empty. It returns once the device has logged
+// in.
+func (c *Client) pair(ctx context.Context, phone string, show func(messaging.LinkStep) error) error {
 	login, unwatch := c.watchLogin()
 	defer unwatch()
 
@@ -122,22 +136,45 @@ func (c *Client) pair(ctx context.Context, opts PairOptions) error {
 	codeShown := false
 
 	for {
+		// One pairing code covers the whole window, so later QR items add nothing.
+		item, err := nextPairItem(ctx, items, codeShown && phone != "")
+		if err != nil {
+			return err
+		}
+
+		step, err := c.onPairItem(ctx, item, phone)
+		if err != nil {
+			return err
+		}
+
+		err = show(step)
+		if err != nil {
+			return err
+		}
+
+		if step.Accepted {
+			return c.finishLogin(ctx, login)
+		}
+
+		codeShown = true
+	}
+}
+
+func nextPairItem(ctx context.Context, items <-chan whatsmeow.QRChannelItem, skipCodes bool) (whatsmeow.QRChannelItem, error) {
+	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("pair: %w", context.Cause(ctx))
+			return whatsmeow.QRChannelItem{}, fmt.Errorf("pair: %w", context.Cause(ctx))
 		case item, open := <-items:
 			if !open {
-				return ErrPairFailed
+				return whatsmeow.QRChannelItem{}, ErrPairFailed
 			}
 
-			done, err := c.onPairItem(ctx, item, opts, &codeShown)
-			if err != nil {
-				return err
+			if skipCodes && item.Event == whatsmeow.QRChannelEventCode {
+				continue
 			}
 
-			if done {
-				return c.finishLogin(ctx, login, opts.Out)
-			}
+			return item, nil
 		}
 	}
 }
@@ -164,12 +201,7 @@ func (c *Client) watchLogin() (login <-chan any, unwatch func()) {
 }
 
 // finishLogin waits for the device the phone accepted to log in.
-func (c *Client) finishLogin(ctx context.Context, login <-chan any, out *os.File) error {
-	err := printLine(out, "The phone accepted. Logging in.")
-	if err != nil {
-		return err
-	}
-
+func (c *Client) finishLogin(ctx context.Context, login <-chan any) error {
 	ctx, cancel := context.WithTimeout(ctx, loginTimeout)
 	defer cancel()
 
@@ -181,48 +213,46 @@ func (c *Client) finishLogin(ctx context.Context, login <-chan any, out *os.File
 			return fmt.Errorf("%w: WhatsApp refused the new device: %T", ErrPairFailed, evt)
 		}
 
-		return printLine(out, "Paired as "+string(c.OwnAddress())+".")
+		return nil
 	}
 }
 
-// onPairItem reports whether the phone accepted the device, and how the pairing
-// failed if it did.
-func (c *Client) onPairItem(ctx context.Context, item whatsmeow.QRChannelItem, opts PairOptions, codeShown *bool) (bool, error) {
+// onPairItem returns what the operator has to do next, or how the pairing failed.
+func (c *Client) onPairItem(ctx context.Context, item whatsmeow.QRChannelItem, phone string) (messaging.LinkStep, error) {
 	switch item.Event {
 	case whatsmeow.QRChannelEventCode:
-		if opts.Phone == "" {
-			qrterminal.GenerateHalfBlock(item.Code, qrterminal.L, opts.Out)
-
-			return false, printLine(opts.Out, "Scan the code in WhatsApp: Settings, Linked devices, Link a device.")
+		if phone == "" {
+			return messaging.LinkStep{Scan: item.Code}, nil
 		}
 
-		// One pairing code covers the whole window, so later QR items add
-		// nothing.
-		if *codeShown {
-			return false, nil
+		code, err := c.wa.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, pairDisplayName)
+		if err != nil {
+			return messaging.LinkStep{}, fmt.Errorf("%w: request pairing code: %w", ErrPairFailed, err)
 		}
 
-		*codeShown = true
-
-		return false, c.showPairingCode(ctx, opts)
+		return messaging.LinkStep{Type: code}, nil
 	case whatsmeow.QRChannelSuccess.Event:
-		return true, nil
+		return messaging.LinkStep{Accepted: true}, nil
 	case whatsmeow.QRChannelTimeout.Event:
-		return true, ErrPairTimeout
+		return messaging.LinkStep{}, ErrPairTimeout
 	case whatsmeow.QRChannelEventError:
-		return true, fmt.Errorf("%w: %w", ErrPairFailed, item.Error)
+		return messaging.LinkStep{}, fmt.Errorf("%w: %w", ErrPairFailed, item.Error)
 	default:
-		return true, fmt.Errorf("%w: %s", ErrPairFailed, item.Event)
+		return messaging.LinkStep{}, fmt.Errorf("%w: %s", ErrPairFailed, item.Event)
 	}
 }
 
-func (c *Client) showPairingCode(ctx context.Context, opts PairOptions) error {
-	code, err := c.wa.PairPhone(ctx, opts.Phone, true, whatsmeow.PairClientChrome, pairDisplayName)
-	if err != nil {
-		return fmt.Errorf("request pairing code: %w", err)
-	}
+func printStep(out *os.File, step messaging.LinkStep) error {
+	switch {
+	case step.Accepted:
+		return printLine(out, "The phone accepted. Logging in.")
+	case step.Type != "":
+		return printLine(out, "Enter this code in WhatsApp: Settings, Linked devices, Link with phone number: "+step.Type)
+	default:
+		qrterminal.GenerateHalfBlock(step.Scan, qrterminal.L, out)
 
-	return printLine(opts.Out, "Enter this code in WhatsApp: Settings, Linked devices, Link with phone number: "+code)
+		return printLine(out, "Scan the code in WhatsApp: Settings, Linked devices, Link a device.")
+	}
 }
 
 func printLine(out *os.File, text string) error {

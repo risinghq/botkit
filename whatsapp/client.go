@@ -48,6 +48,8 @@ type Client struct {
 	wa *whatsmeow.Client
 	// dial opens wa's socket. Tests replace it so nothing leaves the process.
 	dial func(ctx context.Context) error
+	// reopen opens another Client on the same store. Tests replace it too.
+	reopen func(ctx context.Context) (*Client, error)
 	// groups reads and changes groups through wa. Tests replace it for the same
 	// reason.
 	groups groups
@@ -106,6 +108,7 @@ func Open(ctx context.Context, database *sql.DB, log *slog.Logger) (*Client, err
 	opened := &Client{
 		wa:          client,
 		dial:        client.ConnectContext,
+		reopen:      func(ctx context.Context) (*Client, error) { return Open(ctx, database, log) },
 		groups:      server{client},
 		newsletters: server{client},
 		made:        created,
@@ -178,7 +181,7 @@ func (c *Client) SelfAddress() messaging.Address { return c.OwnAddress() }
 
 // Accounts returns the linked account.
 func (c *Client) Accounts() []messaging.Account {
-	account := messaging.Account{Service: serviceName, Connected: c.wa.IsLoggedIn()}
+	account := messaging.Account{Service: serviceName, Connected: c.wa.IsLoggedIn(), Linkable: c.wa.Store.ID == nil}
 
 	if name := c.pushName.Load(); name != nil {
 		account.Name = *name

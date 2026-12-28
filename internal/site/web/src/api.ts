@@ -29,6 +29,20 @@ export type Account = {
   connected: boolean;
   /** What the operator has to do. Without it, the bot connects by itself. */
   remedy?: string;
+  /** The bot has no account there, and can link one from here. */
+  linkable?: boolean;
+};
+
+/** An attempt to link the bot to an account. */
+export type Linking = {
+  phase: "idle" | "asking" | "waiting" | "accepted" | "linked" | "failed";
+  service?: string;
+  /** The code to scan, as the address of an image. */
+  picture?: string;
+  /** The code to type. */
+  code?: string;
+  /** What went wrong. */
+  why?: string;
 };
 
 export type Glance = { feature: string; figures: Figure[]; page: boolean };
@@ -127,6 +141,16 @@ const part = encodeURIComponent;
 export const getBot = () => ask<Bot>("GET", "bot");
 
 export const getOverview = () => ask<Overview>("GET", "overview");
+
+export const getLinking = () => ask<Linking>("GET", "link");
+
+/** Without a phone, the code is one to scan. */
+export const startLinking = (account: { service: string; phone: string }) =>
+  ask<Linking>("POST", "link", account);
+
+export const stopLinking = () => ask<Linking>("DELETE", "link");
+
+export const connectAgain = () => ask("POST", "connect");
 
 export const getPage = (feature: string) =>
   ask<Page>("GET", `pages/${part(feature)}`);

@@ -24,6 +24,10 @@ var (
 // Groups are those of the account. The name of one in a community ends with that
 // of the community, because the groups of two communities often share a name.
 func (c *Client) Groups(ctx context.Context) ([]messaging.Entity, error) {
+	if c.wa.Store.ID == nil {
+		return nil, messaging.Refuse("The bot has no WhatsApp account yet. Link one first, and its groups appear here.")
+	}
+
 	joined, err := c.joined(ctx)
 	if err != nil {
 		return nil, err

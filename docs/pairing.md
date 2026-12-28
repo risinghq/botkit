@@ -4,7 +4,21 @@ Pairing links a bot to a WhatsApp account as a linked device. The device keys
 live in the SQLite file named by `BOTKIT_STORE_PATH`. Each bot needs its own
 file, so set a different path for each before pairing two bots.
 
-Pair with a QR code:
+## From the website
+
+A bot with [a website](configuration.md#website) starts without an account. Sign
+in, and link one under WhatsApp:
+
+- Press "Show the code", and scan it with the phone that has the account.
+- With only that phone, type the number of the account, press "Get a code to
+  type", and type the code in WhatsApp.
+
+The bot connects as soon as the phone accepts. When WhatsApp logs the bot out,
+the same page links it again.
+
+## From a terminal
+
+Stop the bot first. Pair with a QR code:
 
 ```bash
 mise exec -- bin/botkit-flow pair
@@ -40,7 +54,7 @@ it and pair again.
 - the code expires unused, or WhatsApp ends the pairing.
 - the new device does not log in within a minute, or WhatsApp refuses it.
 
-`run` does not pair. With no device in its store it exits with status 78, or
-runs without WhatsApp when the bot has
-[another platform](running.md#exit-statuses). When WhatsApp logs the device out,
-the store deletes the device, so `pair` works again on the same file.
+With no device in its store and no website, `run` exits with status 78, or runs
+without WhatsApp when the bot has [another platform](running.md#exit-statuses).
+When WhatsApp logs the device out, the store deletes the device, so the same
+file can be paired again.
