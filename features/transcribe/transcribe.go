@@ -30,7 +30,7 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 		host.Log.InfoContext(ctx, "nothing is transcribed: no server is set",
 			slog.String("setting", config.KeyTranscribeURL))
 
-		return module.Module{Name: moduleName, About: about, Needs: config.KeyTranscribeURL}, nil
+		return module.Module{Name: moduleName, About: about, Needs: "a server that listens, under Settings"}, nil
 	}
 
 	feature := &transcribe{speech: host.Speech}

@@ -1,7 +1,8 @@
 # Configuration
 
 The bots read their settings from environment variables. An empty value uses the
-default.
+default. A bot with a website also takes many of them
+[from there](#settings-on-the-website).
 
 Copy [`.env.example`](../.env.example) to `.env` for local use. The
 `mise run dev:*` tasks and `mise exec -- bin/botkit-flow run` load `.env`. A
@@ -187,6 +188,22 @@ the website, so after a change you type those again.
 
 While the website is on, the bot keeps the names of the people who write to it,
 to show them there.
+
+### Settings on the website
+
+The page Settings has the keys, the limits and the services that a person who
+runs the bot may want to change. The bot checks what you save, tries a Claude
+key with Claude, and restarts by itself to use it. Its database keeps the
+values, the keys encrypted with the password of the website.
+
+A variable that is set in the environment wins. The website shows it and does
+not change it.
+
+A bot that needs a key starts without it when its website is on. The website
+asks for the key, and the bot connects once it has one.
+
+Addresses of the bot itself, paths of files, the password and the tokens of
+Discord and Telegram are set in the environment only.
 
 ## Community bot
 

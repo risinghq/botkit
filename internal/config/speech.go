@@ -69,43 +69,56 @@ type Language struct {
 	Name string
 }
 
+// voiceGroup is the title of the settings of both speech servers.
+const voiceGroup = "Voice messages"
+
 // Speech reads the transcription server's settings.
 func (e *Env) Speech() Speech {
-	cfg := Speech{
-		URL:   e.String(KeyTranscribeURL, ""),
+	e.Offer(voiceGroup,
+		Setting{
+			Key: KeyTranscribeURL, Title: "Server that listens",
+			About: "The address of an OpenAI-compatible service that writes down voice messages, such as https://api.openai.com/v1. Without one, the bot does not understand them.",
+		},
+		Setting{Key: KeyTranscribeKey, Title: "Key for listening", About: "The key of that service, if it asks for one.", Secret: true},
+		Setting{Key: KeyTranscribeModel, Title: "Model for listening", About: "The name the service gives the model that listens."},
+	)
+
+	return Speech{
+		URL:   e.webService(KeyTranscribeURL),
 		Key:   e.String(KeyTranscribeKey, ""),
 		Model: e.String(KeyTranscribeModel, defaultModel),
 	}
-
-	e.checkHTTPURL(KeyTranscribeURL, cfg.URL)
-
-	return cfg
 }
 
 // TTS reads the speech synthesis server's settings.
 func (e *Env) TTS() TTS {
-	cfg := TTS{
-		URL:   e.String(KeyTTSURL, ""),
+	e.Offer(voiceGroup,
+		Setting{
+			Key: KeyTTSURL, Title: "Server that speaks",
+			About: "The address of an OpenAI-compatible service that reads text aloud. Without one, the bot sends no voice messages.",
+		},
+		Setting{Key: KeyTTSKey, Title: "Key for speaking", About: "The key of that service, if it asks for one.", Secret: true},
+		Setting{Key: KeyTTSModel, Title: "Model for speaking", About: "The name the service gives the model that speaks."},
+		Setting{Key: KeyTTSVoice, Title: "Voice", About: "The name the service gives the voice."},
+		Setting{
+			Key: KeyTTSLanguages, Title: "Languages of the voice",
+			About: "Codes such as es, en. The first is for a text whose language is not clear. Leave it empty when the service finds the language itself.",
+		},
+	)
+
+	return TTS{
+		URL:   e.webService(KeyTTSURL),
 		Key:   e.String(KeyTTSKey, ""),
 		Model: e.String(KeyTTSModel, defaultTTSModel),
 		Voice: e.String(KeyTTSVoice, defaultTTSVoice),
 
-		Languages: e.languages(KeyTTSLanguages),
+		Languages: read(e, Entry{Key: KeyTTSLanguages}, Text, nil, parseLanguages),
 	}
-
-	e.checkHTTPURL(KeyTTSURL, cfg.URL)
-
-	return cfg
 }
 
-// languages reads comma-separated codes, each with the name the server gives it
+// parseLanguages reads comma-separated codes, each with the name the server gives it
 // after an equals sign when that is another one.
-func (e *Env) languages(key string) []Language {
-	raw := e.String(key, "")
-	if raw == "" {
-		return nil
-	}
-
+func parseLanguages(raw string) ([]Language, error) {
 	var languages []Language
 
 	for part := range strings.SplitSeq(raw, ",") {
@@ -115,28 +128,23 @@ func (e *Env) languages(key string) []Language {
 		}
 
 		if !languageCode.MatchString(code) || name == "" {
-			e.fail(key, raw, ErrNotLanguage)
-
-			return nil
+			return nil, ErrNotLanguage
 		}
 
 		languages = append(languages, Language{Code: code, Name: name})
 	}
 
-	return languages
+	return languages, nil
 }
 
-func (e *Env) checkHTTPURL(key, rawURL string) {
-	if rawURL == "" {
-		return
-	}
+// webService reads the address of a service, which is empty when there is none.
+func (e *Env) webService(key string) string {
+	return read(e, Entry{Key: key}, Text, "", func(raw string) (string, error) {
+		parsed, err := url.Parse(raw)
+		if err != nil || parsed.Host == "" || parsed.Scheme != "http" && parsed.Scheme != "https" {
+			return "", ErrNotHTTP
+		}
 
-	parsed, err := url.Parse(rawURL)
-
-	switch {
-	case err != nil:
-		e.fail(key, rawURL, err)
-	case parsed.Host == "" || parsed.Scheme != "http" && parsed.Scheme != "https":
-		e.fail(key, rawURL, ErrNotHTTP)
-	}
+		return raw, nil
+	})
 }

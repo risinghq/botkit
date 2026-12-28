@@ -10,15 +10,9 @@ import {
   stopLinking,
   type Linking,
 } from "./api.ts";
+import { RESTART, isBack, pause } from "./restart.ts";
 import { reason } from "./words.ts";
 import "./LinkAccount.css";
-
-const PAUSE = 1_500;
-
-/** How long the bot may stay silent while it starts again. */
-const RESTART = 20_000;
-
-const pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE));
 
 const isRunning = (one: Linking) =>
   one.phase !== "idle" && one.phase !== "failed";
@@ -208,17 +202,7 @@ export function ConnectAgain(props: { onConnected: () => void }) {
 
     // The bot may close before it answers. The overview says how it went.
     await connectAgain().catch(() => {});
-
-    const started = performance.now();
-    let isBack = false;
-
-    while (!isBack && performance.now() - started < RESTART) {
-      await pause();
-      isBack = await getLinking().then(
-        () => true,
-        () => false,
-      );
-    }
+    await isBack();
 
     setBusy(false);
     props.onConnected();

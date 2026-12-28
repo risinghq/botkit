@@ -243,7 +243,7 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 		{
 			name: "the overview", method: http.MethodGet, path: home, status: http.StatusOK,
 			has: `{"accounts":[{"service":"WhatsApp","name":"Kit","handle":"+51900000000","connected":true}],` +
-				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true}]}`,
+				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true}],"missing":[]}`,
 		},
 		{name: "the page", method: http.MethodGet, path: page, status: http.StatusOK, has: `"cells":["Buy bread",{"at":"2026-05-04T10:00:00Z"}]`},
 		{

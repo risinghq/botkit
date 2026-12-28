@@ -27,7 +27,7 @@ const (
 )
 
 var (
-	errTokens = errors.New("NOTION_TOKENS needs a name for each token, such as work=TOKEN,home=TOKEN")
+	errTokens = errors.New("each token needs a name, such as work=TOKEN,home=TOKEN")
 
 	errNotConnected = messaging.Refuse("This chat is not connected to Notion. " +
 		"Whoever runs the bot can connect it on the bot's website.")
@@ -53,6 +53,16 @@ type notion struct {
 // connection, with which people connect their own chats. Without either, the
 // module has nothing to offer.
 func New(ctx context.Context, host module.Host) (module.Module, error) {
+	host.Env.Offer("Notion", module.Setting{
+		Key: "NOTION_TOKENS", Title: "Notion tokens", Secret: true,
+		About: "The token of a Notion connection, or several with a name for each, such as work=TOKEN, home=TOKEN.",
+		Check: func(value string) error {
+			_, err := readTokens(value)
+
+			return err
+		},
+	})
+
 	tokens, err := readTokens(host.Env.String("NOTION_TOKENS", ""))
 	if err != nil {
 		return module.Module{}, err
@@ -68,7 +78,7 @@ func New(ctx context.Context, host module.Host) (module.Module, error) {
 	if len(tokens) == 0 && entrance == nil {
 		host.Log.InfoContext(ctx, "notion disabled: NOTION_TOKENS and NOTION_CLIENT_ID are empty")
 
-		return module.Module{Name: moduleName, About: about, Needs: "NOTION_TOKENS or NOTION_CLIENT_ID"}, nil
+		return module.Module{Name: moduleName, About: about, Needs: "a Notion token, under Settings"}, nil
 	}
 
 	kept, err := newStore(ctx, host.Database)

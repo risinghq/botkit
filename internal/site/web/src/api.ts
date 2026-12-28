@@ -47,7 +47,34 @@ export type Linking = {
 
 export type Glance = { feature: string; figures: Figure[]; page: boolean };
 
-export type Overview = { accounts: Account[]; glances: Glance[] };
+export type Overview = {
+  accounts: Account[];
+  glances: Glance[];
+  /** The titles of the settings without which the bot does not connect. */
+  missing: string[];
+};
+
+export type Setting = {
+  key: string;
+  title: string;
+  about: string;
+  kind: "text" | "number" | "switch" | "time";
+  choices?: string[];
+  /** Where the value comes from. One from outside cannot change here. */
+  source: "outside" | "saved" | "default";
+  /** Empty for a secret. */
+  value: string;
+  default: string;
+  secret?: boolean;
+  /** The end of a secret that is set. */
+  hint?: string;
+  required?: boolean;
+  missing?: boolean;
+  /** Why the saved value is not in use. */
+  problem?: string;
+};
+
+export type SettingGroup = { title: string; settings: Setting[] };
 
 export type Figure = {
   label: string;
@@ -141,6 +168,12 @@ const part = encodeURIComponent;
 export const getBot = () => ask<Bot>("GET", "bot");
 
 export const getOverview = () => ask<Overview>("GET", "overview");
+
+export const getSettings = () => ask<SettingGroup[]>("GET", "settings");
+
+/** An empty value goes back to the default. The bot starts again. */
+export const saveSettings = (values: Record<string, string>) =>
+  ask("PUT", "settings", values);
 
 export const getLinking = () => ask<Linking>("GET", "link");
 

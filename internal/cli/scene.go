@@ -35,7 +35,7 @@ type scene struct {
 }
 
 // replUser is who types in the REPL of the bot cfg describes.
-func replUser(cfg settings, owner bool) messaging.Address {
+func replUser(cfg configuration, owner bool) messaging.Address {
 	switch {
 	case !cfg.community:
 		return cfg.links[0].platform.REPLUser
@@ -46,7 +46,7 @@ func replUser(cfg settings, owner bool) messaging.Address {
 	}
 }
 
-func newScene(cfg settings, user messaging.Address) scene {
+func newScene(cfg configuration, user messaging.Address) scene {
 	if !cfg.community {
 		client := fake.New()
 

@@ -31,8 +31,6 @@ const (
 - When someone wants to see the board, and not only to know how it stands, send a picture of its address with screenshot_page.`
 )
 
-var errHalfABoard = errors.New("set both AZUMI_BOARD_URL and AZUMI_BOARD_PROJECT, or neither")
-
 // leaderboard says how the project of the operator stands in a public vote.
 type leaderboard struct {
 	store    leaderboardStore
@@ -49,30 +47,26 @@ type leaderboard struct {
 	cutAfter string
 }
 
-// newLeaderboard has no board when the operator set none.
-func newLeaderboard(host module.Host, store leaderboardStore) (*leaderboard, error) {
+// newLeaderboard has no board until the operator set its address and the project.
+func newLeaderboard(host module.Host, store leaderboardStore) *leaderboard {
 	made := &leaderboard{
 		store: store, log: host.Log,
 		address:  host.Env.String("AZUMI_BOARD_URL", ""),
 		voteAt:   host.Env.String("AZUMI_BOARD_VOTE_URL", ""),
 		cutAfter: host.Env.String("AZUMI_BOARD_CUT_AFTER", ""),
 	}
+
 	project := host.Env.String("AZUMI_BOARD_PROJECT", "")
-
-	if (made.address == "") != (project == "") {
-		return nil, errHalfABoard
-	}
-
-	if project != "" {
+	if made.address != "" && project != "" {
 		made.board = board.New(made.address, project)
 	}
 
-	return made, nil
+	return made
 }
 
 func (l *leaderboard) modules() []module.Module {
 	return []module.Module{{
-		Needs: unmet(need{l.board != nil, "AZUMI_BOARD_URL and AZUMI_BOARD_PROJECT"}),
+		Needs: unmet(need{l.board != nil, "the address of a leaderboard and your project, under Settings"}),
 		Name:  leaderboardFeature, About: "Says how your project stands in a public vote, and tells the groups that your operator chose when that changes.",
 		Guide: leaderboardGuide, Page: l.page(), OnDelete: deleteWatch,
 		Jobs: []module.Job{{Name: "tell the standing", Every: everyMinute, Run: l.run}},

@@ -25,15 +25,6 @@ func (q *Queries) AddPlace(ctx context.Context, arg AddPlaceParams) error {
 	return err
 }
 
-const addSalt = `-- name: AddSalt :exec
-INSERT OR IGNORE INTO module_vault (id, salt) VALUES (1, ?1)
-`
-
-func (q *Queries) AddSalt(ctx context.Context, salt []byte) error {
-	_, err := q.db.ExecContext(ctx, addSalt, salt)
-	return err
-}
-
 const chats = `-- name: Chats :many
 SELECT chat FROM module_places
 `
@@ -161,17 +152,6 @@ DELETE FROM module_settings WHERE value = CAST(?1 AS TEXT)
 func (q *Queries) RemoveSettingsThatName(ctx context.Context, place string) error {
 	_, err := q.db.ExecContext(ctx, removeSettingsThatName, place)
 	return err
-}
-
-const salt = `-- name: Salt :one
-SELECT salt FROM module_vault
-`
-
-func (q *Queries) Salt(ctx context.Context) ([]byte, error) {
-	row := q.db.QueryRowContext(ctx, salt)
-	var salt []byte
-	err := row.Scan(&salt)
-	return salt, err
 }
 
 const setCommunity = `-- name: SetCommunity :exec

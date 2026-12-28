@@ -21,8 +21,3 @@ CREATE TABLE IF NOT EXISTS module_people (
     address TEXT PRIMARY KEY,
     name TEXT NOT NULL
 );
-
-CREATE TABLE IF NOT EXISTS module_vault (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    salt BLOB NOT NULL
-);

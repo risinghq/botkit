@@ -16,9 +16,13 @@ It runs on WhatsApp unless `BOTKIT_PLATFORMS` says otherwise. It needs an
 AZUMI_API_KEY=... mise exec -- bin/botkit-azumi run
 ```
 
+With [its website](#the-website) on, it also starts without the key and asks for
+it there. Most of the settings below are on the website too
+([how](configuration.md#settings-on-the-website)).
+
 | Variable                      | Default                              | Meaning                                                                                                              |
 | ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `AZUMI_API_KEY`               | none                                 | Key of the Claude API. The bot does not start without it.                                                            |
+| `AZUMI_API_KEY`               | none                                 | Key of the Claude API. Without a website, the bot does not start without it.                                         |
 | `AZUMI_API_URL`               | `https://api.anthropic.com`          | Address of the API.                                                                                                  |
 | `AZUMI_MODEL`                 | `claude-haiku-5-5`                   | Model that answers.                                                                                                  |
 | `AZUMI_TIME_ZONE`             | `UTC`                                | Time zone of the group, such as `America/Lima`.                                                                      |

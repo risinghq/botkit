@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/risinghq/botkit/internal/linking"
+	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -48,6 +49,8 @@ type Bot struct {
 	Visit func() module.Visit
 	// Desk links the bot to an account.
 	Desk *linking.Desk
+	// Settings are what the operator can change without the environment.
+	Settings *settings.Desk
 }
 
 type site struct {
@@ -75,6 +78,8 @@ func New(bot Bot, log *slog.Logger) http.Handler {
 		"POST /site/link":                                  served.startLinking,
 		"DELETE /site/link":                                served.stopLinking,
 		"POST /site/connect":                               served.connectAgain,
+		"GET /site/settings":                               served.settings,
+		"PUT /site/settings":                               served.saveSettings,
 		"PUT /site/features/{feature}":                     served.turn,
 		"GET /site/pages/{feature}":                        served.page,
 		"POST /site/pages/{feature}/{section}/{action...}": served.act,

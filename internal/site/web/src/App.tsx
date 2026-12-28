@@ -21,7 +21,8 @@ import { FeaturePage } from "./FeaturePage.tsx";
 import { Frame } from "./Frame.tsx";
 import { Move } from "./Move.tsx";
 import { Overview } from "./Overview.tsx";
-import { HOME, MOVE, feature, followLinks, path } from "./route.ts";
+import { HOME, MOVE, SETTINGS, feature, followLinks, path } from "./route.ts";
+import { Settings } from "./Settings.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { reason, titled } from "./words.ts";
 import "./App.css";
@@ -92,6 +93,11 @@ function focusScreen(until = performance.now() + PATIENCE) {
   });
 }
 
+const SCREENS: Record<string, string> = {
+  [MOVE]: "Move data",
+  [SETTINGS]: "Settings",
+};
+
 function Site() {
   const bot = createMemo(() => getBot());
   const [turned, setTurned] = createOptimistic<Record<string, boolean>>({});
@@ -123,7 +129,7 @@ function Site() {
   createEffect(
     () => ({
       name: bot().name,
-      screen: path() === MOVE ? "Move data" : titled(feature()),
+      screen: SCREENS[path()] ?? titled(feature()),
     }),
     ({ name, screen }, before) => {
       document.title = screen ? `${screen} · ${name}` : name;
@@ -143,6 +149,9 @@ function Site() {
       >
         <Match when={path() === MOVE}>
           <Move />
+        </Match>
+        <Match when={path() === SETTINGS}>
+          <Settings />
         </Match>
         <Match when={open()} keyed={false}>
           {(one) => <FeaturePage feature={one()} onTurn={change} />}

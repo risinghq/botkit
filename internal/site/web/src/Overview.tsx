@@ -14,7 +14,7 @@ import {
 
 import { getOverview, type Account, type Glance } from "./api.ts";
 import { ConnectAgain, LinkAccount } from "./LinkAccount.tsx";
-import { linkTo } from "./route.ts";
+import { SETTINGS, linkTo } from "./route.ts";
 import { reason } from "./words.ts";
 import "./Overview.css";
 
@@ -46,14 +46,25 @@ export function Overview() {
 function State() {
   const overview = createMemo(() => getOverview());
   const glances = () => overview().glances;
+  const isWaiting = () => overview().missing.length > 0;
 
   return (
     <div class="overview">
       <h1>{state(overview().accounts)}</h1>
+      <Show when={isWaiting()}>
+        <p>
+          The bot connects once it has: {overview().missing.join(", ")}.{" "}
+          <a href={SETTINGS}>Open the settings</a>
+        </p>
+      </Show>
       <ul class="accounts">
         <For each={overview().accounts}>
           {(account) => (
-            <AccountLine account={account} onChange={() => refresh(overview)} />
+            <AccountLine
+              account={account}
+              isWaiting={isWaiting()}
+              onChange={() => refresh(overview)}
+            />
           )}
         </For>
       </ul>
@@ -74,7 +85,12 @@ function state(accounts: Account[]) {
   return `Offline on ${down.map((one) => one.service).join(" and ")}`;
 }
 
-function AccountLine(props: { account: Account; onChange: () => void }) {
+function AccountLine(props: {
+  account: Account;
+  /** The bot lacks a setting, so it does not try to connect. */
+  isWaiting: boolean;
+  onChange: () => void;
+}) {
   const identity = () =>
     [props.account.name, props.account.handle].filter(Boolean).join(", ");
 
@@ -94,7 +110,7 @@ function AccountLine(props: { account: Account; onChange: () => void }) {
           <p>Not connected: {props.account.remedy}.</p>
           <ConnectAgain onConnected={props.onChange} />
         </Match>
-        <Match when={true}>
+        <Match when={!props.isWaiting}>
           <p>Not connected: the bot tries again by itself.</p>
           <LookAgain onLook={props.onChange} />
         </Match>

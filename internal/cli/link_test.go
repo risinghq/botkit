@@ -48,6 +48,12 @@ func freeAddress(t *testing.T) string {
 func operator(t *testing.T, url string) *visitor {
 	t.Helper()
 
+	return operatorWith(t, url, sitePassword)
+}
+
+func operatorWith(t *testing.T, url, password string) *visitor {
+	t.Helper()
+
 	jar, err := cookiejar.New(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +61,7 @@ func operator(t *testing.T, url string) *visitor {
 
 	browser := &visitor{t: t, url: url, client: http.Client{Jar: jar}}
 
-	status, answer := browser.ask(http.MethodPost, "/site/session", `{"password":"`+sitePassword+`"}`)
+	status, answer := browser.ask(http.MethodPost, "/site/session", `{"password":"`+password+`"}`)
 	if status != http.StatusOK {
 		t.Fatalf("sign in: %d %s", status, answer)
 	}
