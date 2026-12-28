@@ -4,6 +4,7 @@
 //	<name> [run]          run the bot
 //	<name> --repl [--owner]
 //	                      chat with the bot through an in-memory transport
+//	<name> sign-in        print a link that signs in to the bot's website
 //
 // Each [Platform] of the bot adds subcommands, such as linking an account, and
 // so does the bot with [Command.Subcommands].
@@ -202,21 +203,33 @@ func Execute(ctx context.Context, cmd Command, args []string, out io.Writer) int
 		return runCommand(ctx, cmd, rest)
 	}
 
+	if name == signInName && cmd.Site {
+		return signInCommand(cmd, rest, out)
+	}
+
 	all := subcommands(cmd)
 
 	index := slices.IndexFunc(all, func(sub messaging.Subcommand) bool { return sub.Name == name })
 	if index < 0 {
-		names := []string{runName}
-		for _, sub := range all {
-			names = append(names, sub.Name)
-		}
-
-		fmt.Fprintf(os.Stderr, "%s: unknown command %q; want one of %s\n", cmd.Name, name, strings.Join(names, ", "))
+		fmt.Fprintf(os.Stderr, "%s: unknown command %q; want one of %s\n", cmd.Name, name, strings.Join(commandNames(cmd, all), ", "))
 
 		return ExitUsage
 	}
 
 	return subcommandCommand(ctx, cmd, all[index], rest, out)
+}
+
+func commandNames(cmd Command, all []messaging.Subcommand) []string {
+	names := []string{runName}
+	if cmd.Site {
+		names = append(names, signInName)
+	}
+
+	for _, sub := range all {
+		names = append(names, sub.Name)
+	}
+
+	return names
 }
 
 func replCommand(ctx context.Context, cmd Command, args []string) int {
