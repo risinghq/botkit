@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/cookiejar"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,19 +15,25 @@ import (
 	"github.com/risinghq/botkit/internal/config"
 )
 
-// The command runs beside the bot, as another process with the same settings.
+// The command runs beside the bot, as another process with the same settings. The
+// operator set no password, so both use the one that the bot made.
 func TestTheSignInCommandPrintsALinkThatOpensTheWebsiteOnce(t *testing.T) {
 	const address = "https://bot.example.org"
 
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 
-	url, done := listening(ctx, t, siteBot(), fake.New())
+	store := filepath.Join(t.TempDir(), "bot.db")
 
+	url, done := listeningWith(ctx, t, siteBot(), fake.New(), map[string]string{
+		config.KeyStore: store, config.KeySitePassword: "",
+	})
+
+	t.Setenv(config.KeyStore, store)
 	t.Setenv(config.KeyHTTPAddr, anyPort)
 	t.Setenv(config.KeyHTTPURL, address)
 	t.Setenv(config.KeyHTTPToken, hookToken)
-	t.Setenv(config.KeySitePassword, sitePassword)
+	t.Setenv(config.KeySitePassword, "")
 
 	status, out := operate(t, siteBot(), "sign-in")
 

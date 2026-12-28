@@ -62,6 +62,10 @@ func round(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, 
 		return fmt.Errorf("set up connection: %w", err)
 	}
 
+	if cfg.isFirstStart {
+		log.InfoContext(ctx, "open this link to set up the bot; it works once, for 15 minutes", "link", signInLink(cfg.http))
+	}
+
 	return runBot(ctx, client, ready, cfg, log)
 }
 
@@ -78,16 +82,34 @@ func openStore(ctx context.Context, cmd Command, env *config.Env) (configuration
 		return configuration{}, fmt.Errorf("open store: %w", err)
 	}
 
+	cfg, err = fillFrom(ctx, database, cfg, cmd, env)
+	if err != nil {
+		return configuration{}, errors.Join(err, database.Close())
+	}
+
+	return cfg, nil
+}
+
+// fillFrom adds to cfg what the bot keeps in its store and beside it.
+func fillFrom(ctx context.Context, database *sql.DB, cfg configuration, cmd Command, env *config.Env) (configuration, error) {
+	cfg, err := withPassword(cfg)
+	if err != nil {
+		return configuration{}, err
+	}
+
 	safe, err := vault.New(ctx, database, cfg.http.Password)
 	if err != nil {
-		return configuration{}, errors.Join(fmt.Errorf("open the vault: %w", err), database.Close())
+		return configuration{}, fmt.Errorf("open the vault: %w", err)
 	}
 
 	if cfg.site {
-		cfg, err = readSaved(ctx, cmd, env, database, safe)
+		saved, err := readSaved(ctx, cmd, env, database, safe)
 		if err != nil {
-			return configuration{}, errors.Join(err, database.Close())
+			return configuration{}, err
 		}
+
+		saved.http.Password, saved.isFirstStart = cfg.http.Password, cfg.isFirstStart
+		cfg = saved
 	}
 
 	cfg.database, cfg.vault = database, safe

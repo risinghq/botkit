@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/site"
@@ -38,15 +39,31 @@ func signInCommand(cmd Command, args []string, out io.Writer) int {
 		return ExitFailure
 	}
 
-	address := cfg.http.URL
-	if address == "" {
-		address = "http://" + cfg.http.Addr
+	cfg, err = withPassword(cfg)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%s %s: %v\n", cmd.Name, signInName, err)
+
+		return ExitFailure
 	}
 
-	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s%s\n", address, site.SignInPath(cfg.http.Password))
+	_, err = fmt.Fprintf(out, "Open this link to sign in. It works once, for 15 minutes:\n\n%s\n", signInLink(cfg.http))
 	if err != nil {
 		return ExitFailure
 	}
 
 	return ExitOK
+}
+
+func signInLink(cfg config.HTTP) string {
+	address := cfg.URL
+	if address == "" {
+		address = "http://" + cfg.Addr
+	}
+
+	// An address with only a port listens on every address of the machine.
+	if strings.HasPrefix(cfg.Addr, ":") && cfg.URL == "" {
+		address = "http://localhost" + cfg.Addr
+	}
+
+	return address + site.SignInPath(cfg.Password)
 }

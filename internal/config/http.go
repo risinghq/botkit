@@ -15,12 +15,12 @@ const (
 	KeySitePassword = "BOTKIT_SITE_PASSWORD" //nolint:gosec // the name of the setting, not a password.
 )
 
-// minSecret is the least characters of a token or a password nobody can guess.
-const minSecret = 16
+// MinSecret is the least characters of a token or a password nobody can guess.
+const MinSecret = 16
 
 var (
-	// ErrWeakToken is returned by Env.Err for a missing or short BOTKIT_HTTP_TOKEN
-	// or BOTKIT_SITE_PASSWORD.
+	// ErrWeakToken is returned by Env.Err for a short BOTKIT_HTTP_TOKEN or
+	// BOTKIT_SITE_PASSWORD, and for a missing token.
 	ErrWeakToken = errors.New("too short to be safe")
 	// ErrBadURL is returned by Env.Err for a BOTKIT_HTTP_URL that is no web address.
 	ErrBadURL = errors.New("not the address of a website")
@@ -35,35 +35,37 @@ type HTTP struct {
 	URL string
 	// Token is what each request to a hook carries.
 	Token string
-	// Password opens the website.
+	// Password opens the website. It is empty when the operator has not set one.
 	Password string
 }
 
 // HTTP reads the listener's settings, for a bot with hooks, a site or both. With
-// an address, each of them needs its secret, whose value stays out of the error.
+// an address, hooks need their token. The value of a secret stays out of the error.
 func (e *Env) HTTP(hooks, site bool) HTTP {
 	cfg := HTTP{Addr: e.String(KeyHTTPAddr, ""), URL: e.webAddress(KeyHTTPURL)}
 
 	if hooks {
-		cfg.Token = e.secret(KeyHTTPToken, cfg.Addr != "")
+		cfg.Token = e.String(KeyHTTPToken, "")
+		if cfg.Addr != "" {
+			e.checkSecret(KeyHTTPToken, cfg.Token)
+		}
 	}
 
 	if site {
-		cfg.Password = e.secret(KeySitePassword, cfg.Addr != "")
+		cfg.Password = e.String(KeySitePassword, "")
+		if cfg.Addr != "" && cfg.Password != "" {
+			e.checkSecret(KeySitePassword, cfg.Password)
+		}
 	}
 
 	return cfg
 }
 
-func (e *Env) secret(key string, isRequired bool) string {
-	value := e.String(key, "")
-
-	if isRequired && len(value) < minSecret {
+func (e *Env) checkSecret(key, value string) {
+	if len(value) < MinSecret {
 		e.errs = append(e.errs, fmt.Errorf("%s: %w: it needs %d characters or more while %s is set",
-			key, ErrWeakToken, minSecret, KeyHTTPAddr))
+			key, ErrWeakToken, MinSecret, KeyHTTPAddr))
 	}
-
-	return value
 }
 
 func (e *Env) webAddress(key string) string {

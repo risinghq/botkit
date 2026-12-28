@@ -29,6 +29,7 @@ Read these documents in order when operating or changing botkit:
 17. [The jukebox bot](jukebox.md) covers its music and its queue.
 18. [The azumi bot](azumi.md) covers when it answers, its limits, and its
     website.
-19. [Architecture](architecture.md) maps the code and its boundaries.
+19. [Deploying a bot](deploy.md) runs one on a server with Docker Compose.
+20. [Architecture](architecture.md) maps the code and its boundaries.
 
 To change botkit, read [contributing](../.github/contributing.md).

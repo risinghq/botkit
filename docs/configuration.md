@@ -162,16 +162,20 @@ with one password, sees whether the bot is connected,
 and on, and sees and changes what they keep. A feature that lacks a setting is
 listed with the name of it.
 
-| Variable               | Default | Meaning                                                                            |
-| ---------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `BOTKIT_HTTP_ADDR`     | none    | Address to open it at, such as `127.0.0.1:8080`. Empty opens none.                 |
-| `BOTKIT_SITE_PASSWORD` | none    | The password, at least 16 characters. The bot does not start with only an address. |
-| `BOTKIT_HTTP_URL`      | none    | Where the web reaches that address, such as `https://bot.example.org`.             |
+| Variable               | Default | Meaning                                                                |
+| ---------------------- | ------- | ---------------------------------------------------------------------- |
+| `BOTKIT_HTTP_ADDR`     | none    | Address to open it at, such as `127.0.0.1:8080`. Empty opens none.     |
+| `BOTKIT_SITE_PASSWORD` | made    | The password, at least 16 characters. Without one, the bot makes it.   |
+| `BOTKIT_HTTP_URL`      | none    | Where the web reaches that address, such as `https://bot.example.org`. |
 
 The connection is not encrypted, so keep the address on `127.0.0.1`. To reach it
 from elsewhere, put a proxy or a tunnel that adds TLS in front, and set
 `BOTKIT_HTTP_URL` to its address. The bot gives that address to other services,
 and puts it in the links that sign in.
+
+A bot without `BOTKIT_SITE_PASSWORD` makes a password at its first start. It
+keeps it beside the database, in a file named after it, such as
+`botkit.db.password`, and logs a link that signs in.
 
 To let someone in without the password, run the bot's binary with `sign-in`, in
 the environment of the bot:
