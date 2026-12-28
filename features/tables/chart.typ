@@ -55,7 +55,10 @@
 }
 
 #let line() = {
-  let (low, high) = (calc.min(..data.values), calc.max(..data.values))
+  let (least, high) = (calc.min(..data.values), calc.max(..data.values))
+  // A line that falls near zero is drawn from zero, where people expect the bottom
+  // to be. One that moves little, such as an exchange rate, would then look flat.
+  let low = if least > 0 and least <= high / 2 { 0 } else { least }
   let span = if high > low { high - low } else { 1 }
   let last = data.values.last()
   let scale = calc.max(..(low, high, last).map(value => measure(number(value)).width)) + 8pt
@@ -66,7 +69,7 @@
   )
   let points = data.values.enumerate().map(((index, value)) => at(index, value))
   let mark(value, ..style) = {
-    let label = text(..style, number(value))
+    let label = text(..style, if value == 0 { "0" } else { number(value) })
 
     place(dx: across + 8pt, dy: at(0, value).last() - measure(label).height / 2, label)
   }
