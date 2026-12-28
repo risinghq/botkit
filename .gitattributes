@@ -1,0 +1,2 @@
+internal/site/dist/** linguist-generated
+*.sql.go linguist-generated

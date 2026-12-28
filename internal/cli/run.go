@@ -11,26 +11,39 @@ import (
 
 	"github.com/risinghq/botkit/internal/bot"
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/ratelimit"
 	"github.com/risinghq/botkit/internal/sqlite"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
 
+// errAgain ends a run that the operator wants to start again from the website.
+var errAgain = errors.New("the operator starts the bot again")
+
 // Run is the run subcommand with the environment and the logger supplied. It
 // returns what the bot returned, for ExitStatus. The bot talks through what open
-// returns, or through its own platforms when open is nil.
+// returns, or through its own platforms when open is nil. Each start from the
+// website builds the whole bot again, as a new process would.
 func Run(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, open messaging.OpenClient) error {
-	cfg, err := readSettings(cmd, env)
-	if err != nil {
-		return err
-	}
+	for {
+		cfg, err := readSettings(cmd, env)
+		if err != nil {
+			return err
+		}
 
-	if open == nil {
-		open = join(cfg.links)
-	}
+		through := open
+		if through == nil {
+			through = join(cfg.links)
+		}
 
-	return run(ctx, cfg, log, open)
+		err = run(ctx, cfg, log, through)
+		if !errors.Is(err, errAgain) {
+			return err
+		}
+
+		log.InfoContext(ctx, "starting again", "why", err)
+	}
 }
 
 // run builds the bot from cfg and runs it until ctx is done or the bot's
@@ -104,8 +117,9 @@ func host(cfg settings, database *sql.DB, log *slog.Logger) module.Host {
 	}
 }
 
-// runBot runs the bot, its jobs and its hooks. The jobs and the hooks stop
-// before it returns, so none uses the store after run closes it.
+// runBot runs the bot, its jobs, its hooks and its website. All of them stop
+// before it returns, so none uses the store after run closes it. It returns
+// errAgain when the operator wants another start.
 func runBot(ctx context.Context, client messaging.Transport, built module.Built, limiter *ratelimit.Limiter, cfg settings, log *slog.Logger) error {
 	options := bot.Options{
 		OwnMessages: cfg.shared.OwnMessages,
@@ -121,21 +135,42 @@ func runBot(ctx context.Context, client messaging.Transport, built module.Built,
 
 	runtime := bot.New(client, built.App, log, options)
 
-	stopListening, err := listen(ctx, cfg.http, requestHandler(client, built, cfg, log), log)
+	round, end := context.WithCancelCause(ctx)
+	defer end(nil)
+
+	desk := linking.New(round, client, func() { end(errAgain) }, log)
+
+	stopListening, err := listen(ctx, cfg.http, requestHandler(client, built, desk, cfg, log), log)
 	if err != nil {
 		return err
 	}
 
-	jobCtx, stopJobs := context.WithCancel(ctx)
+	jobCtx, stopJobs := context.WithCancel(round)
 	defer stopJobs()
 
 	waitForJobs := cfg.startJobs(jobCtx, client, built, log)
 
-	err = runtime.Run(ctx)
+	err = runtime.Run(round)
 
-	stopListening()
 	stopJobs()
 	waitForJobs()
+
+	ended, isOver := errors.AsType[*messaging.SessionEndedError](err)
+	if isOver && cfg.site && ctx.Err() == nil {
+		desk.End(ended)
+		log.WarnContext(ctx, "the website stays up for the operator to connect the bot again")
+		<-round.Done()
+
+		err = ctx.Err()
+	}
+
+	stopListening()
+	end(nil)
+	desk.Wait()
+
+	if ctx.Err() == nil && errors.Is(context.Cause(round), errAgain) {
+		return errAgain
+	}
 
 	return err //nolint:wrapcheck // ExitStatus reads the runtime's own errors.
 }

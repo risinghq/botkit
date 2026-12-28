@@ -3,6 +3,7 @@ package chosen
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -59,6 +60,10 @@ func (c *Chats) readOthers(ctx context.Context, visit module.Visit) (module.Cont
 	}
 
 	groups, err := lister.Groups(ctx)
+	if refusal, refused := errors.AsType[*messaging.RefusalError](err); refused {
+		return module.Content{Empty: refusal.Text}, nil
+	}
+
 	if err != nil {
 		return module.Content{}, fmt.Errorf("list the groups of the account: %w", err)
 	}

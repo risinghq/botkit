@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/site"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
@@ -175,7 +176,7 @@ func show(writer http.ResponseWriter, status int, notice *module.Notice) error {
 }
 
 // requestHandler answers for the hooks, and for the website if the bot has one.
-func requestHandler(client messaging.Transport, built module.Built, cfg settings, log *slog.Logger) http.Handler {
+func requestHandler(client messaging.Transport, built module.Built, desk *linking.Desk, cfg settings, log *slog.Logger) http.Handler {
 	hooks := HookHandler(built.Hooks, cfg.http.Token, client, log)
 	if !cfg.site {
 		return hooks
@@ -189,6 +190,7 @@ func requestHandler(client messaging.Transport, built module.Built, cfg settings
 	mux.Handle("/", site.New(site.Bot{
 		Name: cfg.name, Password: cfg.http.Password, Switches: built.Switches, Pages: built.Pages, Glances: built.Glances,
 		Carrier: built.Carrier, Front: built.Front, Visit: func() module.Visit { return built.Visit(client, time.Now()) },
+		Desk: desk,
 	}, log))
 
 	return mux

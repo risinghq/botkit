@@ -56,14 +56,26 @@ func (c *Client) SaveDevice(ctx context.Context) error {
 // PairAccepted runs the pairing of an unpaired c whose phone accepts it as own
 // at once, without a socket.
 func (c *Client) PairAccepted(ctx context.Context, own types.JID, out *os.File) error {
+	c.acceptAs(own)
+
+	return c.pairOnTerminal(ctx, PairOptions{Out: out})
+}
+
+// LinkThrough makes c link an account through fresh, which a phone accepts as own
+// at once, without a socket.
+func (c *Client) LinkThrough(fresh *Client, own types.JID) {
+	fresh.acceptAs(own)
+
+	c.reopen = func(context.Context) (*Client, error) { return fresh, nil }
+}
+
+func (c *Client) acceptAs(own types.JID) {
 	c.dial = func(context.Context) error {
 		c.wa.Store.ID = &own
 		c.Dispatch(&events.PairSuccess{ID: own})
 
 		return nil
 	}
-
-	return c.pair(ctx, PairOptions{Out: out})
 }
 
 // UseGroups makes c read and change groups through server, which answers as

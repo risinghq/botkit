@@ -120,7 +120,14 @@ it and says what to do.
 `RestartPreventExitStatus=78` keeps systemd from restarting a bot that only the
 operator can fix.
 
+A bot with [a website](configuration.md#website) does not exit with status 78.
+It stops answering, keeps its website up, and shows the remedy there. The
+operator [links a WhatsApp account](pairing.md#from-the-website) on that page,
+or solves the cause and presses "Connect again". The bot then starts its session
+again in the same process. A new token or client version still needs a restart
+of the process.
+
 A bot on several platforms keeps running while one of them has a session. It
 logs the same reason and remedy for the one that ended, at level `error`, and
-leaves it out. Fix it, then restart the bot. The process exits with status 78
-when the last session ends.
+leaves it out. Without a website, fix it, then restart the bot. The last session
+to end counts as the end of a bot on one platform.

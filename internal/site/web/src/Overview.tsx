@@ -1,8 +1,19 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { Spinner } from "@risinghq/ui/solid/elements";
-import { Errored, For, Loading, Show, createMemo } from "solid-js";
+import {
+  Errored,
+  For,
+  Loading,
+  Match,
+  Show,
+  Switch,
+  createMemo,
+  onSettled,
+  refresh,
+} from "solid-js";
 
 import { getOverview, type Account, type Glance } from "./api.ts";
+import { ConnectAgain, LinkAccount } from "./LinkAccount.tsx";
 import { linkTo } from "./route.ts";
 import { reason } from "./words.ts";
 import "./Overview.css";
@@ -41,7 +52,9 @@ function State() {
       <h1>{state(overview().accounts)}</h1>
       <ul class="accounts">
         <For each={overview().accounts}>
-          {(account) => <AccountLine account={account} />}
+          {(account) => (
+            <AccountLine account={account} onChange={() => refresh(overview)} />
+          )}
         </For>
       </ul>
       <Show when={glances().length > 0}>
@@ -61,7 +74,7 @@ function state(accounts: Account[]) {
   return `Offline on ${down.map((one) => one.service).join(" and ")}`;
 }
 
-function AccountLine(props: { account: Account }) {
+function AccountLine(props: { account: Account; onChange: () => void }) {
   const identity = () =>
     [props.account.name, props.account.handle].filter(Boolean).join(", ");
 
@@ -69,14 +82,36 @@ function AccountLine(props: { account: Account }) {
     <li data-down={props.account.connected ? undefined : ""}>
       <strong>{props.account.service}</strong>
       <Show when={identity()}> as {identity()}</Show>
-      <Show when={!props.account.connected}>
-        <p>
-          Not connected:{" "}
-          {props.account.remedy ?? "the bot tries again by itself"}.
-        </p>
-      </Show>
+      <Switch>
+        <Match when={props.account.connected}>{null}</Match>
+        <Match when={props.account.linkable}>
+          <LinkAccount
+            service={props.account.service}
+            onLinked={props.onChange}
+          />
+        </Match>
+        <Match when={props.account.remedy}>
+          <p>Not connected: {props.account.remedy}.</p>
+          <ConnectAgain onConnected={props.onChange} />
+        </Match>
+        <Match when={true}>
+          <p>Not connected: the bot tries again by itself.</p>
+          <LookAgain onLook={props.onChange} />
+        </Match>
+      </Switch>
     </li>
   );
+}
+
+/** Looks every few seconds whether a bot that connects by itself has done it. */
+function LookAgain(props: { onLook: () => void }) {
+  onSettled(() => {
+    const timer = setInterval(() => props.onLook(), 3_000);
+
+    return () => clearInterval(timer);
+  });
+
+  return null;
 }
 
 /** The figures in two columns, where those of one feature stay together. */
