@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/risinghq/botkit/ai"
+	"github.com/risinghq/botkit/internal/sticker"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
 )
@@ -14,7 +15,7 @@ import (
 func (a *answers) question(ctx context.Context, msg messaging.Message, chat *messaging.Chat) ai.Question {
 	asked := ai.Question{At: msg.Time, From: module.Preview(msg.PushName), Text: msg.WithoutTag()}
 	if asked.Text == "" {
-		asked.Text = "(no text)"
+		asked.Text = a.wordless(msg)
 	}
 
 	if msg.Media != nil {
@@ -41,6 +42,17 @@ func (a *answers) question(ctx context.Context, msg messaging.Message, chat *mes
 	}
 
 	return asked
+}
+
+// wordless stands for the text of msg, which has none. A bare tag on a picture asks
+// for a sticker of it, but a voice message has its own words.
+func (a *answers) wordless(msg messaging.Message) string {
+	isBareTag := !a.hearing.hears(msg.Media) && sticker.AttachedTo(msg, sticker.IsVisual) != nil
+	if isBareTag && a.switches.On(makingFeature) {
+		return "(no text: they want a sticker of it)"
+	}
+
+	return "(no text)"
 }
 
 // show adds a picture to the question. One that cannot be shown must not cost the

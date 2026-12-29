@@ -85,10 +85,14 @@ each answer was right, next to the earlier scores, with every wrong answer. It
 fails when an answer breaks a check marked `must`, such as naming a helpline to
 someone in danger. The scores stay in `bin/eval`.
 
-It needs `AZUMI_API_KEY` in `.env` and costs about 8 US cents. `AZUMI_MODEL`
-picks another model. `AZUMI_EVAL_RUNS` is how often it runs each trial, 3 unless
-you set it. The model varies, so one more or one less right answer in a trial
-means nothing: run it again with more runs.
+The trials also cover the tone of a group, pictures, stickers and voice
+messages. The words of a voice message are given, so they do not test how well
+it hears.
+
+It needs `AZUMI_API_KEY` in `.env` and `ffmpeg`, and costs about 10 US cents.
+`AZUMI_MODEL` picks another model. `AZUMI_EVAL_RUNS` is how often it runs each
+trial, 3 unless you set it. The model varies, so one more or one less right
+answer in a trial means nothing: run it again with more runs.
 
 When people get a wrong answer in a real chat, add a trial for it. Make up the
 words: this repository is public.
