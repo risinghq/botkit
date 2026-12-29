@@ -28,20 +28,12 @@ func (c *Client) Groups(ctx context.Context) ([]messaging.Entity, error) {
 		return nil, messaging.Refuse("The bot has no WhatsApp account yet. Link one first, and its groups appear here.")
 	}
 
-	groups, isKept, changes := c.list.read()
-	if isKept {
-		return groups, nil
-	}
-
 	joined, err := c.joined(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	groups = named(joined)
-	c.list.keep(groups, changes)
-
-	return groups, nil
+	return named(joined), nil
 }
 
 // named lists the groups people write in, each with its community.
@@ -258,8 +250,14 @@ func (c *Client) groupsOf(ctx context.Context, community messaging.Address) ([]*
 	return groups, nil
 }
 
-// joined reads every group of the account, with the name it has now.
+// joined returns every group of the account. It asks WhatsApp only when a group
+// changed since the last time.
 func (c *Client) joined(ctx context.Context) ([]*types.GroupInfo, error) {
+	kept, isKept, changes := c.list.read()
+	if isKept {
+		return kept, nil
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 
@@ -267,6 +265,8 @@ func (c *Client) joined(ctx context.Context) ([]*types.GroupInfo, error) {
 	if err != nil {
 		return nil, readError("the groups of", c.wa.Store.GetJID(), err)
 	}
+
+	c.list.keep(joined, changes)
 
 	return joined, nil
 }

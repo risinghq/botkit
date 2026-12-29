@@ -4,16 +4,16 @@ import (
 	"slices"
 	"sync"
 
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
-
-	"github.com/risinghq/botkit/messaging"
 )
 
-// groupList keeps the groups of the account as the operator sees them, because
-// WhatsApp takes a second to list them and limits how often an account asks.
+// groupList keeps the groups of the account, because WhatsApp takes seconds to
+// list them and limits how often an account asks. Its readers share the groups
+// and must not change them.
 type groupList struct {
 	mu     sync.Mutex
-	kept   []messaging.Entity
+	kept   []*types.GroupInfo
 	isKept bool
 	// changes counts what made the list outdated, so that a list read before a
 	// change is not kept after it.
@@ -36,14 +36,14 @@ func (l *groupList) outdate() {
 }
 
 // read returns the kept list, or false when it must be read again. changes goes to keep.
-func (l *groupList) read() (groups []messaging.Entity, isKept bool, changes int) {
+func (l *groupList) read() (groups []*types.GroupInfo, isKept bool, changes int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	return slices.Clone(l.kept), l.isKept, l.changes
 }
 
-func (l *groupList) keep(groups []messaging.Entity, changes int) {
+func (l *groupList) keep(groups []*types.GroupInfo, changes int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
