@@ -16,6 +16,7 @@ import {
 } from "solid-js";
 
 import { SignedOut, getBot, signOut, turn } from "./api.ts";
+import { brand } from "./brand.ts";
 import { FeatureList } from "./FeatureList.tsx";
 import { FeaturePage } from "./FeaturePage.tsx";
 import { Frame } from "./Frame.tsx";
@@ -42,6 +43,9 @@ import "./App.css";
 
 export function App() {
   onSettled(followLinks);
+  onSettled(() => {
+    if (brand) showIcon(brand.name);
+  });
 
   return (
     <>
@@ -106,13 +110,18 @@ function focusScreen(until = performance.now() + PATIENCE) {
   });
 }
 
-/** Gives the tab the initial of the bot, which tells the tabs of two bots apart. */
-function showInitial(name: string) {
+/**
+ * Gives the tab the mark of the bot, or its initial, which tells the tabs of two
+ * bots apart.
+ */
+function showIcon(name: string) {
   const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]");
   const initial = encodeURIComponent(name.charAt(0).toUpperCase());
 
   if (icon) {
-    icon.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='seagreen'/><text x='16' y='23' font-family='sans-serif' font-size='20' font-weight='600' text-anchor='middle' fill='white'>${initial}</text></svg>`;
+    icon.href =
+      brand?.mark ??
+      `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='seagreen'/><text x='16' y='23' font-family='sans-serif' font-size='20' font-weight='600' text-anchor='middle' fill='white'>${initial}</text></svg>`;
   }
 }
 
@@ -166,7 +175,7 @@ function Site() {
     }),
     ({ name, screen }, before) => {
       document.title = screen ? `${screen} · ${titled(name)}` : titled(name);
-      showInitial(name);
+      showIcon(name);
       if (before) focusScreen();
     },
   );

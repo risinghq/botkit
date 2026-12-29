@@ -34,7 +34,7 @@ func Bot() botkit.Bot {
 			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, "tone", reactionsFeature, hearingFeature, voiceFeature, joiningFeature}},
 			{Title: "Everyday help", Features: []string{"memory", checklistFeature, remindersFeature, pollsFeature, "dollar"}},
 			{Title: "The web and files", Features: []string{"web", searchFeature, filesFeature, videosFeature, "tables", layoutsFeature, screenshotsFeature, "notion", "sheets", githubFeature}},
-			{Title: "Stickers", Features: []string{makingFeature, soundFeature, sendingFeature, collectingFeature, namesFeature}},
+			{Title: titleStickers, Features: []string{makingFeature, soundFeature, sendingFeature, collectingFeature, namesFeature}},
 			{Title: "Groups", Features: []string{summariesFeature, removalsFeature, leaderboardFeature}},
 			{Title: "Running the bot", Features: []string{usageFeature, supportersFeature, roadmapFeature}},
 		},

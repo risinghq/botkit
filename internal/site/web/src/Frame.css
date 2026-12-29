@@ -12,15 +12,22 @@
   }
 }
 
-/* The bot has no picture, so its initial stands on the accent. */
-[data-slot="avatar"] {
-  background: var(--accent-fill);
-  color: var(--on-accent);
+/* The bot stands on the same edge as the icons under it. */
+.app-sidebar > header:has(.mark) {
+  padding-inline: 0;
 }
 
-/* The bot stands on the same edge as the icons under it. */
-.app-sidebar > header:has([data-slot="avatar"]) {
-  padding-inline: 0;
+/* A bot with a look of its own signs its name and each screen in its typeface. */
+.app-sidebar > header,
+.frame-bar > strong,
+.frame-main h1 {
+  font-family: var(--font-sign, var(--font-display));
+  font-weight: var(--weight-sign, var(--heading-weight));
+}
+
+/* See-through, the bar takes a tint that the page under it does not have. */
+.frame-bar {
+  background: var(--surface);
 }
 
 .frame-foot {

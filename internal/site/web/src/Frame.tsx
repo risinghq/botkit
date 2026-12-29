@@ -1,4 +1,3 @@
-import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button } from "@risinghq/ui/solid/button";
 import { Icon, type IconNode } from "@risinghq/ui/solid/icon";
 import { SchemeToggle } from "@risinghq/ui/solid/prefs";
@@ -26,6 +25,7 @@ import {
 } from "lucide";
 import { For, createMemo } from "solid-js";
 
+import { Mark } from "./Mark.tsx";
 import {
   ANSWERS,
   CHATS,
@@ -90,7 +90,7 @@ export function Frame(props: {
         <Sidebar>
           <header>
             <Logo href={HOME}>
-              <Avatar name={props.bot} size="sm" />
+              <Mark bot={props.bot} />
               {titled(props.bot)}
             </Logo>
           </header>
@@ -116,6 +116,7 @@ export function Frame(props: {
         </Sidebar>
         <Main class="frame-main" tabindex="-1">
           <Topbar class="frame-bar">
+            <Mark bot={props.bot} />
             <strong>{titled(props.bot)}</strong>
           </Topbar>
           <div>{props.children}</div>

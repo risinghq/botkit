@@ -3,6 +3,9 @@ package site
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -17,7 +20,7 @@ const (
 	keepFront = 5 * time.Minute
 
 	frontCache  = "public, max-age=300"
-	frontPolicy = "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; " +
+	frontPolicy = "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; " +
 		"frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 )
 
@@ -79,11 +82,23 @@ func (f *front) current(ctx context.Context) []byte {
 	return page
 }
 
+// files serves what the page loads. A file keeps its name when its contents change,
+// so the browser asks again soon, and the tag spares it an equal copy.
 func (f *front) files() http.Handler {
 	server := http.FileServerFS(f.Files)
 
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		writer.Header().Set("Cache-Control", "public, max-age=86400")
+		contents, err := fs.ReadFile(f.Files, request.URL.Path)
+		if err != nil {
+			http.NotFound(writer, request)
+
+			return
+		}
+
+		header := writer.Header()
+		header.Set("Cache-Control", frontCache)
+		header.Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(contents)))
+
 		server.ServeHTTP(writer, request)
 	})
 }

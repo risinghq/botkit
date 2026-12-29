@@ -23,7 +23,7 @@ const (
 //go:embed front/page.html
 var frontHTML string
 
-//go:embed front/*.woff2 front/OFL.txt
+//go:embed front/*.css front/*.svg front/*.webp front/*.woff2 front/fonts-OFL.txt
 var frontFiles embed.FS
 
 //nolint:gochecknoglobals // it is parsed once and never changes.
@@ -44,17 +44,11 @@ type front struct {
 }
 
 type frontView struct {
-	URL      string
-	Day      exampleDay
-	Features []ability
-	Open     []votedItem
-	Shipped  []string
-	ChipIn   []words
-}
-
-// ability is a feature as the page names it.
-type ability struct {
-	Name, About string
+	URL     string
+	Menu    []dish
+	Open    []votedItem
+	Shipped []string
+	ChipIn  []words
 }
 
 // votedItem is an open item of the roadmap.
@@ -75,11 +69,13 @@ func (f front) module() *module.Front {
 		panic(err) // the directory is a constant.
 	}
 
-	return &module.Front{Write: f.write, Files: files}
+	return &module.Front{
+		Write: f.write, Files: files, Brand: &module.Brand{Name: "Azumi", Style: "brand.css", Mark: "mark.svg"},
+	}
 }
 
 func (f front) write(ctx context.Context) ([]byte, error) {
-	view := frontView{URL: f.url, Day: newExampleDay(), Features: f.abilities(), ChipIn: linked(f.chipIn)}
+	view := frontView{URL: f.url, Menu: f.menu(), ChipIn: linked(f.chipIn)}
 
 	// The page is worth more without a roadmap than not at all.
 	err := f.addRoadmap(ctx, &view)
@@ -95,19 +91,6 @@ func (f front) write(ctx context.Context) ([]byte, error) {
 	}
 
 	return page.Bytes(), nil
-}
-
-// abilities are the features that run now.
-func (f front) abilities() []ability {
-	var running []ability
-
-	for _, feature := range f.switches.List() {
-		if f.switches.On(feature.Name) {
-			running = append(running, ability{Name: titled(feature.Name), About: feature.About})
-		}
-	}
-
-	return running
 }
 
 func (f front) addRoadmap(ctx context.Context, view *frontView) error {
@@ -136,18 +119,6 @@ func (f front) addRoadmap(ctx context.Context, view *frontView) error {
 	}
 
 	return nil
-}
-
-// titled is the name of a feature as a title.
-func titled(name string) string {
-	switch name {
-	case githubFeature:
-		return "GitHub"
-	case videosFeature:
-		return "YouTube"
-	default:
-		return strings.ToUpper(name[:1]) + name[1:]
-	}
 }
 
 // linked splits text at its links.

@@ -1,0 +1,25 @@
+.mark {
+  --_side: 1.5rem;
+
+  flex: none;
+  display: block;
+  width: var(--_side);
+  height: var(--_side);
+
+  &[data-size="lg"] {
+    --_side: 3rem;
+  }
+
+  & > * {
+    display: grid;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The bot has no picture, so its initial stands on the accent. */
+  & > [data-slot="avatar"] {
+    background: var(--accent-fill);
+    color: var(--on-accent);
+    font-size: calc(var(--_side) * 0.45);
+  }
+}
