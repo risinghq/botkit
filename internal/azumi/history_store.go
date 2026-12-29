@@ -62,18 +62,18 @@ func (h history) save(ctx context.Context, msg messaging.Message, made ai.Exchan
 }
 
 func deleteConversation(ctx context.Context, change *sql.Tx, chat messaging.Address) error {
-	err := tables.New(change).RemoveExchangesOf(ctx, chat)
-	if err != nil {
-		return fmt.Errorf("delete the conversation of a chat: %w", err)
-	}
-
-	return nil
+	return forget(ctx, tables.New(change), chat)
 }
 
 func (h history) clear(ctx context.Context, chat messaging.Address) error {
-	err := h.tables.RemoveExchangesOf(ctx, chat)
+	return h.tables.Together(ctx, func(change *tables.Queries) error { return forget(ctx, change, chat) })
+}
+
+// forget deletes the conversation of chat, and the answers kept from it for review.
+func forget(ctx context.Context, change *tables.Queries, chat messaging.Address) error {
+	err := errors.Join(change.RemoveExchangesOf(ctx, chat), change.RemoveAnswersOf(ctx, chat))
 	if err != nil {
-		return fmt.Errorf("clear the conversation: %w", err)
+		return fmt.Errorf("delete the conversation of a chat: %w", err)
 	}
 
 	return nil

@@ -48,6 +48,9 @@ type Bot struct {
 	// Groups are the headings that the website lists the modules under, in this
 	// order. A module that no group names comes last. Nil is one list.
 	Groups []module.Group
+	// Subcommands are the bot's own tasks for the operator on the command line,
+	// beside run and those of the kit.
+	Subcommands []messaging.Subcommand
 }
 
 // Main runs the command line of b and exits. The exit status is 0 after SIGINT

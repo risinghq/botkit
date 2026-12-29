@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/risinghq/botkit/internal/record"
 	"github.com/risinghq/botkit/messaging"
 )
+
+const hoursInDay = 24
 
 const (
 	manner = `You are Azumi, a member of a chat. People tag you to ask you for something.
@@ -87,6 +90,8 @@ func (a *answers) itself() string {
 		"- You are open source, written in Go on botkit, a toolkit for chat bots. The code of both is at github.com/risinghq/botkit. " +
 			"Anyone can read it, run a bot of their own, or send a change.",
 		"- You think with " + a.about.model + ", a model of Anthropic.",
+		fmt.Sprintf("- What people ask you and what you answer is kept for %d days, and your operator can read it to find mistakes. "+
+			"Clearing the conversation deletes it for that chat.", int(record.Keep.Hours()/hoursInDay)),
 	}
 
 	if a.switches.On(limitsFeature) {

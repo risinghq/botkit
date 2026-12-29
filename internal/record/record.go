@@ -23,8 +23,9 @@ import (
 var schema string
 
 const (
-	// keep is how long an entry stays.
-	keep = 14 * 24 * time.Hour
+	// Keep is how long an entry stays. What a bot keeps for review beside the record
+	// stays as long.
+	Keep = 14 * 24 * time.Hour
 
 	pruneEvery = time.Hour
 
@@ -124,7 +125,7 @@ func (b *Book) Module(context.Context, module.Host) (module.Module, error) {
 		Jobs: []module.Job{{
 			Name: "forget the old record", Every: pruneEvery, Always: true,
 			Run: func(ctx context.Context, _ messaging.Transport, now time.Time) error {
-				err := b.queries.DropBefore(ctx, now.Add(-keep).UnixMilli())
+				err := b.queries.DropBefore(ctx, now.Add(-Keep).UnixMilli())
 				if err != nil {
 					return fmt.Errorf("delete the old record: %w", err)
 				}

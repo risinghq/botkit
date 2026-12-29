@@ -34,6 +34,8 @@ import (
 type Host struct {
 	Database *sql.DB
 	Log      *slog.Logger
+	// Version names the build that runs.
+	Version string
 	// Prefix starts a command.
 	Prefix string
 	// Commands are the names of the commands that people can type. Nil is all of

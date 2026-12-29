@@ -195,6 +195,7 @@ func host(cfg configuration, log *slog.Logger) module.Host {
 		Vault:    cfg.vault,
 		Database: cfg.database,
 		Log:      log,
+		Version:  version(),
 		Prefix:   cmp.Or(cfg.setup.Prefix, defaultPrefix),
 		Commands: cfg.setup.Commands,
 		Speech:   cfg.setup.Speech,

@@ -118,6 +118,23 @@ A chat has one conversation. The bot keeps its last 10 to 20 questions and
 answers, with no end date: at 21 it drops all but the last 10. Anyone starts
 over by tagging the bot with `/reset`.
 
+## Review the answers
+
+```bash
+docker compose exec bot bot answers      # the last 6 hours
+docker compose exec bot bot answers 48h  # up to 336h
+```
+
+It prints each question with the tools the bot used, its answer, the time it
+took, its cost, the model and the build. A line with `!` marks an answer that
+failed, had a tool refuse, took 20 seconds or more, or is longer than 400
+characters. [`bot report`](running.md#report) covers the bot as a whole.
+
+The bot keeps questions and answers for 14 days, and tells whoever asks that the
+operator can read them. `/reset` and deleting the chat delete them at once.
+Forgetting a memory does not: the question that made it stays until then. What
+the bot says when it joins in on its own is not kept here.
+
 ## What it keeps and does
 
 People ask for all of these in their own words:

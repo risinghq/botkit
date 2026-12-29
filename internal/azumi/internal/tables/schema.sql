@@ -12,6 +12,28 @@ CREATE TABLE IF NOT EXISTS azumi_exchanges (
 );
 CREATE INDEX IF NOT EXISTS azumi_exchanges_chat ON azumi_exchanges (chat, id);
 
+-- What the operator can review of the last days: also what failed, and what the
+-- conversation dropped. message is that of the record of the bot, and took is in
+-- milliseconds.
+CREATE TABLE IF NOT EXISTS azumi_answers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat TEXT NOT NULL,
+    message TEXT NOT NULL,
+    version TEXT NOT NULL,
+    model TEXT NOT NULL,
+    asker TEXT NOT NULL,
+    question TEXT NOT NULL,
+    used TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    failure TEXT NOT NULL,
+    took INTEGER NOT NULL,
+    micros INTEGER NOT NULL,
+    searches INTEGER NOT NULL,
+    at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS azumi_answers_at ON azumi_answers (at);
+CREATE INDEX IF NOT EXISTS azumi_answers_chat ON azumi_answers (chat);
+
 -- A call is one use of what is limited, of the kind that says what. Times here and in
 -- the quotas are Unix milliseconds.
 CREATE TABLE IF NOT EXISTS azumi_calls (

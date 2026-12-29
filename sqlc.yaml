@@ -293,6 +293,7 @@ sql:
         out: internal/azumi/internal/tables
         omit_unused_structs: true
         rename:
+          azumi_answer: Answer
           azumi_exchange: Exchange
           azumi_github: GithubConnection
           azumi_github_log: GithubChange
@@ -317,6 +318,10 @@ sql:
             go_type: *address
           - column: azumi_exchanges.used
             go_type: { import: github.com/risinghq/botkit/ai, type: Uses }
+          - column: azumi_answers.used
+            go_type: { import: github.com/risinghq/botkit/ai, type: Uses }
+          - column: azumi_answers.micros
+            go_type: { import: github.com/risinghq/botkit/ai, type: Dollars }
           - column: azumi_usage.micros
             go_type: { import: github.com/risinghq/botkit/ai, type: Dollars }
           - column: azumi_stickers.seconds
