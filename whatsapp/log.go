@@ -31,5 +31,5 @@ func (w waLogger) logf(level slog.Level, msg string, args []any) {
 		return
 	}
 
-	w.log.Log(ctx, level, fmt.Sprintf(msg, args...), slog.String("module", w.module))
+	w.log.Log(ctx, level, fmt.Sprintf(msg, withoutStanzas(args)...), slog.String("module", w.module))
 }
