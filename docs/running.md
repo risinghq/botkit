@@ -54,6 +54,27 @@ bot's working directory or with the bot's environment. For the shipped unit:
 sudo -u botkit sh -c 'cd /var/lib/botkit-latex && set -a && . /etc/botkit/latex.env && botkit-latex user list'
 ```
 
+## Report
+
+```bash
+bot report      # the last 6 hours
+bot report 48h  # up to 336h
+```
+
+Every bot has `report`. It begins with what needs a look: crashes, messages the
+bot took and never finished, failed answers, errors, and time without a
+connection. Then come the messages, the calls to the model with their cost, the
+connection, a line for each build that ran, and the warnings and errors with how
+often each came.
+
+The bot keeps this record in its database for 14 days, across restarts and
+updates. It holds the log from level `info` up and the times of each message the
+bot took. It leaves out what people wrote, who wrote it and in which chat, and
+hides numbers of eight digits or more.
+
+A message counts as never finished when the bot stopped before the end of its
+answer, or 10 minutes after the bot took it.
+
 ## Shutdown and logs
 
 The bot stops on SIGINT and SIGTERM. It first finishes the answers it owes, for

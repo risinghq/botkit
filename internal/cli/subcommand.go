@@ -9,19 +9,20 @@ import (
 	"os"
 
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/record"
 	"github.com/risinghq/botkit/internal/sqlite"
 	"github.com/risinghq/botkit/messaging"
 )
 
 // subcommands are all the subcommands cmd has: its platforms', then the bot's
-// own.
+// own, then the one of every bot.
 func subcommands(cmd Command) []messaging.Subcommand {
 	var all []messaging.Subcommand
 	for _, platform := range cmd.Platforms {
 		all = append(all, platform.Subcommands...)
 	}
 
-	return append(all, cmd.Subcommands...)
+	return append(append(all, cmd.Subcommands...), record.Report())
 }
 
 func subcommandCommand(ctx context.Context, cmd Command, sub messaging.Subcommand, args []string, out io.Writer) int {

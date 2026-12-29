@@ -9,8 +9,13 @@ COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY . .
+
+# The commit, which `bot report` names.
+ARG VERSION=
+
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bot "./cmd/${BOT:?name one of cmd/}"
+    CGO_ENABLED=0 go build -trimpath \
+    -ldflags="-s -w -X github.com/risinghq/botkit/internal/cli.linked=$VERSION" -o /bot "./cmd/${BOT:?name one of cmd/}"
 
 FROM debian:trixie-slim AS tools
 

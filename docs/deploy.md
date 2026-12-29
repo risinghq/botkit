@@ -49,6 +49,16 @@ docker compose pull
 docker compose up -d
 ```
 
+## See how it is doing
+
+```bash
+docker compose exec bot bot report 6h
+```
+
+[The report](running.md#report) says what went wrong in that time, also before
+the last update. Its times are in UTC unless `.env` sets `TZ`, such as
+`TZ=America/Lima`.
+
 ## Back up
 
 The volume `data` keeps the database, with the session of WhatsApp, and the

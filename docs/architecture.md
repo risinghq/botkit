@@ -37,6 +37,7 @@ mise exec -- go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...
 | [`internal/cli`](../internal/cli)               | The subcommands `run`, `pair`, and `--repl`, the assembly of a bot, and the exit status. A bot adds its own subcommands, as `handoff` for flow. |
 | [`internal/site`](../internal/site)             | The website of a bot: the sign-in, the switches and the pages of the modules.                                                                   |
 | [`internal/chosen`](../internal/chosen)         | The groups that the operator chooses on the website, for `BOTKIT_CHATS=website`.                                                                |
+| [`internal/record`](../internal/record)         | The record of what the bot did, and the subcommand `report`, which sums it up.                                                                  |
 | [`internal/stretch`](../internal/stretch)       | Making a key from the password of the website, for its sessions and the vault.                                                                  |
 | [`internal/config`](../internal/config)         | Typed environment settings. It collects every malformed value before anything is opened.                                                        |
 | [`internal/envfile`](../internal/envfile)       | `.env.example`, generated from the settings the bots read.                                                                                      |
@@ -176,6 +177,12 @@ context. WhatsApp implements it by sending no receipt, so the service delivers
 those messages again. A session end stops the run at once and returns a
 [`SessionEndedError`](../messaging/event.go), which `internal/cli` turns into
 exit status 78.
+
+The runtime tells a `Recorder` each thing it does. `internal/cli` gives it the
+[record](../internal/record/record.go), which also takes the lines of the log.
+One goroutine writes them, and a full queue drops an entry and counts it, so the
+record never holds up an answer. The report finds the calls to the model and the
+unanswered messages by the words of their log lines, which every bot shares.
 
 `messaging.Transport` is the boundary to the messaging service. `whatsapp`
 implements it over whatsmeow, `discord` over disgo, `telegram` over go-telegram,
@@ -448,6 +455,7 @@ whatsapp           whatsapp_channels, whatsapp_promises, session tables of whats
 telegram           telegram_supergroups, telegram_usernames
 module             module_places, module_settings, module_switches, module_people,
                    module_vault
+internal/record    record_entries
 internal/flow      user_state, conversation_history, voucher files in FLOW_VOUCHER_DIR
 internal/latex     latex_user_state
 features           the tables of each feature

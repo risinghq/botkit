@@ -44,13 +44,13 @@ func repl(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, i
 		return err
 	}
 
-	defer func() { err = errors.Join(err, ready.close()) }()
+	defer func() { err = errors.Join(err, ready.close(err)) }()
 
 	if missing := settings.Missing(cfg.env); len(missing) > 0 {
 		return fmt.Errorf("%s %w", strings.Join(missing, ", "), config.ErrNoValue)
 	}
 
-	return runREPLSession(ctx, ready, cfg, newScene(cfg, user), log, input, out)
+	return runREPLSession(ctx, ready, cfg, newScene(cfg, user), ready.log, input, out)
 }
 
 func runREPLSession(ctx context.Context, ready prepared, cfg configuration, stage scene, log *slog.Logger, input io.Reader, out io.Writer) error {
