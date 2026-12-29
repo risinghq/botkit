@@ -3,6 +3,8 @@ package cli_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -63,11 +65,17 @@ func keyedBot() cli.Command {
 	return cmd
 }
 
-// settingNamed asks until the website is back from a restart.
 func settingNamed(browser *visitor, key string) shownSetting {
 	browser.t.Helper()
 
 	_, answer := browser.ask(http.MethodGet, settingsPath, "")
+
+	return settingIn(browser, answer, key)
+}
+
+// settingIn finds the setting in what the website answered.
+func settingIn(browser *visitor, answer, key string) shownSetting {
+	browser.t.Helper()
 
 	var groups []struct {
 		Settings []shownSetting `json:"settings"`
@@ -113,8 +121,9 @@ func settled(browser *visitor, key string, wanted func(shownSetting) bool) shown
 	browser.t.Helper()
 
 	for range 1000 {
-		if answers(browser) {
-			setting := settingNamed(browser, key)
+		answer, isUp := settingsIfUp(browser)
+		if isUp {
+			setting := settingIn(browser, answer, key)
 			if wanted(setting) {
 				return setting
 			}
@@ -128,7 +137,11 @@ func settled(browser *visitor, key string, wanted func(shownSetting) bool) shown
 	return shownSetting{}
 }
 
-func answers(browser *visitor) bool {
+// settingsIfUp reads the settings with one request, since the website can go away
+// between two.
+func settingsIfUp(browser *visitor) (answer string, isUp bool) {
+	browser.t.Helper()
+
 	request, err := http.NewRequestWithContext(browser.t.Context(), http.MethodGet, browser.url+settingsPath, http.NoBody)
 	if err != nil {
 		browser.t.Fatal(err)
@@ -136,10 +149,13 @@ func answers(browser *visitor) bool {
 
 	response, err := browser.client.Do(request)
 	if err != nil {
-		return false
+		return "", false
 	}
 
-	return response.Body.Close() == nil && response.StatusCode == http.StatusOK
+	raw, err := io.ReadAll(response.Body)
+	err = errors.Join(err, response.Body.Close())
+
+	return string(raw), err == nil && response.StatusCode == http.StatusOK
 }
 
 // answerTo is what the bot says to a message.
