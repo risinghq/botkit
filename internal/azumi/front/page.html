@@ -3,89 +3,94 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Azumi, a bot that works in your group chat</title>
+    <title>Azumi, the helpful one in the group chat</title>
     <meta
       name="description"
-      content="Azumi answers when you tag it, does things later when you ask, and sums up a long day in a few lines. Free software for WhatsApp, Discord and Telegram."
+      content="Azumi joins your WhatsApp, Discord or Telegram group. Tag it, and it keeps the list, reminds you and looks things up."
     />
     <meta
       property="og:title"
-      content="Azumi, a bot that works in your group chat"
+      content="Azumi, the helpful one in the group chat"
     />
     <meta
       property="og:description"
-      content="347 messages today. Read three lines."
+      content="Tag it, and it keeps the list, reminds you and looks things up."
     />
     <meta property="og:type" content="website" />
     {{with .URL}}
     <meta property="og:url" content="{{.}}" />
     {{end}}
-    <meta name="theme-color" content="#b0361b" />
+    <meta name="theme-color" content="#18204a" />
+    <link rel="icon" href="/front/mark.svg" type="image/svg+xml" />
     <link
       rel="preload"
-      href="/front/piazzolla.woff2"
+      href="/front/dela-gothic-one.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="/front/zen-kaku-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/front/brand.css" />
     <style>
-      @font-face {
-        font-family: Piazzolla;
-        font-weight: 100 900;
-        font-display: swap;
-        src: url("/front/piazzolla.woff2") format("woff2");
-      }
-
       :root {
         color-scheme: light;
-        --brick: #b0361b;
-        --cream: #fff3e8;
-        --ink: #2a140c;
-        --pale: #fdf6f0;
-        --quiet: #6b4a3e;
-        --soft: #e39a80;
-        --night: #24100a;
-        --edge: clamp(1.25rem, 4vw, 3.625rem);
-        --gap: clamp(4rem, 9vw, 8rem);
+        --edge: clamp(1.25rem, 5vw, 5rem);
+        --room: clamp(5rem, 10vw, 9rem);
+        --wood: #3a2118;
+        --lamp: #ffd9a0;
       }
 
       * {
         box-sizing: border-box;
       }
 
+      html {
+        scroll-behavior: smooth;
+      }
+
       body {
         margin: 0;
-        background: var(--pale);
+        background: var(--paper);
         color: var(--ink);
-        font-family: Piazzolla, Georgia, serif;
-        font-size: 1.1875rem;
-        line-height: 1.5;
+        font-family: var(--font-text);
+        font-size: 1.0625rem;
+        line-height: 1.6;
       }
 
       h1,
       h2,
-      h3,
       p,
       dl,
       dd,
-      ol,
       ul {
         margin: 0;
         padding: 0;
       }
 
-      ol,
-      ul {
-        list-style: none;
+      h1,
+      h2 {
+        font-family: var(--font-sign);
+        font-weight: var(--weight-sign);
+        line-height: 1.15;
+        text-wrap: balance;
       }
 
       h2 {
-        max-width: 20ch;
-        font-size: clamp(2rem, 4.4vw, 3.75rem);
-        font-weight: 750;
-        line-height: 1.05;
-        letter-spacing: -0.015em;
-        text-wrap: balance;
+        font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
+      }
+
+      p {
+        text-wrap: pretty;
+      }
+
+      img {
+        display: block;
       }
 
       a {
@@ -93,614 +98,518 @@
         text-underline-offset: 0.2em;
       }
 
-      a:focus-visible {
-        outline: 3px solid currentColor;
+      :focus-visible {
+        outline: 3px solid var(--seal);
         outline-offset: 3px;
       }
 
-      svg {
-        display: block;
-        width: 100%;
-        height: auto;
+      section,
+      footer {
+        padding: var(--room) var(--edge);
       }
 
-      .band {
-        padding: var(--gap) max(var(--edge), calc((100% - 82.75rem) / 2));
+      .inner {
+        max-width: 70rem;
+        margin-inline: auto;
       }
 
-      /* The first screen. */
-
-      .hero {
-        background: var(--brick);
-        color: var(--cream);
+      /* The street at dusk. */
+      .street {
+        overflow: hidden;
+        background: var(--sky);
+        color: var(--slip);
       }
 
-      .hero-inner {
-        position: relative;
-        max-width: 100rem;
-        margin: 0 auto;
-      }
-
-      nav {
+      .street > header {
         display: flex;
         align-items: center;
-        gap: 1.75rem;
-        min-height: 4.5rem;
-        padding: 0 var(--edge);
+        gap: 0.5rem;
+        padding: 1rem var(--edge);
       }
 
-      nav strong {
-        margin-right: auto;
-        font-size: 1.625rem;
-        font-weight: 800;
+      .name {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        margin-inline-end: auto;
+        font-family: var(--font-sign);
+        font-size: 1.25rem;
       }
 
-      nav a {
-        padding: 0.625rem 0;
+      .name img {
+        width: 2.25rem;
+        height: 2.25rem;
+      }
+
+      .street > header a {
+        padding: 0.625rem 0.75rem;
+        font-weight: 500;
         text-decoration: none;
       }
 
-      nav a:hover {
+      .street > header a:hover {
         text-decoration: underline;
       }
 
-      .pitch {
-        padding: 0.5rem var(--edge) 2rem;
+      /* The sky of the picture reaches under the links, and must not cover them. */
+      .greeting {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        justify-items: center;
+        padding: clamp(2.5rem, 6vw, 5rem) var(--edge) 0;
+        text-align: center;
       }
 
-      h1 {
-        font-size: clamp(1.875rem, 3.5vw, 3.5rem);
-        font-weight: 750;
-        line-height: 1.05;
-        letter-spacing: -0.01em;
+      .greeting h1 {
+        max-width: 15ch;
+        font-size: clamp(2.375rem, 1.2rem + 4.6vw, 4.75rem);
+        line-height: 1.08;
       }
 
-      h1 b {
-        display: block;
-        margin-left: -0.03em;
-        font-size: clamp(8.5rem, 16vw, 16rem);
-        font-weight: 850;
-        line-height: 0.8;
-        letter-spacing: 0.01em;
-        font-kerning: none;
-        font-variant-numeric: lining-nums;
-      }
-
-      h1 span {
-        display: block;
-      }
-
-      h1 b + span {
-        margin-top: 0.4em;
-      }
-
-      .pitch p {
+      .greeting p {
         max-width: 34rem;
-        margin-top: 0.75rem;
+        margin-block-start: 1.25rem;
+        font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
       }
 
-      .actions {
+      .ways {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         align-items: center;
-        gap: 0.75rem 1.5rem;
-        margin-top: 1.25rem;
+        gap: 0.5rem 1rem;
+        margin-block-start: 1.75rem;
       }
 
-      .button {
-        display: inline-flex;
-        align-items: center;
-        min-height: 3rem;
-        padding: 0 1.375rem;
-        border-radius: 0.375rem;
-        background: var(--cream);
-        color: var(--ink);
+      .ways a {
+        padding: 0.75rem 1rem;
         font-weight: 700;
+      }
+
+      .ways .main {
+        border-radius: 0.5rem;
+        padding-inline: 1.5rem;
+        background: var(--slip);
+        color: var(--ink);
         text-decoration: none;
       }
 
-      .button:hover {
-        background: #fff;
+      .ways .main:hover {
+        background: var(--lamp);
       }
 
-      .day {
-        margin: 0;
+      .shop img {
+        width: 100%;
+        height: auto;
+        margin-block-start: clamp(-7rem, -6vw, -1rem);
       }
 
-      .day path {
-        fill: none;
-        stroke: var(--soft);
-        stroke-width: 2;
-      }
-
-      .day .answered {
-        stroke: #fff;
-        stroke-width: 4;
-      }
-
-      .day text {
-        fill: var(--cream);
-        font-size: 13px;
-      }
-
-      .day .wide {
-        display: none;
-      }
-
-      figcaption {
-        padding: 0.5rem var(--edge) 1.5rem;
-        font-size: 1rem;
-      }
-
-      @media (min-width: 62.5rem) {
-        .pitch {
-          position: absolute;
-          top: 4.5rem;
-          left: 0;
-          width: 52%;
-          padding-bottom: 0;
-        }
-
-        .day .narrow {
-          display: none;
-        }
-
-        .day .wide {
-          display: block;
-        }
-
-        .day .wide path {
-          stroke-width: 4;
-        }
-
-        .day .wide .answered {
-          stroke-width: 8;
-        }
-
-        .day .wide text {
-          font-size: 19px;
-        }
-
-        .day .wide line {
-          stroke: var(--cream);
-          stroke-width: 1.5;
-        }
-
-        .day .wide tspan {
-          font-weight: 800;
+      /* A phone shows the middle of the street, sky included. */
+      @media (width < 40rem) {
+        .shop img {
+          height: 30rem;
+          margin-block-start: 0;
+          object-fit: cover;
+          object-position: 46% 100%;
         }
       }
 
-      /* What people ask, and what it says. */
-
-      .asked ol {
-        margin-top: clamp(2rem, 5vw, 4rem);
-      }
-
-      .asked li {
+      /* What people ask it. */
+      .asked .inner {
         display: grid;
-        gap: 0.5rem 2rem;
-        padding: 1.75rem 0;
-        border-top: 1px solid #e2cabb;
+        gap: clamp(3rem, 6vw, 5rem);
       }
 
-      .asked time {
-        color: var(--brick);
-        font-size: clamp(3rem, 7vw, 6rem);
-        font-weight: 800;
-        line-height: 0.9;
-        letter-spacing: -0.02em;
-        font-variant-numeric: lining-nums tabular-nums;
-      }
-
-      .asked dl {
+      .chats {
         display: grid;
-        gap: 0.625rem;
-        font-size: clamp(1.1875rem, 1.8vw, 1.5rem);
-        line-height: 1.35;
+        grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+        gap: clamp(3rem, 6vw, 5rem) clamp(2rem, 7vw, 6rem);
       }
 
-      .asked dl div {
+      .chat {
         display: grid;
-        grid-template-columns: 4.5rem minmax(0, 1fr);
+        align-content: start;
+        gap: 0.5rem;
       }
 
-      .asked dt {
-        color: var(--quiet);
+      .said {
+        justify-self: start;
+        max-width: 88%;
+        border-radius: 1.125rem 1.125rem 1.125rem 0.25rem;
+        padding: 0.625rem 1rem;
+        background: #f0e1c6;
       }
 
-      .asked .bot {
+      .said b {
+        color: var(--curtain);
         font-weight: 700;
       }
 
-      .asked .aside {
-        color: var(--quiet);
-      }
-
-      @media (min-width: 62.5rem) {
-        .asked li {
-          grid-template-columns: 18rem minmax(0, 1fr) 17rem;
-          align-items: start;
-        }
-      }
-
-      /* The summary. */
-
-      .morning {
-        background: var(--night);
-        color: var(--cream);
-      }
-
-      .morning h2 + p {
-        max-width: 38rem;
-        margin-top: 1rem;
-        color: #dcbfb0;
-      }
-
-      .thirds {
+      .answer {
         display: grid;
-        gap: 2.5rem;
-        margin-top: clamp(2.5rem, 5vw, 4rem);
+        grid-template-columns: minmax(0, 1fr) 2rem;
+        align-items: end;
+        justify-self: end;
+        gap: 0.5rem;
+        max-width: 92%;
       }
 
-      .thirds path {
-        fill: none;
-        stroke: #a8644c;
-        stroke-width: 1.5;
+      .answer img {
+        width: 2rem;
+        height: 2rem;
       }
 
-      .thirds .lead {
-        stroke: var(--cream);
-        stroke-width: 2.5;
+      .answer p {
+        border-radius: 1.125rem 1.125rem 0.25rem;
+        padding: 0.625rem 1rem;
+        background: var(--curtain);
+        color: #fff;
       }
 
-      .thirds p {
-        max-width: 19ch;
-        font-size: clamp(1.5rem, 2.3vw, 2rem);
-        font-weight: 650;
-        line-height: 1.2;
+      .answer svg {
+        justify-self: end;
+        width: 9rem;
+        height: auto;
       }
 
-      @media (min-width: 62.5rem) {
-        .thirds {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 0;
-        }
+      .later {
+        justify-self: center;
+        padding-block: 0.25rem;
+        color: var(--faded);
+        font-size: 0.9375rem;
       }
 
-      /* What it can do. */
-
-      .able dl {
-        margin-top: clamp(2rem, 4vw, 3.5rem);
-        columns: 19rem 3;
-        column-gap: 3rem;
+      /* At the door. */
+      .door {
+        display: grid;
+        grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+        align-items: center;
+        padding: 0;
+        background: var(--night);
+        color: var(--slip);
       }
 
-      .able dl div {
-        padding-bottom: 1.375rem;
-        break-inside: avoid;
+      .door > img {
+        width: 100%;
+        height: 100%;
+        min-height: 34rem;
+        object-fit: cover;
+        object-position: 62% 100%;
+        background: var(--sky);
       }
 
-      .able dt {
-        font-size: 1.375rem;
-        font-weight: 750;
-        line-height: 1.25;
-      }
-
-      .able dd {
-        color: var(--quiet);
-        line-height: 1.4;
-      }
-
-      /* How it works. */
-
-      .works {
-        background: #f3dccd;
-      }
-
-      .works .text {
+      .rules {
         display: grid;
         gap: 1.25rem;
-        max-width: 44rem;
-        margin-top: 2rem;
-        font-size: clamp(1.1875rem, 1.7vw, 1.375rem);
+        max-width: 38rem;
+        padding: var(--room) var(--edge);
       }
 
-      /* What gets built next. */
-
-      .next h2 + p {
-        max-width: 40rem;
-        margin-top: 1rem;
-        color: var(--quiet);
+      .rules h2 {
+        margin-block-end: 0.5rem;
       }
 
-      .next ol {
-        margin-top: 2.5rem;
+      /* Paper slips on the wall of the shop. */
+      .menu {
+        background: var(--wood);
+        color: var(--slip);
       }
 
-      .next ol li {
-        padding: 0.875rem 0;
+      .menu dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+        gap: 1rem;
+        margin-block-start: clamp(2.5rem, 5vw, 4rem);
       }
 
-      .next ol p {
+      .menu dl > div {
+        border-radius: 0.125rem;
+        padding: 1.25rem 1.25rem 1.5rem;
+        background: var(--paper);
+        color: var(--ink);
+        box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.3);
+      }
+
+      .menu dt {
+        font-family: var(--font-sign);
+        font-size: 1.125rem;
+        line-height: 1.3;
+      }
+
+      .menu dd {
+        margin-block-start: 0.5rem;
+        color: var(--faded);
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
+      /* What comes next. */
+      .next .inner {
+        display: grid;
+        gap: 2.5rem;
+        max-width: 48rem;
+      }
+
+      .next .lead {
+        margin-block-start: 1rem;
+      }
+
+      .next ul {
+        display: grid;
+        gap: 1.5rem;
+        list-style: none;
+      }
+
+      .next .wanted p {
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        gap: 0 1.5rem;
+        gap: 0 1rem;
       }
 
-      .next ol b {
-        font-size: 1.375rem;
-        font-weight: 700;
-        overflow-wrap: anywhere;
-      }
-
-      .next ol span {
-        color: var(--quiet);
+      .next .wanted span {
+        color: var(--faded);
       }
 
       .bar {
-        min-width: 0.25rem;
-        height: 0.75rem;
-        margin-top: 0.375rem;
-        background: var(--brick);
+        min-width: 0.5rem;
+        height: 0.625rem;
+        margin-block-start: 0.375rem;
+        border-radius: 0.125rem;
+        background: var(--seal);
       }
 
       .next h3 {
-        margin-top: 2.5rem;
-        font-size: 1.375rem;
+        margin: 0;
+        font-size: 1.25rem;
       }
 
-      .next ul li {
-        overflow-wrap: anywhere;
+      .next .built {
+        gap: 0.5rem;
+        margin-block-start: 0.75rem;
       }
 
-      /* Where it comes from. */
-
-      .source {
-        background: var(--brick);
-        color: var(--cream);
+      /* The street again, at night. */
+      footer {
+        background: var(--night);
+        color: var(--slip);
       }
 
-      .source p {
-        max-width: 40rem;
-        margin-top: 1.25rem;
-        overflow-wrap: anywhere;
+      footer .inner {
+        display: grid;
+        justify-items: start;
+        gap: 1.25rem;
       }
 
-      .source .chip-in {
-        white-space: pre-line;
+      footer p {
+        max-width: 38rem;
+      }
+
+      @media (width < 56rem) {
+        .door {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .door > img {
+          min-height: 0;
+          height: 18rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
       }
     </style>
   </head>
   <body>
-    <header class="hero">
-      <div class="hero-inner">
-        <nav aria-label="Main">
-          <strong>azumi</strong>
-          <a href="https://github.com/risinghq/botkit">Source</a>
-          <a href="/dashboard">Sign in</a>
-        </nav>
-
-        <div class="pitch">
-          <h1>
-            <b>{{.Day.Messages}}</b> <span>messages today.</span>
-            <span>Read three lines.</span>
-          </h1>
-          <p>
-            Azumi is a bot for group chats. It answers when you tag it, does
-            things later when you ask, and sums up the day.
-          </p>
-          <div class="actions">
-            <a class="button" href="/dashboard">Open the dashboard</a>
-            <a href="https://github.com/risinghq/botkit">Read the source</a>
-          </div>
+    <div class="street">
+      <header>
+        <span class="name"><img src="/front/mark.svg" alt="" />Azumi</span>
+        <a href="https://github.com/risinghq/botkit">Source</a>
+        <a href="/dashboard">Sign in</a>
+      </header>
+      <div class="greeting">
+        <h1>The helpful one in the group chat</h1>
+        <p>
+          Azumi joins your WhatsApp, Discord or Telegram group. Tag it, and it
+          keeps the list, reminds you and looks things up.
+        </p>
+        <div class="ways">
+          <a class="main" href="https://github.com/risinghq/botkit"
+            >Run your own</a
+          >
+          <a href="#asked">See what it does</a>
         </div>
-
-        <figure class="day">
-          {{with .Day.Wide}}
-          <svg
-            class="wide"
-            viewBox="0 0 {{.Width}} {{.Height}}"
-            role="img"
-            aria-label="The messages of an example day by hour. Few in the morning, most at seven in the evening. Four of them tag the bot or come from it."
-          >
-            <path d="{{.Rest}}" />
-            {{range .Notes}}
-            <line x1="{{.X}}" x2="{{.X}}" y1="{{.Top}}" y2="{{.Bottom}}" />
-            <text x="{{.X}}" y="{{.Top}}" dx="10" dy="14">
-              <tspan>{{.Time}}</tspan> {{.Text}}
-            </text>
-            {{end}}
-            <path class="answered" d="{{.Answered}}" />
-            {{$base := .Base}}{{range .Hours}}
-            <text x="{{.X}}" y="{{$base}}" dy="26">{{.Text}}</text>
-            {{end}}
-          </svg>
-          {{end}} {{with .Day.Narrow}}
-          <svg
-            class="narrow"
-            viewBox="0 0 {{.Width}} {{.Height}}"
-            role="img"
-            aria-label="The messages of an example day by hour. Few in the morning, most at seven in the evening. Four of them tag the bot or come from it."
-          >
-            <path d="{{.Rest}}" />
-            <path class="answered" d="{{.Answered}}" />
-            {{$base := .Base}}{{range .Hours}}
-            <text x="{{.X}}" y="{{$base}}" dy="18">{{.Text}}</text>
-            {{end}}
-          </svg>
-          {{end}}
-          <figcaption>
-            An example day in a group of nine. One line is one message, and the
-            white ones are the bot at work.
-          </figcaption>
-        </figure>
       </div>
-    </header>
+      <div class="shop">
+        <img
+          src="/front/shop.webp"
+          width="2000"
+          height="1075"
+          fetchpriority="high"
+          alt="A small Japanese shop at dusk, with a blue curtain at the door and a lit lantern."
+        />
+      </div>
+    </div>
 
     <main>
-      <section class="band asked">
-        <h2>Tag it and say what you need</h2>
-        <ol>
-          <li>
-            <time>12:40</time>
-            <dl lang="es">
-              <div>
-                <dt>Luis</dt>
-                <dd>@azumi pon carbón en la lista</dd>
+      <section class="asked" id="asked">
+        <div class="inner">
+          <h2>Ask it like you ask a friend</h2>
+          <div class="chats">
+            <div class="chat">
+              <p class="said"><b>@Azumi</b> add ice and charcoal to the list</p>
+              <div class="answer">
+                <p>Added. The list has meat, bread, ice and charcoal.</p>
+                <img src="/front/mark.svg" alt="Azumi" />
               </div>
-              <div class="bot">
-                <dt>azumi</dt>
-                <dd>Anotado. Faltan carbón, hielo y platos.</dd>
+            </div>
+            <div class="chat">
+              <p class="said">
+                <b>@Azumi</b> remind us on Friday at 6 to buy the tickets
+              </p>
+              <div class="answer">
+                <p>Friday at 6, noted.</p>
+                <img src="/front/mark.svg" alt="Azumi" />
               </div>
-            </dl>
-            <p class="aside">Each group has a list that everyone adds to.</p>
-          </li>
-          <li>
-            <time>17:12</time>
-            <dl lang="es">
-              <div>
-                <dt>Dani</dt>
-                <dd>@azumi recuérdame a las 6 comprar el hielo</dd>
+              <p class="later">Friday, 6:00 pm</p>
+              <div class="answer">
+                <p>Time to buy the tickets!</p>
+                <img src="/front/mark.svg" alt="Azumi" />
               </div>
-              <div class="bot">
-                <dt>azumi</dt>
-                <dd>Listo, hoy a las 18:00.</dd>
+            </div>
+            <div class="chat">
+              <p class="said">Is the museum open on Mondays?</p>
+              <p class="said"><b>@Azumi</b> can you check?</p>
+              <div class="answer">
+                <p>It closes on Mondays. Tuesday it opens at 10.</p>
+                <img src="/front/mark.svg" alt="Azumi" />
               </div>
-            </dl>
-            <p class="aside">
-              Once, or every Monday. There is no command to learn.
-            </p>
-          </li>
-          <li>
-            <time>18:00</time>
-            <dl lang="es">
-              <div class="bot">
-                <dt>azumi</dt>
-                <dd>Dani, toca comprar el hielo.</dd>
+            </div>
+            <div class="chat">
+              <p class="said"><b>@Azumi</b> make a sticker of my lunch</p>
+              <div class="answer">
+                <svg
+                  viewBox="0 0 144 132"
+                  role="img"
+                  aria-label="A sticker of a smiling rice ball"
+                >
+                  <path
+                    d="M72 12c12 0 20 9 27 21l27 47c10 18 2 40-20 40H38c-22 0-30-22-20-40l27-47c7-12 15-21 27-21Z"
+                    fill="#fffdf8"
+                    stroke="#fff"
+                    stroke-width="12"
+                    stroke-linejoin="round"
+                    style="filter: drop-shadow(0 2px 3px rgb(36 26 23 / 0.35))"
+                  />
+                  <path d="M50 84h44v36H50z" fill="#26352c" />
+                  <circle cx="54" cy="62" r="4" fill="#241a17" />
+                  <circle cx="90" cy="62" r="4" fill="#241a17" />
+                  <path
+                    d="M64 66q8 9 16 0"
+                    fill="none"
+                    stroke="#241a17"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+                  <circle cx="43" cy="71" r="5" fill="#f0a08c" />
+                  <circle cx="101" cy="71" r="5" fill="#f0a08c" />
+                </svg>
+                <img src="/front/mark.svg" alt="Azumi" />
               </div>
-            </dl>
-            <p class="aside">It comes back on its own, in the same chat.</p>
-          </li>
-          <li>
-            <time>22:04</time>
-            <dl lang="es">
-              <div>
-                <dt>Rosa</dt>
-                <dd>@azumi busca a qué hora juega la selección mañana</dd>
-              </div>
-              <div class="bot">
-                <dt>azumi</dt>
-                <dd>Mañana a las 20:30, hora de Lima.</dd>
-              </div>
-            </dl>
-            <p class="aside">
-              It looks up what may have changed, and links to where it read it.
-            </p>
-          </li>
-        </ol>
-      </section>
-
-      <section class="band morning">
-        <h2>The next morning it sends three lines</h2>
-        <p>
-          Your group gets a summary at the hours you set. Whoever slept early
-          reads this and not the {{.Day.Messages}} messages.
-        </p>
-        <ol class="thirds" lang="es">
-          {{range $index, $path := .Day.Thirds}}
-          <li>
-            <svg viewBox="0 0 464 132" aria-hidden="true">
-              <path d="{{$path}}" />
-              <path class="lead" d="M2 132V20" />
-            </svg>
-            <p>
-              {{if eq $index 0}}Rosa lleva la carne y Dani el hielo.{{else if eq
-              $index 1}}Nos juntamos el sábado a la 1 donde Luis.{{else}}Falta
-              decidir quién lleva la parrilla.{{end}}
-            </p>
-          </li>
-          {{end}}
-        </ol>
-      </section>
-
-      <section class="band able">
-        <h2>What it can do here</h2>
-        <dl>
-          {{range .Features}}
-          <div>
-            <dt>{{.Name}}</dt>
-            <dd>{{.About}}</dd>
+            </div>
           </div>
-          {{end}}
-        </dl>
+        </div>
       </section>
 
-      <section class="band works">
-        <h2>It is quiet until you tag it</h2>
-        <div class="text">
+      <section class="door">
+        <img
+          src="/front/door.webp"
+          width="1750"
+          height="800"
+          loading="lazy"
+          alt="The door of the shop, half behind its curtain."
+        />
+        <div class="rules">
+          <h2>Quiet until you tag it</h2>
           <p>
-            Write to it the way you write to anyone, in your language. Reply to
-            a message and tag it, and it reads that message too, with its
-            picture.
+            Write to it as you would to anyone, in your own language. Reply to a
+            message and tag it, and it reads that message and its picture too.
           </p>
           <p>
-            Claude, a model by Anthropic, writes the answers. What you ask goes
-            there, and what the bot remembers stays in one file on the server of
+            Claude, a model by Anthropic, writes the answers, so what you ask
+            goes there. What Azumi remembers stays in one file, on the server of
             whoever runs it.
           </p>
-          <p>
-            That person decides on the dashboard what the bot may do, and in
-            which groups it sums up or speaks without a tag.
-          </p>
+          <p>That person decides what it may do, and in which chats.</p>
+        </div>
+      </section>
+
+      <section class="menu">
+        <div class="inner">
+          <h2>On the menu</h2>
+          <dl>
+            {{range .Menu}}
+            <div>
+              <dt>{{.Name}}</dt>
+              <dd>{{.About}}</dd>
+            </div>
+            {{end}}
+          </dl>
         </div>
       </section>
 
       {{if or .Open .Shipped}}
-      <section class="band next">
-        <h2>
-          {{if .Open}}What gets built next{{else}}What was built last{{end}}
-        </h2>
-        {{if .Open}}
-        <p>
-          The people who chip in decide the order. They vote by asking the bot,
-          and a vote weighs up to five points.
-        </p>
-        <ol>
-          {{range .Open}}
-          <li>
-            <p><b>{{.Title}}</b> <span>{{.Backing}}</span></p>
-            <div class="bar" style="width: {{.Share}}%"></div>
-          </li>
+      <section class="next">
+        <div class="inner">
+          {{if .Open}}
+          <div>
+            <h2>What gets built next</h2>
+            <p class="lead">
+              The people who help pay for Azumi vote on it in their chats.
+            </p>
+          </div>
+          <ul class="wanted">
+            {{range .Open}}
+            <li>
+              <p><b>{{.Title}}</b> <span>{{.Backing}}</span></p>
+              <div class="bar" style="width: {{.Share}}%"></div>
+            </li>
+            {{end}}
+          </ul>
+          {{end}} {{if .Shipped}}
+          <div>
+            <h3>Built last</h3>
+            <ul class="built">
+              {{range .Shipped}}
+              <li>{{.}}</li>
+              {{end}}
+            </ul>
+          </div>
           {{end}}
-        </ol>
-        {{end}} {{if .Shipped}} {{if .Open}}
-        <h3>Built last</h3>
-        {{end}}
-        <ul>
-          {{range .Shipped}}
-          <li>{{.}}</li>
-          {{end}}
-        </ul>
-        {{end}}
+        </div>
       </section>
       {{end}}
     </main>
 
-    <footer class="band source">
-      <h2>Read it, change it, run your own</h2>
-      <p>
-        The bot and the toolkit under it are free software with the Apache 2.0
-        licence, in
-        <a href="https://github.com/risinghq/botkit">one repository</a>.
-      </p>
-      {{if .ChipIn}}
-      <p class="chip-in">
-        {{- range .ChipIn}}{{if .Address}}<a href="{{.Address}}">{{.Text}}</a
-        >{{else}}{{.Text}}{{end}}{{end -}}
-      </p>
-      {{end}}
+    <footer>
+      <div class="inner">
+        <h2>Read it, change it, run your own</h2>
+        <p>
+          Azumi is free software under the Apache 2.0 licence. The
+          <a href="https://github.com/risinghq/botkit">source and the guide</a>
+          are on GitHub.
+        </p>
+        {{if .ChipIn}}
+        <p class="chip-in">
+          {{- range .ChipIn}}{{if .Address}}<a href="{{.Address}}">{{.Text}}</a
+          >{{else}}{{.Text}}{{end}}{{end -}}
+        </p>
+        {{end}}
+      </div>
     </footer>
   </body>
 </html>

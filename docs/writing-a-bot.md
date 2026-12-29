@@ -237,6 +237,20 @@ Front: &module.Front{Write: writeFront, Files: files},
   other servers.
 - `room.Front()` returns the page in a test.
 
+`Brand` gives the sign-in and the dashboard the look of that page:
+
+```go
+Brand: &module.Brand{Name: "Mochi", Style: "brand.css", Mark: "mark.svg"},
+```
+
+- `Style` and `Mark` are names in `Files`. The mark is a square picture, and the
+  tab of the browser shows it too.
+- The stylesheet comes last, so a variable of the theme that it sets on `:root`
+  wins. Set a colour for both schemes with `light-dark()`: `--surface`, `--fg`,
+  `--primary`, `--accent` and `--font-sans` change the most.
+- `--font-sign` and `--weight-sign` are the typeface of the heading of the
+  sign-in, and `--sign-in-scene` is the background beside it.
+
 The operator can take what a module keeps for one group to another. `Carries`
 lists the kinds of things, such as reminders:
 

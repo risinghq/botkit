@@ -13,7 +13,6 @@ func TestTheFrontPageSaysWhatTheBotDoesNow(t *testing.T) {
 	room, model := newGroup(t, unlimited(), botkittest.Setting("AZUMI_CHIP_IN", "Coffee: https://coffee.example/azumi. <3"))
 
 	page := room.Front()
-	expectPart(t, page, "<b>347</b>")
 	expectPart(t, page, "<dt>Polls</dt>")
 	expectPart(t, page, `>Coffee: <a href="https://coffee.example/azumi">coffee.example/azumi</a`)
 	expectPart(t, page, `. &lt;3</p>`)

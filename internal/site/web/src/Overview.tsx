@@ -1,4 +1,3 @@
-import { Avatar } from "@risinghq/ui/solid/avatar";
 import { Button } from "@risinghq/ui/solid/button";
 import { Status } from "@risinghq/ui/solid/elements";
 import {
@@ -21,6 +20,7 @@ import {
   type Overview as State,
 } from "./api.ts";
 import { ConnectAgain, LinkAccount } from "./LinkAccount.tsx";
+import { Mark } from "./Mark.tsx";
 import { linkTo, linkToSettings } from "./route.ts";
 import { Row, RowGroup } from "./Rows.tsx";
 import { OverviewWaits } from "./Waits.tsx";
@@ -113,7 +113,7 @@ function Head(props: { bot: string; state: State }) {
 
   return (
     <header class="overview-head">
-      <Avatar name={props.bot} />
+      <Mark bot={props.bot} size="lg" />
       <h1>{titled(props.bot)}</h1>
       <p>
         <Switch fallback={<Status tone="danger">Offline, trying again</Status>}>

@@ -1,9 +1,60 @@
-.sign-in {
+.entrance {
   display: grid;
+  min-height: 100dvh;
+
+  &:has(> .entrance-scene) {
+    grid-template-rows: minmax(12rem, 42dvh) 1fr;
+  }
+}
+
+/* The picture reaches the edge, so the page keeps no room for a scrollbar. */
+:root:has(.entrance-scene) {
+  --scrollbar-gutter: auto;
+}
+
+/* A bot with a look of its own sets the picture. */
+.entrance-scene {
+  background: var(--sign-in-scene);
+}
+
+.sign-in {
+  /* One field and one button can be larger than those of a full screen. */
+  --control-sm: 2.75rem;
+  --control: 2.75rem;
+
+  display: grid;
+  align-content: center;
+  justify-self: center;
   gap: var(--space-5);
-  width: min(22rem, 100vw - 2rem);
+  width: min(22rem, 100vw - 2.5rem);
+  padding-block: var(--space-8);
 
   & > h1 {
+    font-family: var(--font-sign, var(--font-display));
     font-size: var(--text-2xl);
+    font-weight: var(--weight-sign, var(--heading-weight));
+    text-wrap: balance;
+  }
+
+  /* The package gives this field a height of its own. */
+  & [data-slot="password-input"] {
+    height: var(--control);
+  }
+
+  & > a {
+    justify-self: center;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (width >= 56rem) {
+  .entrance:has(> .entrance-scene) {
+    grid-template-rows: none;
+    grid-template-columns: minmax(26rem, 2fr) 3fr;
+  }
+
+  .entrance-scene {
+    order: 1;
   }
 }

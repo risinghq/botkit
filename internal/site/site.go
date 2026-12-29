@@ -96,12 +96,16 @@ func New(bot Bot, log *slog.Logger) http.Handler {
 
 	mux.Handle("GET /site/pictures/{feature}/{section}", served.signedIn(http.HandlerFunc(served.picture)))
 	mux.HandleFunc("/site/", http.NotFound)
-	mux.Handle("/", app())
+
+	var brand *module.Brand
 
 	if bot.Front != nil {
+		brand = bot.Front.Brand
 		public := &front{Front: *bot.Front, log: log}
 		public.serve(mux)
 	}
+
+	mux.Handle("/", app(brand))
 
 	return encrypted(bot.Address, guarded(policy(), http.NewCrossOriginProtection().Handler(mux)))
 }
@@ -146,24 +150,32 @@ func guarded(policy string, next http.Handler) http.Handler {
 }
 
 // app serves the built files. A path that is no file is a page of the app.
-func app() http.Handler {
+func app(brand *module.Brand) http.Handler {
 	files, err := fs.Sub(built, "dist")
 	if err != nil {
 		panic(err) // dist is a constant.
 	}
 
+	written, err := fs.ReadFile(files, "index.html")
+	if err != nil {
+		panic(err) // the build has it.
+	}
+
+	page := index(branded(written, brand))
 	server := http.FileServerFS(files)
 
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if path.Ext(request.URL.Path) == "" {
+			page(writer, request)
+
+			return
+		}
+
 		if strings.HasPrefix(request.URL.Path, "/assets/") {
 			// Their names change with what is in them.
 			writer.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else {
 			writer.Header().Set("Cache-Control", "no-cache")
-
-			if path.Ext(request.URL.Path) == "" {
-				request.URL.Path = "/"
-			}
 		}
 
 		server.ServeHTTP(writer, request)

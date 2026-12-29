@@ -1,0 +1,86 @@
+/* The look of Azumi: a small Japanese shop at dusk. The front page, the sign-in
+   and the dashboard all load this file, so a colour or a typeface is set here
+   and nowhere else. */
+
+@font-face {
+  font-family: "Dela Gothic One";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/front/dela-gothic-one.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/front/zen-kaku-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/front/zen-kaku-medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/front/zen-kaku-bold.woff2") format("woff2");
+}
+
+:root {
+  /* The things on the street. */
+  --night: #18204a;
+  --dusk: #d6785c;
+  --curtain: #27408b;
+  --seal: #cf3a22;
+  --paper: #fbf3e4;
+  --slip: #fffaf0;
+  --ink: #241a17;
+  --faded: #655549;
+  --sky: linear-gradient(
+    in oklab,
+    var(--night) 0%,
+    #33305f 38%,
+    #7a4a68 72%,
+    var(--dusk) 100%
+  );
+
+  --font-sign: "Dela Gothic One", "Arial Black", sans-serif;
+  --weight-sign: 400;
+  --font-text: "Zen Kaku Gothic New", system-ui, sans-serif;
+
+  /* What the dashboard reads. */
+  --font-sans: var(--font-text);
+  --font-display: var(--font-text);
+  --hue: 270;
+  --accent-hue: 268;
+  --surface: light-dark(var(--slip), #171b36);
+  --surface-sunken: light-dark(#f6ecd9, #10132a);
+  --surface-raised: light-dark(var(--slip), #1f2445);
+  --border-strong: light-dark(#a08c78, #737aa6);
+  --field-edge: var(--border-strong);
+  --selected-bg: light-dark(#e4dcd6, #2a3160);
+  --fg: light-dark(var(--ink), #f8eedd);
+  --fg-muted: light-dark(var(--faded), #c0b8c2);
+  --fg-subtle: light-dark(#75655a, #9f98ab);
+  --primary: light-dark(var(--curtain), #f8eedd);
+  --primary-hover: light-dark(#1d3273, #fff);
+  --on-primary: light-dark(#fff, var(--night));
+  --accent: light-dark(var(--curtain), #aebcf5);
+  --accent-fill: light-dark(var(--curtain), #8fa3ee);
+  --accent-fill-hover: light-dark(#1d3273, #a7b7f3);
+
+  /* What stands beside the sign-in. */
+  --sign-in-scene:
+    url("/front/shop.webp") 50% 100% / cover no-repeat, var(--sky);
+}
+
+@media (width < 56rem) {
+  :root {
+    --sign-in-scene:
+      url("/front/shop-phone.webp") 50% 100% / cover no-repeat, var(--sky);
+  }
+}

@@ -14,11 +14,8 @@
   align-items: center;
   column-gap: var(--space-4);
 
-  & > [data-slot="avatar"] {
+  & > .mark {
     grid-row: span 2;
-    width: 3rem;
-    height: 3rem;
-    font-size: var(--text-xl);
   }
 
   & > h1 {

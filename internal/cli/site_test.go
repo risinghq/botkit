@@ -145,6 +145,7 @@ func TestAnyoneSeesTheFrontPage(t *testing.T) {
 			return []byte("<h1>Hello</h1>"), nil
 		},
 		Files: fstest.MapFS{"font.woff2": {Data: []byte("letters")}},
+		Brand: &module.Brand{Name: "Notes & more", Style: "look.css", Mark: "mark.svg"},
 	}
 
 	cmd := siteBot()
@@ -160,6 +161,8 @@ func TestAnyoneSeesTheFrontPage(t *testing.T) {
 		{"/", "<h1>Hello</h1>"},
 		{"/front/font.woff2", "letters"},
 		{"/dashboard", dashboard},
+		{"/dashboard", `content="Notes &amp; more" data-mark="/front/mark.svg"`},
+		{"/dashboard/settings", `<link rel="stylesheet" href="/front/look.css" /></head>`},
 	} {
 		status, answer := stranger.ask(http.MethodGet, step.path, "")
 		if status != http.StatusOK || !strings.Contains(answer, step.want) {

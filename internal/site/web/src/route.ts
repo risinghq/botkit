@@ -24,10 +24,21 @@ export const PROMOTED = [CHATS, ANSWERS, REPORT];
 
 const [path, setPath] = createSignal(location.pathname);
 
-let link = location.hash.startsWith("#link.") ? location.hash.slice(1) : "";
+let link = "";
 
-// It signs in, so it stays neither in the address bar nor in the history.
-if (link) history.replaceState(null, "", location.pathname);
+/** Keeps the link of the address, if it has one. */
+function keepLink() {
+  if (!location.hash.startsWith("#link.")) return;
+
+  link = location.hash.slice(1);
+  // It signs in, so it stays neither in the address bar nor in the history.
+  history.replaceState(null, "", location.pathname);
+}
+
+keepLink();
+
+// Someone can paste the link in the tab that already has the website open.
+addEventListener("hashchange", keepLink);
 
 /** The link that opened the page and signs in, or "". It works once. */
 export function takeLink() {
@@ -74,6 +85,7 @@ export function followLinks() {
 
     if (!link || !isPlain || event.defaultPrevented) return;
     if (link.origin !== location.origin || link.hash) return;
+    if (!link.pathname.startsWith(HOME)) return;
 
     event.preventDefault();
     history.pushState(null, "", link.href);
