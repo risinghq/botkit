@@ -84,18 +84,22 @@ func TestTheListOfGroupsIsReadAgainOnceOneChanges(t *testing.T) {
 		return len(groups)
 	}
 
-	before := count()
+	before, beforeHere := count(), len(places(t, client))
 
-	server.joined = append(server.joined, &types.GroupInfo{JID: jid("120363000000000009@g.us")})
+	server.joined = append(server.joined, &types.GroupInfo{
+		JID: jid("120363000000000009@g.us"), GroupLinkedParent: types.GroupLinkedParent{LinkedParentJID: jid(communityJID)},
+	})
 
-	if kept := count(); kept != before {
-		t.Errorf("%d groups with nothing said by WhatsApp, want the kept %d", kept, before)
+	if kept, here := count(), len(places(t, client)); kept != before || here != beforeHere {
+		t.Errorf("%d groups, %d of the community, with nothing said by WhatsApp, want the kept %d and %d",
+			kept, here, before, beforeHere)
 	}
 
 	client.Dispatch(&events.JoinedGroup{})
 
-	if after := count(); after != before+1 {
-		t.Errorf("%d groups after the bot joined one, want %d", after, before+1)
+	if after, here := count(), len(places(t, client)); after != before+1 || here != beforeHere+1 {
+		t.Errorf("%d groups, %d of the community, after the bot joined one, want %d and %d",
+			after, here, before+1, beforeHere+1)
 	}
 }
 
