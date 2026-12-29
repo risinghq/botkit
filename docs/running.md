@@ -56,9 +56,15 @@ sudo -u botkit sh -c 'cd /var/lib/botkit-latex && set -a && . /etc/botkit/latex.
 
 ## Shutdown and logs
 
-The bot stops on SIGINT and SIGTERM. It cancels active handlers and waits up to
-10 seconds for them to return. It reconnects on its own after a temporary
-disconnect.
+The bot stops on SIGINT and SIGTERM. It first finishes the answers it owes, for
+up to 60 seconds. Then it cancels what still runs and waits up to 10 seconds for
+it to return. A second signal ends it at once. A service manager must allow it
+80 seconds.
+
+On WhatsApp, a message that arrives while the bot stops or is down reaches it
+after the next start. A crash can still lose the answers in progress.
+
+The bot reconnects on its own after a temporary disconnect.
 
 Logs are text records on stderr. `BOTKIT_LOG_LEVEL` sets their level.
 

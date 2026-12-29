@@ -169,9 +169,13 @@ other. It skips the `Screener`. A transport without buttons implements neither
 `messaging.Buttons` nor `messaging.ButtonReplier`, and gets the commands as
 text.
 
-The runtime owns one lifetime context. A caller cancellation stops the run. A
-session end stops it and returns a [`SessionEndedError`](../messaging/event.go),
-which `internal/cli` turns into exit status 78.
+The runtime owns one lifetime context. When the caller cancels, the runtime asks
+a transport that implements [`messaging.Holder`](../messaging/client.go) to take
+no more messages, waits for the answers in progress, and only then ends that
+context. WhatsApp implements it by sending no receipt, so the service delivers
+those messages again. A session end stops the run at once and returns a
+[`SessionEndedError`](../messaging/event.go), which `internal/cli` turns into
+exit status 78.
 
 `messaging.Transport` is the boundary to the messaging service. `whatsapp`
 implements it over whatsmeow, `discord` over disgo, `telegram` over go-telegram,

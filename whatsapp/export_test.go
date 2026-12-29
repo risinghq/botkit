@@ -131,10 +131,10 @@ func (c *Client) SealEdit(ctx context.Context, chat, sender types.JID, first typ
 }
 
 // Dispatch hands evt to the handlers whatsmeow has registered, as its socket
-// would.
-func (c *Client) Dispatch(evt any) {
+// would. It reports whether they took it, which is when whatsmeow sends a receipt.
+func (c *Client) Dispatch(evt any) (taken bool) {
 	//nolint:staticcheck // the only way to reach whatsmeow's handlers without a socket.
-	c.wa.DangerousInternals().DispatchEvent(evt)
+	return !c.wa.DangerousInternals().DispatchEvent(evt)
 }
 
 func (c *Client) PutLIDMapping(ctx context.Context, lid, phone types.JID) error {

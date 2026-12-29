@@ -27,6 +27,11 @@ const (
 	// refused while its answers would still be of use.
 	maxWaiting = 100
 
+	// finishTime is how long Run lets the bot finish its answers when it is asked
+	// to stop. With shutdownGrace it must fit the stop_grace_period of the
+	// Compose file.
+	finishTime = time.Minute
+
 	// shutdownGrace is how long Run waits for handlers to return once they
 	// have been told to stop.
 	shutdownGrace = 10 * time.Second
@@ -111,7 +116,9 @@ type Bot struct {
 	log     *slog.Logger
 	opts    Options
 	rec     Recorder
+	finish  time.Duration
 	grace   time.Duration
+	work    workload
 	slots   chan struct{}
 	// line holds one token per message that waits for a slot.
 	line chan struct{}
@@ -176,6 +183,7 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 		log:     log,
 		opts:    opts,
 		rec:     rec,
+		finish:  finishTime,
 		grace:   shutdownGrace,
 		slots:   make(chan struct{}, opts.MaxInFlight),
 		line:    make(chan struct{}, maxWaiting),
@@ -190,7 +198,9 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 }
 
 // Run connects and hands accepted messages to the app until ctx is done or
-// the session ends. It returns ctx.Err() in the first case. In the second it
+// the session ends. In the first case it takes no new message from a
+// messaging.Holder, lets the bot finish the answers it owes for up to a minute,
+// and returns ctx.Err(). In the second it
 // returns the *SessionEndedError, after cancelling every in-flight handler
 // with that error as the cause and giving them a grace period to return. A
 // session end that happened before Run returned wins over a cancelled ctx. It
@@ -203,9 +213,9 @@ func (b *Bot) Run(ctx context.Context) error {
 		return ErrRunTwice
 	}
 
-	// One context covers the dial, the run and every handler. It ends when the
-	// caller cancels ctx or a session end cancels it with the error as cause.
-	runCtx, cancel := context.WithCancelCause(ctx)
+	// One context covers the run and every handler. A session end cancels it with
+	// the error as cause. The end of ctx does so only once the answers are out.
+	runCtx, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
 	defer cancel(context.Canceled)
 
 	b.ctx, b.cancel = runCtx, cancel
@@ -222,15 +232,20 @@ func (b *Bot) Run(ctx context.Context) error {
 		b.spawn(func(ctx context.Context) { b.screenAll(ctx, screener) })
 	}
 
-	connectErr := b.client.Connect(runCtx, b.onEvent)
+	connectErr := b.connect(ctx, runCtx)
 	if end, ok := errors.AsType[*messaging.SessionEndedError](connectErr); ok {
 		b.end(end)
 	}
 
 	if connectErr == nil {
-		<-runCtx.Done()
+		select {
+		case <-ctx.Done():
+			b.finishAnswers(runCtx)
+		case <-runCtx.Done():
+		}
 	}
 
+	cancel(context.Canceled)
 	b.stop()
 	b.waitForHandlers()
 
@@ -239,6 +254,40 @@ func (b *Bot) Run(ctx context.Context) error {
 	}
 
 	return b.result(ctx, connectErr)
+}
+
+// connect dials until ctx or runCtx ends.
+func (b *Bot) connect(ctx, runCtx context.Context) error {
+	dialCtx, stopDial := context.WithCancel(runCtx)
+	defer stopDial()
+
+	release := context.AfterFunc(ctx, stopDial)
+	defer release()
+
+	return b.client.Connect(dialCtx, b.onEvent) //nolint:wrapcheck // result wraps it.
+}
+
+// finishAnswers waits until the bot has dealt with every message it took, for a
+// limited time. It returns at once when the session ends, because no answer can go
+// out then.
+func (b *Bot) finishAnswers(runCtx context.Context) {
+	if holder, ok := b.client.(messaging.Holder); ok {
+		holder.HoldMessages()
+	}
+
+	if left := b.work.size(); left > 0 {
+		b.log.Info("stopping once the last answers are out", "messages", left, "at_most", b.finish)
+	}
+
+	timer := time.NewTimer(b.finish)
+	defer timer.Stop()
+
+	select {
+	case <-b.work.wait():
+	case <-runCtx.Done():
+	case <-timer.C:
+		b.log.Warn("stopping with messages unanswered", "messages", b.work.size())
+	}
 }
 
 // result is the one place Run's return value is decided, whichever way it
@@ -683,12 +732,16 @@ func (b *Bot) refuse(reply func(ctx context.Context)) bool {
 }
 
 func (b *Bot) beginWork() {
+	b.work.add()
+
 	if b.tracker != nil {
 		b.tracker.BeginWork()
 	}
 }
 
 func (b *Bot) endWork() {
+	b.work.done()
+
 	if b.tracker != nil {
 		b.tracker.EndWork()
 	}

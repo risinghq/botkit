@@ -20,8 +20,8 @@ services:
     pids_limit: 512
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true", "seccomp=chrome.json"]
-    # The bot lets its handlers finish for 10 seconds.
-    stop_grace_period: 20s
+    # The bot finishes its answers for up to 60 seconds, then takes 10 to stop.
+    stop_grace_period: 80s
 
 volumes:
   data:

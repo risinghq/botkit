@@ -65,6 +65,15 @@ func ServiceFor(transport Transport, address Address) (Transport, error) {
 	return service, nil
 }
 
+// Holder is a Transport whose service delivers a message again when the bot has
+// not taken it.
+type Holder interface {
+	// HoldMessages leaves every message from now on with the service, which
+	// delivers it at a later Connect. The connection stays up, so that the bot can
+	// finish its answers. A message that handle has begun with is taken.
+	HoldMessages()
+}
+
 // WorkTracker is an optional transport hook for deterministic clients. The
 // runtime calls it around accepted message work so an offline runner can tell
 // that a silent handler has finished without guessing from elapsed time.

@@ -84,6 +84,8 @@ type Client struct {
 	dialing   func(messaging.Event) // the handler of a stalled Connect, until it returns
 	dialUp    chan struct{}         // closed once a Connect is stalled
 	up        chan struct{}         // closed while connected
+	holding   bool
+	held      []messaging.Message
 	sendErr   error
 	duties    messaging.Duties
 	groups    []messaging.Entity
@@ -262,10 +264,41 @@ func (c *Client) Accounts() []messaging.Account {
 	return []messaging.Account{{Service: "WhatsApp", Name: "Kit", Handle: "+51900000000", Connected: c.Connected()}}
 }
 
+// HoldMessages implements messaging.Holder.
+func (c *Client) HoldMessages() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.holding = true
+}
+
+// Holding reports whether the bot has asked to hold messages.
+func (c *Client) Holding() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.holding
+}
+
+// Held are the messages that the service would deliver again.
+func (c *Client) Held() []messaging.Message {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return slices.Clone(c.held)
+}
+
 // Emit hands evt to the connected handler and returns once the handler does.
 // Like a closed connection, a disconnected client drops it.
 func (c *Client) Emit(evt messaging.Event) {
 	c.mu.Lock()
+
+	if received, ok := evt.(messaging.MessageReceived); ok && c.holding {
+		c.held = append(c.held, received.Message)
+		c.mu.Unlock()
+
+		return
+	}
 
 	handle := c.handle
 	if handle == nil {
@@ -646,7 +679,14 @@ func (c *Client) attach(handle func(messaging.Event)) (stalled bool, queued []me
 	c.handle = handle
 	close(c.up)
 
-	return false, c.onConnect, nil
+	queued = slices.Clone(c.onConnect)
+	for i := range c.held {
+		queued = append(queued, messaging.MessageReceived{Message: c.held[i]})
+	}
+
+	c.holding, c.held = false, nil
+
+	return false, queued, nil
 }
 
 func (c *Client) reachable(recipient messaging.Address) error {

@@ -403,7 +403,10 @@ func TestCancelledContextStopsRunAndHandlers(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	result := make(chan error, 1)
 
-	go func() { result <- bot.New(client, app, slog.New(&logs{}), bot.Options{}).Run(ctx) }()
+	runtime := bot.New(client, app, slog.New(&logs{}), bot.Options{})
+	runtime.SetFinish(20 * time.Millisecond)
+
+	go func() { result <- runtime.Run(ctx) }()
 
 	err := client.WaitConnected(t.Context())
 	if err != nil {
