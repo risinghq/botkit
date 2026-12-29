@@ -4,6 +4,7 @@ package hub
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -64,6 +65,12 @@ var (
 type origin struct {
 	link *link
 	raw  any
+}
+
+// packedOrigin is an origin as PackMedia writes it down.
+type packedOrigin struct {
+	Platform string `json:"platform"`
+	Data     []byte `json:"data"`
 }
 
 func New(log *slog.Logger, links ...Link) *Hub {
@@ -216,6 +223,53 @@ func (h *Hub) Download(ctx context.Context, media *messaging.Media) ([]byte, err
 	}
 
 	return data, nil
+}
+
+// PackMedia adds the name of the platform to what the platform writes down.
+func (h *Hub) PackMedia(media *messaging.Media) ([]byte, error) {
+	from, ok := media.Raw.(origin)
+	if !ok {
+		return nil, ErrForeignMedia
+	}
+
+	theirs := *media
+	theirs.Raw = from.raw
+
+	data, err := from.link.Transport.PackMedia(&theirs)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", from.link.Name, err)
+	}
+
+	packed, err := json.Marshal(packedOrigin{Platform: from.link.Name, Data: data})
+	if err != nil {
+		return nil, fmt.Errorf("pack media of %s: %w", from.link.Name, err)
+	}
+
+	return packed, nil
+}
+
+func (h *Hub) UnpackMedia(kind messaging.MediaKind, packed []byte) (any, error) {
+	var read packedOrigin
+
+	err := json.Unmarshal(packed, &read)
+	if err != nil {
+		return nil, fmt.Errorf("unpack media: %w", err)
+	}
+
+	for _, each := range h.links {
+		if each.Name != read.Platform {
+			continue
+		}
+
+		raw, err := each.Transport.UnpackMedia(kind, read.Data)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", each.Name, err)
+		}
+
+		return origin{link: each, raw: raw}, nil
+	}
+
+	return nil, ErrForeignMedia
 }
 
 // ServiceFor returns the transport of the platform that owns addr.

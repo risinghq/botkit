@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -123,7 +124,7 @@ func TestAStickerIsReceivedAsMedia(t *testing.T) {
 	t.Parallel()
 
 	service := serve(t)
-	_, received := service.connect(t)
+	client, received := service.connect(t)
 
 	for format, mime := range map[int]string{1: "image/png", 3: "application/json", 4: "image/gif"} {
 		sent := message("7", "")
@@ -132,7 +133,17 @@ func TestAStickerIsReceivedAsMedia(t *testing.T) {
 
 		got := await[messaging.MessageReceived](t, received).Message.Media
 		if got == nil || got.Kind != messaging.MediaSticker || got.MIME != mime {
-			t.Errorf("format %d: media = %+v, want a sticker of type %s", format, got, mime)
+			t.Fatalf("format %d: media = %+v, want a sticker of type %s", format, got, mime)
+		}
+
+		packed, err := client.PackMedia(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		raw, err := client.UnpackMedia(got.Kind, packed)
+		if err != nil || !reflect.DeepEqual(raw, got.Raw) {
+			t.Errorf("format %d: after a restart the sticker is %+v, %v, want %+v", format, raw, err, got.Raw)
 		}
 	}
 }
