@@ -175,7 +175,9 @@ The runtime owns one lifetime context. When the caller cancels, the runtime asks
 a transport that implements [`messaging.Holder`](../messaging/client.go) to take
 no more messages, waits for the answers in progress, and only then ends that
 context. WhatsApp implements it by sending no receipt, so the service delivers
-those messages again. A session end stops the run at once and returns a
+those messages again. When WhatsApp delivers one that cannot be decrypted, the
+transport asks its sender for it again, and then the phone of the account. A
+session end stops the run at once and returns a
 [`SessionEndedError`](../messaging/event.go), which `internal/cli` turns into
 exit status 78.
 

@@ -40,7 +40,8 @@ value without quotes. The assistant needs its `DISCORD_TOKEN` there.
 
 The website opens on the machine itself only. To reach it from elsewhere, put a
 proxy or a tunnel that adds TLS in front of the port, and set `BOTKIT_HTTP_URL`
-to its address.
+to its address. When that starts with `https://` and the proxy sends
+`X-Forwarded-Proto`, the bot moves people from `http://` to it.
 
 ## Update
 
