@@ -207,6 +207,16 @@ func (r *Room) Reply(from string, quoted Message, text string) Answer {
 	return r.replied(quoted, r.written(from, text))
 }
 
+// ReplyImage is Reply with a picture, whose caption may be empty.
+func (r *Room) ReplyImage(from string, quoted Message, img messaging.Image) Answer {
+	r.t.Helper()
+
+	message := r.written(from, img.Caption)
+	message.Media = attached(Message{Image: &img})
+
+	return r.replied(quoted, message)
+}
+
 // Speak sends a voice message as from, as an answer to the message quoted.
 func (r *Room) Speak(from string, quoted Message, audio messaging.Audio) Answer {
 	r.t.Helper()

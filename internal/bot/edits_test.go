@@ -63,3 +63,32 @@ func TestAnEditThatTagsTheBotIsAnsweredOnce(t *testing.T) {
 		t.Errorf("answered %q, want %q", got, want)
 	}
 }
+
+func TestAnEditedCaptionKeepsThePicture(t *testing.T) {
+	t.Parallel()
+
+	served := make(chan *messaging.Media, 1)
+	env := start(t, tagged{func(_ context.Context, msg messaging.Message, _ *messaging.Chat) error {
+		served <- msg.Media
+
+		return nil
+	}}, bot.Options{})
+
+	picture := &messaging.Media{Kind: messaging.MediaImage, Raw: "the picture"}
+	first := messaging.Message{ID: "1", Sender: alice, Chat: group, Group: true, Text: "look", Media: picture}
+	env.client.Deliver(first)
+
+	edit := first
+	edit.Text = "@bot look"
+	edit.Media = &messaging.Media{Kind: messaging.MediaImage, Raw: "only a caption"}
+	edit.Edited = true
+	env.client.Deliver(edit)
+
+	env.stop()
+	env.wait(t)
+	close(served)
+
+	if got := <-served; got != picture {
+		t.Errorf("answered with the media %+v, want that of the first version", got)
+	}
+}

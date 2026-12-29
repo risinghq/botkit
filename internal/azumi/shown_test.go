@@ -94,6 +94,12 @@ func TestABareTagOnAPictureAsksForASticker(t *testing.T) {
 		return room.Speak(ana, botkittest.Message{Image: &picture}, spoken("who is it"))
 	}), asksForSticker)
 
+	asked := heard(func() botkittest.Answer {
+		return room.ReplyImage(ana, botkittest.Message{Text: "Send it again"}, picture)
+	})
+	expectPart(t, asked, "Send it again")
+	expectNoPart(t, asked, asksForSticker)
+
 	room.Switch("sticker making", false)
 	expectNoPart(t, heard(func() botkittest.Answer { return room.WriteImage(ana, captioned) }), asksForSticker)
 }
