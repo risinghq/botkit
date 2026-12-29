@@ -24,6 +24,7 @@ type Answer struct {
 	Micros   ai.Dollars
 	Searches int64
 	At       int64
+	Wording  int64
 }
 
 type Exchange struct {
@@ -188,4 +189,11 @@ type Watch struct {
 	Sent      int64
 	Cheers    string
 	Problem   string
+}
+
+type Wording struct {
+	ID   int64
+	Text string
+	Note string
+	At   int64
 }

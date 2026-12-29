@@ -21,12 +21,16 @@ import "./ActionDialog.css";
 
 const EMPTY: Record<Field["kind"], FieldValue> = {
   text: "",
+  longtext: "",
   number: 0,
   switch: false,
   choice: "",
   chat: "",
   secret: "",
 };
+
+/** How many lines of a page of text show at once. */
+const LONG_ROWS = 16;
 
 /** The form of an action, or the question before one that cannot be undone. */
 export function ActionDialog(props: {
@@ -142,6 +146,15 @@ function Input(props: {
         />
       }
     >
+      <Match when={props.field.kind === "longtext"}>
+        <TextareaField
+          label={label()}
+          description={props.field.hint}
+          rows={LONG_ROWS}
+          value={String(props.value)}
+          onValueChange={(value: string) => props.onChange(value)}
+        />
+      </Match>
       <Match when={props.field.kind === "number"}>
         <NumberField
           label={label()}

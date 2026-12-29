@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS azumi_exchanges (
 CREATE INDEX IF NOT EXISTS azumi_exchanges_chat ON azumi_exchanges (chat, id);
 
 -- What the operator can review of the last days: also what failed, and what the
--- conversation dropped. message is that of the record of the bot, and took is in
--- milliseconds.
+-- conversation dropped. message is that of the record of the bot, took is in
+-- milliseconds, and wording is that of azumi_wordings_used.
 CREATE TABLE IF NOT EXISTS azumi_answers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat TEXT NOT NULL,
@@ -29,10 +29,26 @@ CREATE TABLE IF NOT EXISTS azumi_answers (
     took INTEGER NOT NULL,
     micros INTEGER NOT NULL,
     searches INTEGER NOT NULL,
-    at INTEGER NOT NULL
+    at INTEGER NOT NULL,
+    wording INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS azumi_answers_at ON azumi_answers (at);
 CREATE INDEX IF NOT EXISTS azumi_answers_chat ON azumi_answers (chat);
+
+-- The versions of how the bot writes that the operator wrote. A row never changes, so
+-- that an answer can name the version it followed.
+CREATE TABLE IF NOT EXISTS azumi_wordings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    note TEXT NOT NULL,
+    at INTEGER NOT NULL
+);
+
+-- The version in use, where 0 is the one that comes with the bot. Without a row, that
+-- one is in use.
+CREATE TABLE IF NOT EXISTS azumi_wordings_used (
+    wording INTEGER PRIMARY KEY
+);
 
 -- A call is one use of what is limited, of the kind that says what. Times here and in
 -- the quotas are Unix milliseconds.

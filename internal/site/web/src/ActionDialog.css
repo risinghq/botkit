@@ -17,6 +17,11 @@
   }
 }
 
+/* A page of text needs lines that are long enough to read. */
+[data-slot="dialog-content"]:has(.action-form textarea[rows]) {
+  width: min(44rem, 100% - 2rem);
+}
+
 .action-hint {
   color: var(--fg-muted);
   font-size: var(--text-sm);

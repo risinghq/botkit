@@ -105,6 +105,8 @@ export type Row = {
   id: string;
   cells: Cell[];
   values?: Record<string, FieldValue>;
+  /** The labels of the row actions that do not apply to it. */
+  hidden?: string[];
 };
 
 export type FieldValue = string | number | boolean | null;
@@ -113,7 +115,14 @@ export type Field = {
   name: string;
   label: string;
   hint?: string;
-  kind: "text" | "number" | "switch" | "choice" | "chat" | "secret";
+  kind:
+    | "text"
+    | "longtext"
+    | "number"
+    | "switch"
+    | "choice"
+    | "chat"
+    | "secret";
   choices?: string[];
   optional?: boolean;
 };

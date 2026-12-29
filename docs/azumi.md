@@ -129,15 +129,33 @@ docker compose exec bot bot answers      # the last 6 hours
 docker compose exec bot bot answers 48h  # up to 336h
 ```
 
-Both show the tools the bot used, the time it took, its cost, the model and the
-build. A mark, or a line with `!` in the terminal, means that an answer failed,
-had a tool refuse, took 20 seconds or more, or is longer than 400 characters.
+Both show the tools the bot used, the time it took, its cost, the version of the
+[rules](#change-how-it-writes), the model and the build. A mark, or a line with
+`!` in the terminal, means that an answer failed, had a tool refuse, took 20
+seconds or more, or is longer than 400 characters.
 [`bot report`](running.md#report) covers the bot as a whole.
 
 The bot keeps questions and answers for 14 days, and tells whoever asks that the
 operator can read them. `/reset` and deleting the chat delete them at once.
 Forgetting a memory does not: the question that made it stays until then. What
 the bot says when it joins in on its own is not kept here.
+
+## Change how it writes
+
+Open **Features**, then **rules**, and press **Add a version**. The form starts
+with the rules in use: how long an answer is, its tone and its words. The next
+answer follows the new version, without a restart.
+
+- **Use** goes back to an earlier version, or to the one built into the bot.
+  Only the built-in one changes with an update.
+- **Edit as new** starts from any version. A saved version never changes, so an
+  answer always names the text it followed.
+- A version has at most 10,000 characters. The one in use cannot be deleted.
+- What the bot does when someone is in danger, what it keeps private and how it
+  uses its features hold in every version. They are in
+  [`rules.go`](../internal/azumi/rules.go).
+
+The rules hold in every chat. For one chat, choose a tone.
 
 ## What it keeps and does
 
@@ -540,6 +558,7 @@ The operator turns these off and on under Features:
 
 These have a page:
 
+- `rules` lists the versions of [how the bot writes](#change-how-it-writes).
 - `limits` lists the people who wrote to the bot, with the limit and a note for
   each.
 - `memory` lists what it remembers. The operator adds a fact for one chat or for

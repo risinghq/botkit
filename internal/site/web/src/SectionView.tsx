@@ -233,7 +233,9 @@ function Rows(props: { section: Section; onAct: OnAct }) {
         header: <span data-slot="visually-hidden">Actions</span>,
         cell: (row: Row) => (
           <RowActions
-            actions={props.section.rowActions}
+            actions={props.section.rowActions?.filter(
+              (action) => !row.hidden?.includes(action.label),
+            )}
             row={row}
             onAct={props.onAct}
           />

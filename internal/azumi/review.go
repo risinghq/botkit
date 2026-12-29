@@ -34,15 +34,13 @@ type review struct {
 	log     *slog.Logger
 }
 
-// keep saves reply. An answer goes out also when this fails.
-func (r review) keep(ctx context.Context, msg messaging.Message, reply ai.Reply, failure error, took time.Duration) {
+// keep saves one, which ended in failure unless that is nil. An answer goes out also
+// when this fails.
+func (r review) keep(ctx context.Context, one *given, failure error) {
 	saving, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 	defer cancel()
 
-	one := &given{
-		chat: msg.Chat, message: msg.ID, version: r.version, model: r.model, exchange: reply.Exchange,
-		took: took, cost: reply.Usage.Cost, searches: reply.Usage.Searches,
-	}
+	one.version, one.model = r.version, r.model
 	if failure != nil {
 		one.failure = failure.Error()
 	}
@@ -138,8 +136,9 @@ func (g *given) marks() []string {
 
 func (g *given) String() string {
 	asked := g.exchange.Question
-	lines := []string{fmt.Sprintf("%s  %s in %s  %.1fs  $%s  searches %d  %s  build %s  message %s",
-		asked.At.Format(reviewClock), asked.From, g.chat, g.took.Seconds(), g.cost, g.searches, g.model, g.version, g.message)}
+	lines := []string{fmt.Sprintf("%s  %s in %s  %.1fs  $%s  searches %d  %s  rules: %s  build %s  message %s",
+		asked.At.Format(reviewClock), asked.From, g.chat, g.took.Seconds(), g.cost, g.searches, g.model,
+		wordingName(g.wording), g.version, g.message)}
 
 	add := func(label, text string) {
 		lines = append(lines, "  "+label+"  "+strings.ReplaceAll(text, "\n", indent))
