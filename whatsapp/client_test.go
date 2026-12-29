@@ -155,6 +155,37 @@ func TestSecondConnectDeliversEachEventOnce(t *testing.T) {
 	}
 }
 
+func TestAHeldMessageStaysWithWhatsAppUntilTheNextConnect(t *testing.T) {
+	t.Parallel()
+
+	client, _ := pairedOffline(t, filepath.Join(t.TempDir(), "bot.db"))
+	msg := incoming(jid(alicePhone), jid(alicePhone), text("hi"))
+
+	var before, after atomic.Int32
+
+	err := client.Connect(t.Context(), countMessages(&before))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.HoldMessages()
+
+	if client.Dispatch(msg) || before.Load() != 0 {
+		t.Error("the bot took a message it was to leave with WhatsApp")
+	}
+
+	client.Disconnect()
+
+	err = client.Connect(t.Context(), countMessages(&after))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !client.Dispatch(msg) || after.Load() != 1 {
+		t.Errorf("the next connection got %d messages, want the one that was held", after.Load())
+	}
+}
+
 func TestTheAccountFollowsTheNameSetOnThePhone(t *testing.T) {
 	t.Parallel()
 

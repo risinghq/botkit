@@ -130,6 +130,15 @@ func (h *Hub) Disconnect() {
 	h.running = false
 }
 
+// HoldMessages implements messaging.Holder on the platforms that can.
+func (h *Hub) HoldMessages() {
+	for _, each := range h.links {
+		if holder, ok := each.Transport.(messaging.Holder); ok && each.dialed {
+			holder.HoldMessages()
+		}
+	}
+}
+
 func (h *Hub) SendText(
 	ctx context.Context, recipient messaging.Address, text string,
 ) (messaging.Sent, error) {

@@ -75,6 +75,7 @@ type Client struct {
 	// pushName is what people see over the bot's messages. whatsmeow changes its
 	// own copy without a lock.
 	pushName atomic.Pointer[string]
+	gate     gate
 
 	mu      sync.Mutex
 	session *session
@@ -111,6 +112,11 @@ func Open(ctx context.Context, database *sql.DB, log *slog.Logger) (*Client, err
 	nameDevice()
 
 	client := whatsmeow.NewClient(device, waLogger{log: log, module: "Client"})
+	// WhatsApp hears that a message arrived only once the bot has taken it, and
+	// delivers the others again. The buffer keeps the text of those, because a
+	// message can be decrypted only once.
+	client.SynchronousAck = true
+	client.EnableDecryptedEventBuffer = true
 
 	opened := &Client{
 		wa:          client,
@@ -148,7 +154,12 @@ func (c *Client) Connect(ctx context.Context, handle func(messaging.Event)) erro
 
 	sessionCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	receive := c.receiver(sessionCtx, c.wa.Store.GetJID(), handle)
-	c.session = &session{handlerID: c.wa.AddEventHandler(receive), cancel: cancel}
+
+	c.gate.open()
+	c.session = &session{
+		handlerID: c.wa.AddEventHandlerWithSuccessStatus(func(evt any) bool { return c.gate.pass(evt, receive) }),
+		cancel:    cancel,
+	}
 
 	stopDial := context.AfterFunc(ctx, cancel)
 	err := c.dial(sessionCtx)

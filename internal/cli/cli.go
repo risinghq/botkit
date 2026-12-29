@@ -206,9 +206,12 @@ func Describe(cmd Command) []config.Entry {
 }
 
 // Main runs cmd as the process: it parses the subcommand from os.Args, stops
-// the bot on SIGINT and SIGTERM, and exits with the status of the subcommand.
+// the bot on SIGINT and SIGTERM, and exits with the status of the subcommand. A
+// second signal ends the process without waiting for the last answers.
 func Main(cmd Command) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, stop)
+
 	status := Execute(ctx, cmd, os.Args[1:], os.Stdout)
 
 	stop()
