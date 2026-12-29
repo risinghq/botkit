@@ -43,7 +43,7 @@ func (g *given) talk(chat string) module.Talk {
 	return module.Talk{
 		ID: strconv.FormatInt(g.id, 10), Title: asked.From + " in " + chat, At: asked.At, Marks: g.marks(),
 		Asked: asked.Text, Steps: g.steps(), Answered: g.exchange.Answer,
-		Detail: fmt.Sprintf("%.1f s · $%s · %d paid searches · %s · version %s",
-			g.took.Seconds(), g.cost, g.searches, g.model, g.version),
+		Detail: fmt.Sprintf("%.1f s · $%s · %d paid searches · rules: %s · %s · bot %s",
+			g.took.Seconds(), g.cost, g.searches, wordingName(g.wording), g.model, g.version),
 	}
 }

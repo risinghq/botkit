@@ -13,8 +13,8 @@ import (
 )
 
 const addAnswer = `-- name: AddAnswer :exec
-INSERT INTO azumi_answers (chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO azumi_answers (chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at, wording)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type AddAnswerParams struct {
@@ -31,6 +31,7 @@ type AddAnswerParams struct {
 	Micros   ai.Dollars
 	Searches int64
 	At       int64
+	Wording  int64
 }
 
 func (q *Queries) AddAnswer(ctx context.Context, arg AddAnswerParams) error {
@@ -48,12 +49,13 @@ func (q *Queries) AddAnswer(ctx context.Context, arg AddAnswerParams) error {
 		arg.Micros,
 		arg.Searches,
 		arg.At,
+		arg.Wording,
 	)
 	return err
 }
 
 const answersSince = `-- name: AnswersSince :many
-SELECT id, chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at FROM azumi_answers WHERE at >= ?1 ORDER BY id
+SELECT id, chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at, wording FROM azumi_answers WHERE at >= ?1 ORDER BY id
 `
 
 func (q *Queries) AnswersSince(ctx context.Context, since int64) ([]Answer, error) {
@@ -80,6 +82,7 @@ func (q *Queries) AnswersSince(ctx context.Context, since int64) ([]Answer, erro
 			&i.Micros,
 			&i.Searches,
 			&i.At,
+			&i.Wording,
 		); err != nil {
 			return nil, err
 		}

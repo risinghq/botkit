@@ -327,6 +327,7 @@ sql:
           azumi_saying: Saying
           azumi_summary: Summary
           azumi_supporter: Supporter
+          azumi_wording: Wording
         overrides:
           - column: "*.person"
             go_type: *address

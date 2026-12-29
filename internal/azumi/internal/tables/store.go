@@ -33,7 +33,7 @@ func (s *Store) Create(ctx context.Context) error {
 		return fmt.Errorf("create the tables: %w", err)
 	}
 
-	return nil
+	return module.AddColumn(ctx, s.database, "azumi_answers", "wording", "INTEGER NOT NULL DEFAULT 0")
 }
 
 // Together keeps all that run changes, or nothing when it fails.

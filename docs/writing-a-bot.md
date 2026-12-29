@@ -174,7 +174,9 @@ Page: []module.Section{{
 - `module.Submits` makes the form of an action from the fields of a struct, as
   `module.Takes` does for a command. `Content.Values` fills in the form of an
   action of the section, and `Row.Values` that of an action of the row.
-  `Content.Hidden` names the actions of the section to leave out for now.
+  `Content.Hidden` names the actions of the section to leave out for now, and
+  `Row.Hidden` those of the row.
+- A `module.LongText` is a field for a page of text.
 - A `module.Secret` is a field for a key or a password. The website does not
   show what is typed into it. Keep it with `host.Vault`.
 - `visit.Chat` and `visit.Person` turn addresses into names, and `visit.Now` is

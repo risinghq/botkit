@@ -56,6 +56,7 @@ type answers struct {
 	usage    usage
 	hearing  hearing
 	review   review
+	wordings wordings
 
 	zone    *time.Location
 	direct  bool
@@ -107,6 +108,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		usage:    used,
 		hearing:  hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
 		review:   review{store: reviewStore{tables: stored}, version: host.Version, model: name, log: host.Log},
+		wordings: wordings{store: wordingStore{tables: stored}},
 		zone:     zone,
 		direct:   host.Env.Bool("AZUMI_DIRECT_CHATS", false),
 		timeout:  host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
@@ -201,6 +203,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		},
 		Parts: slices.Concat([]module.Module{
 			{Name: "answers", Fixed: true, About: answering, Page: bot.review.page()},
+			bot.wordings.module(),
 			{Name: "about itself", Fixed: true, About: "Knows what it is, what it can do now and what it runs on, and says so when someone asks."},
 			{Name: "connection", Fixed: true, About: "Connects again on its own when a chat service drops it."},
 			{Name: limitsFeature, About: "Limits how many messages a minute each person gets answered.", Page: bot.limits.page()},
@@ -457,7 +460,12 @@ func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.
 		return ai.Reply{}, err
 	}
 
-	prompt.Rules, prompt.Situation = a.rules(), a.situation(prompt.Message)
+	written, err := a.wordings.current(ctx)
+	if err != nil {
+		return ai.Reply{}, err
+	}
+
+	prompt.Rules, prompt.Situation = a.rules(&written), a.situation(prompt.Message)
 	prompt.Past, prompt.Zone = past, a.zone
 	prompt.Search = a.switches.On(searchFeature)
 
@@ -473,7 +481,10 @@ func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.
 
 	// What it joins in with rests on what others said, who asked it nothing.
 	if kind == forAnswer {
-		a.review.keep(ctx, prompt.Message, reply, err, time.Since(start))
+		a.review.keep(ctx, &given{
+			chat: prompt.Message.Chat, message: prompt.Message.ID, wording: written.number, exchange: reply.Exchange,
+			took: time.Since(start), cost: reply.Usage.Cost, searches: reply.Usage.Searches,
+		}, err)
 	}
 
 	took := reply.Usage

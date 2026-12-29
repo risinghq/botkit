@@ -86,6 +86,8 @@ type Row struct {
 	Cells []any
 	// Values fill the form of a row action in, by the names of its fields.
 	Values map[string]any
+	// Hidden are the labels of the row actions that would do nothing for this row.
+	Hidden []string
 }
 
 // Talk is a question to the bot and what came of it.
@@ -134,21 +136,25 @@ type Field struct {
 
 // The kinds of a Field.
 const (
-	FieldText   = "text"
-	FieldNumber = "number"
-	FieldSwitch = "switch"
-	FieldChoice = "choice"
-	FieldChat   = "chat"
-	FieldSecret = "secret"
+	FieldText     = "text"
+	FieldLongText = "longtext"
+	FieldNumber   = "number"
+	FieldSwitch   = "switch"
+	FieldChoice   = "choice"
+	FieldChat     = "chat"
+	FieldSecret   = "secret"
 )
+
+// LongText is a field of a form for a page of text. The website gives it the room.
+type LongText string
 
 // Secret is a field of a form for a key or a password. The website does not show
 // what is typed into it. Keep it with Host.Vault.
 type Secret string
 
 // Submits makes an ActionRun whose form has the fields of T, a struct. A field is
-// a string, an int, a bool, a Secret or a messaging.Address, which is one of the
-// chats that the bot knows. The tags choices, about and optional work as they do for Takes,
+// a string, a LongText, an int, a bool, a Secret or a messaging.Address, which is one
+// of the chats that the bot knows. The tags choices, about and optional work as they do for Takes,
 // and label names the input:
 //
 //	type tone struct {
@@ -241,6 +247,8 @@ func kindOf(field reflect.StructField) string {
 		return FieldChat
 	case field.Type == reflect.TypeFor[Secret]():
 		return FieldSecret
+	case field.Type == reflect.TypeFor[LongText]():
+		return FieldLongText
 	case field.Tag.Get("choices") != "":
 		return FieldChoice
 	}

@@ -21,18 +21,20 @@ type given struct {
 	chat           messaging.Address
 	message        string
 	version, model string
-	exchange       ai.Exchange
-	failure        string
-	took           time.Duration
-	cost           ai.Dollars
-	searches       int64
+	// wording is the number of the version of the rules that it followed.
+	wording  int64
+	exchange ai.Exchange
+	failure  string
+	took     time.Duration
+	cost     ai.Dollars
+	searches int64
 }
 
 func (s reviewStore) add(ctx context.Context, one *given) error {
 	asked := one.exchange.Question.WithoutPicture()
 
 	err := s.tables.AddAnswer(ctx, tables.AddAnswerParams{
-		Chat: one.chat, Message: one.message, Version: one.version, Model: one.model,
+		Chat: one.chat, Message: one.message, Version: one.version, Model: one.model, Wording: one.wording,
 		Asker: asked.From, Question: asked.Text, Used: one.exchange.Used, Answer: one.exchange.Answer,
 		Failure: one.failure, Took: one.took.Milliseconds(), Micros: one.cost, Searches: one.searches, At: asked.At.Unix(),
 	})
@@ -52,7 +54,7 @@ func (s reviewStore) since(ctx context.Context, from time.Time) ([]given, error)
 
 	return each(rows, func(row *tables.Answer) given {
 		return given{
-			id: row.ID, chat: row.Chat, message: row.Message, version: row.Version, model: row.Model,
+			id: row.ID, chat: row.Chat, message: row.Message, version: row.Version, model: row.Model, wording: row.Wording,
 			exchange: ai.Exchange{
 				Question: ai.Question{At: time.Unix(row.At, 0), From: row.Asker, Text: row.Question},
 				Used:     row.Used, Answer: row.Answer,

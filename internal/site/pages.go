@@ -74,6 +74,7 @@ type rowView struct {
 	ID     string         `json:"id"`
 	Cells  []any          `json:"cells"`
 	Values map[string]any `json:"values,omitempty"`
+	Hidden []string       `json:"hidden,omitempty"`
 }
 
 type talkView struct {
@@ -241,7 +242,7 @@ func viewOf(section module.Section, content module.Content) sectionView {
 			cells = append(cells, cellOf(cell))
 		}
 
-		view.Rows = append(view.Rows, rowView{ID: row.ID, Cells: cells, Values: row.Values})
+		view.Rows = append(view.Rows, rowView{ID: row.ID, Cells: cells, Values: row.Values, Hidden: row.Hidden})
 	}
 
 	for index := range content.Talks {
