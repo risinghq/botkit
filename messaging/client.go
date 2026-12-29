@@ -36,6 +36,11 @@ type Transport interface {
 	// React sets emoji as the bot's reaction to msg. An empty emoji removes it.
 	React(ctx context.Context, msg Message, emoji string) error
 	Download(ctx context.Context, media *Media) ([]byte, error)
+	// PackMedia writes down the Raw of media, so that Download still works after a
+	// restart. It leaves out the Sound, which is media of its own.
+	PackMedia(media *Media) ([]byte, error)
+	// UnpackMedia returns the Raw that PackMedia wrote down for media of kind.
+	UnpackMedia(kind MediaKind, packed []byte) (any, error)
 }
 
 // Joined is a Transport over several services, such as Discord and WhatsApp.

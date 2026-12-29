@@ -453,6 +453,14 @@ func (c *Client) Download(_ context.Context, media *messaging.Media) ([]byte, er
 	return data, nil
 }
 
+func (c *Client) PackMedia(media *messaging.Media) ([]byte, error) {
+	return c.Download(context.Background(), media)
+}
+
+func (c *Client) UnpackMedia(_ messaging.MediaKind, packed []byte) (any, error) {
+	return packed, nil
+}
+
 func (c *Client) Sent() []Sent {
 	c.mu.Lock()
 	defer c.mu.Unlock()

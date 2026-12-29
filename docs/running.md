@@ -86,7 +86,18 @@ it to return. A second signal ends it at once. A service manager must allow it
 80 seconds.
 
 On WhatsApp, a message that arrives while the bot stops or is down reaches it
-after the next start. A crash can still lose the answers in progress.
+after the next start.
+
+The bot saves each message it takes and forgets it once it is done with it.
+After a crash, or a stop that cut answers off, the next start takes up what is
+left, one message at a time:
+
+- It tries each message once more. If the bot stops again before the answer is
+  out, the message is given up, with an error in the log.
+- It gives up on a message older than a day.
+- When the crash came just after the answer, people get the answer twice.
+- A pressed button is not saved, nor is a message that a feature such as `spam`
+  had not checked yet.
 
 The bot reconnects on its own after a temporary disconnect.
 

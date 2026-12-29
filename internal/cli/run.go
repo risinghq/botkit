@@ -11,6 +11,7 @@ import (
 
 	"github.com/risinghq/botkit/internal/bot"
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/inbox"
 	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/ratelimit"
 	"github.com/risinghq/botkit/internal/record"
@@ -168,7 +169,7 @@ func prepare(ctx context.Context, cfg configuration, log *slog.Logger) (prepared
 
 	log = slog.New(book.Handler(log.Handler()))
 
-	built, err := module.Build(ctx, host(cfg, log), append(slices.Clone(cfg.setup.Modules), book.Module)...)
+	built, err := module.Build(ctx, host(cfg, log), append(slices.Clone(cfg.setup.Modules), book.Module, inbox.Module)...)
 	if err != nil {
 		book.Close(err)
 
@@ -255,6 +256,11 @@ func runBot(ctx context.Context, client messaging.Transport, ready prepared, cfg
 
 // talk connects the bot and runs its jobs, until ctx is done or its session ends.
 func talk(ctx context.Context, client messaging.Transport, ready prepared, cfg configuration, log *slog.Logger) error {
+	unfinished, err := inbox.Open(ctx, ready.database, client, log)
+	if err != nil {
+		return fmt.Errorf("open the inbox: %w", err)
+	}
+
 	options := bot.Options{
 		OwnMessages: cfg.shared.OwnMessages,
 		AllowOnly:   cfg.shared.AllowOnly,
@@ -263,6 +269,7 @@ func talk(ctx context.Context, client messaging.Transport, ready prepared, cfg c
 		MaxInFlight: cfg.shared.MaxInFlight,
 		AfterFunc:   cfg.afterFunc,
 		Recorder:    ready.book,
+		Inbox:       unfinished,
 	}
 	if cfg.chosen != nil {
 		options.Chosen = cfg.chosen.Has
@@ -275,7 +282,7 @@ func talk(ctx context.Context, client messaging.Transport, ready prepared, cfg c
 
 	waitForJobs := cfg.startJobs(jobs, client, ready.built, log)
 
-	err := runtime.Run(ctx)
+	err = runtime.Run(ctx)
 
 	stopJobs()
 	waitForJobs()

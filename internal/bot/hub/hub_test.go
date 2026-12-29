@@ -225,14 +225,29 @@ func TestMediaIsDownloadedFromWhereItCame(t *testing.T) {
 		t.Fatalf("reported %T, want a message", joined.events[0])
 	}
 
-	data, err := joined.Download(t.Context(), msg.Message.Media)
-	if err != nil || string(data) != "a cat" {
-		t.Errorf("Download() = %q, %v, want a cat", data, err)
+	packed, err := joined.PackMedia(msg.Message.Media)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	data, err = joined.Download(t.Context(), msg.Message.Quoted.Media)
-	if err != nil || string(data) != "a meow" {
-		t.Errorf("Download(quoted) = %q, %v, want a meow", data, err)
+	raw, err := joined.UnpackMedia(messaging.MediaImage, packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, test := range []struct {
+		name  string
+		media *messaging.Media
+		want  string
+	}{
+		{"sent", msg.Message.Media, "a cat"},
+		{"quoted", msg.Message.Quoted.Media, "a meow"},
+		{"after a restart", &messaging.Media{Kind: messaging.MediaImage, Raw: raw}, "a cat"},
+	} {
+		data, downloadErr := joined.Download(t.Context(), test.media)
+		if downloadErr != nil || string(data) != test.want {
+			t.Errorf("Download(%s) = %q, %v, want %q", test.name, data, downloadErr, test.want)
+		}
 	}
 
 	_, err = joined.Download(t.Context(), media)

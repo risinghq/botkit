@@ -150,15 +150,35 @@ func TestDownload(t *testing.T) {
 		t.Fatalf("got %+v, want an image with its caption", got)
 	}
 
-	data, err := service.client.Download(t.Context(), got.Message.Media)
-	if err != nil || string(data) != "content of photos/large" {
-		t.Errorf("Download = %q, %v", data, err)
+	afterRestart := repacked(t, service.client, got.Message.Media)
+	for when, raw := range map[string]any{"as received": got.Message.Media.Raw, "after a restart": afterRestart} {
+		data, err := service.client.Download(t.Context(), &messaging.Media{Kind: messaging.MediaImage, Raw: raw})
+		if err != nil || string(data) != "content of photos/large" {
+			t.Errorf("Download %s = %q, %v", when, data, err)
+		}
 	}
 
-	_, err = service.client.Download(t.Context(), &messaging.Media{Raw: "foreign"})
+	_, err := service.client.Download(t.Context(), &messaging.Media{Raw: "foreign"})
 	if !errors.Is(err, telegram.ErrForeignMedia) {
 		t.Errorf("Download of foreign media: %v", err)
 	}
+}
+
+// repacked is what media.Raw becomes when a message is saved and read back.
+func repacked(t *testing.T, client *telegram.Client, media *messaging.Media) any {
+	t.Helper()
+
+	packed, err := client.PackMedia(media)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	raw, err := client.UnpackMedia(media.Kind, packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return raw
 }
 
 func TestSendTextFormatsMarkdown(t *testing.T) {

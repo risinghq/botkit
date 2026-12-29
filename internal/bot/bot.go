@@ -97,6 +97,9 @@ type Options struct {
 	Limiter *ratelimit.Limiter
 	// Recorder receives the runtime's events. Nil logs them at debug level.
 	Recorder Recorder
+	// Inbox keeps the messages that the bot has not finished. Nil keeps none, so a
+	// crash loses them.
+	Inbox Inbox
 	// MaxInFlight caps concurrent Handle calls. A message that arrives at the
 	// cap waits. When a hundred wait already it is dropped, and answered with a
 	// notice only while fewer than four replies to refused messages are running.
@@ -136,6 +139,9 @@ type Bot struct {
 	// questions are the Chat.Ask that wait, guarded by mu.
 	questions map[asked]*question
 	unwanted  *unwanted
+	// left are the messages that earlier runs did not finish. Nothing changes it
+	// once the bot connects.
+	left map[written]bool
 
 	started atomic.Bool
 
@@ -194,6 +200,7 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 
 		questions: make(map[asked]*question),
 		unwanted:  &unwanted{times: make(map[written]time.Time)},
+		left:      make(map[written]bool),
 	}
 }
 
@@ -232,12 +239,16 @@ func (b *Bot) Run(ctx context.Context) error {
 		b.spawn(func(ctx context.Context) { b.screenAll(ctx, screener) })
 	}
 
+	left := b.readInbox(ctx)
+
 	connectErr := b.connect(ctx, runCtx)
 	if end, ok := errors.AsType[*messaging.SessionEndedError](connectErr); ok {
 		b.end(end)
 	}
 
 	if connectErr == nil {
+		b.spawn(func(runCtx context.Context) { b.takeUp(runCtx, ctx, left) })
+
 		select {
 		case <-ctx.Done():
 			b.finishAnswers(runCtx)
@@ -336,6 +347,10 @@ func (b *Bot) onEvent(evt messaging.Event) {
 // onMessage runs on the connection's goroutine, so it only decides. Anything
 // that talks to the service runs on a handler goroutine.
 func (b *Bot) onMessage(msg messaging.Message) {
+	if b.isLeft(msg) {
+		return
+	}
+
 	b.rec.Record(b.ctx, "message_received", messageAttrs(msg)...)
 	b.beginWork()
 
@@ -506,6 +521,8 @@ func (b *Bot) serve(msg messaging.Message) {
 
 	b.rec.Record(b.ctx, "message_accepted", messageAttrs(msg)...)
 
+	kept := b.keep(msg)
+
 	started := b.spawn(func(ctx context.Context) {
 		if !b.reachSlot(ctx, place) {
 			b.endWork()
@@ -517,8 +534,7 @@ func (b *Bot) serve(msg messaging.Message) {
 		current := b.taken(b.slots)
 		defer current.pause()
 
-		ctx = context.WithValue(ctx, messageKey{}, msg.ID)
-		b.handle(context.WithValue(ctx, turnKey{}, current), chat, msg)
+		b.handle(context.WithValue(ctx, turnKey{}, current), chat, kept)
 	})
 	if !started {
 		b.endWork()
@@ -750,7 +766,12 @@ func (b *Bot) endWork() {
 	}
 }
 
-func (b *Bot) handle(ctx context.Context, chat *messaging.Chat, msg messaging.Message) {
+// handle gives a message to the app. One that the end of ctx cut off stays in the
+// inbox for the next start.
+func (b *Bot) handle(ctx context.Context, chat *messaging.Chat, kept Kept) {
+	msg := kept.Message
+	ctx = context.WithValue(ctx, messageKey{}, msg.ID)
+
 	start := time.Now()
 	err := b.guard(ctx, func() error {
 		return b.app.Handle(ctx, msg, chat)
@@ -766,6 +787,10 @@ func (b *Bot) handle(ctx context.Context, chat *messaging.Chat, msg messaging.Me
 	}
 
 	b.rec.Record(ctx, "message_handled", attrs...)
+
+	if err == nil || ctx.Err() == nil {
+		b.finished(ctx, kept)
+	}
 }
 
 // guard turns a panic in the app into an error, so one bad event does not take

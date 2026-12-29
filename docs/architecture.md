@@ -178,6 +178,14 @@ those messages again. A session end stops the run at once and returns a
 [`SessionEndedError`](../messaging/event.go), which `internal/cli` turns into
 exit status 78.
 
+The runtime writes each message it accepts to a
+[`bot.Inbox`](../internal/bot/inbox.go) before the transport confirms it to the
+service, and removes it when the handler returns. `internal/inbox` implements it
+on the database of the bot. `Run` reads what is left before it connects, drops
+those messages if the service delivers them again, and handles them one by one
+once their service is connected. The transport writes down the `Raw` of an
+attachment with `PackMedia`, because nothing else knows its type.
+
 The runtime tells a `Recorder` each thing it does. `internal/cli` gives it the
 [record](../internal/record/record.go), which also takes the lines of the log.
 One goroutine writes them, and a full queue drops an entry and counts it, so the
@@ -457,6 +465,7 @@ telegram           telegram_supergroups, telegram_usernames
 module             module_places, module_settings, module_switches, module_people,
                    module_vault
 internal/record    record_entries
+internal/inbox     inbox_messages
 internal/flow      user_state, conversation_history, voucher files in FLOW_VOUCHER_DIR
 internal/latex     latex_user_state
 features           the tables of each feature

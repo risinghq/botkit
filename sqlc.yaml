@@ -276,6 +276,15 @@ sql:
         omit_unused_structs: true
 
   - engine: sqlite
+    schema: internal/inbox/internal/tables/schema.sql
+    queries: internal/inbox/internal/tables/queries.sql
+    gen:
+      go:
+        package: tables
+        out: internal/inbox/internal/tables
+        omit_unused_structs: true
+
+  - engine: sqlite
     schema: internal/record/internal/tables/schema.sql
     queries: internal/record/internal/tables/queries.sql
     gen:
