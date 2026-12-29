@@ -14,7 +14,8 @@ CREATE INDEX IF NOT EXISTS azumi_exchanges_chat ON azumi_exchanges (chat, id);
 
 -- What the operator can review of the last days: also what failed, and what the
 -- conversation dropped. message is that of the record of the bot, took is in
--- milliseconds, and wording is that of azumi_wordings_used.
+-- milliseconds, and wording is that of azumi_wordings_used. verdict is what the operator
+-- thinks of the answer: 1 is good, -1 is bad and 0 is nothing yet.
 CREATE TABLE IF NOT EXISTS azumi_answers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat TEXT NOT NULL,
@@ -30,7 +31,8 @@ CREATE TABLE IF NOT EXISTS azumi_answers (
     micros INTEGER NOT NULL,
     searches INTEGER NOT NULL,
     at INTEGER NOT NULL,
-    wording INTEGER NOT NULL DEFAULT 0
+    wording INTEGER NOT NULL DEFAULT 0,
+    verdict INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS azumi_answers_at ON azumi_answers (at);
 CREATE INDEX IF NOT EXISTS azumi_answers_chat ON azumi_answers (chat);
@@ -44,8 +46,8 @@ CREATE TABLE IF NOT EXISTS azumi_wordings (
     at INTEGER NOT NULL
 );
 
--- The version in use, where 0 is the one that comes with the bot. Without a row, that
--- one is in use.
+-- The version in use, or the two that share the answers while the operator compares them.
+-- 0 is the one that comes with the bot. Without a row, that one is in use.
 CREATE TABLE IF NOT EXISTS azumi_wordings_used (
     wording INTEGER PRIMARY KEY
 );

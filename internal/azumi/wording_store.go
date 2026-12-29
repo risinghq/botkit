@@ -60,18 +60,50 @@ func (s wordingStore) with(ctx context.Context, number int64) (style, bool, erro
 	return styleFrom(&row), true, nil
 }
 
-// used is the number of the version that the bot writes by.
-func (s wordingStore) used(ctx context.Context) (int64, error) {
-	numbers, err := s.tables.WordingsUsed(ctx)
+// used has the number of the version that the bot writes by, or of the two that share
+// its answers. It is never empty.
+func (s wordingStore) used(ctx context.Context) ([]int64, error) {
+	numbers, err := inUse(ctx, s.tables.Queries)
 	if err != nil {
-		return 0, fmt.Errorf("read which rules are in use: %w", err)
+		return nil, fmt.Errorf("read which rules are in use: %w", err)
 	}
 
-	if len(numbers) == 0 {
-		return ownWording, nil
+	return numbers, nil
+}
+
+func inUse(ctx context.Context, queries *tables.Queries) ([]int64, error) {
+	numbers, err := queries.WordingsUsed(ctx)
+	if err == nil && len(numbers) == 0 {
+		numbers = []int64{ownWording}
 	}
 
-	return numbers[0], nil
+	return numbers, err
+}
+
+// compare makes the version share the answers with the one in use. It reports false,
+// and changes nothing, when two share them already or it is the one in use.
+func (s wordingStore) compare(ctx context.Context, number int64) (bool, error) {
+	isNew := false
+
+	err := s.tables.Together(ctx, func(change *tables.Queries) error {
+		numbers, err := inUse(ctx, change)
+		if err != nil {
+			return err
+		}
+
+		isNew = len(numbers) == 1 && numbers[0] != number
+		if !isNew {
+			return nil
+		}
+
+		// The built-in one may be in use without a row.
+		return errors.Join(useOnly(ctx, change, numbers[0]), change.UseWording(ctx, number))
+	})
+	if err != nil {
+		return false, fmt.Errorf("compare two versions of the rules: %w", err)
+	}
+
+	return isNew, nil
 }
 
 // add keeps one, and makes the bot write by it when isUsed. It returns the number.

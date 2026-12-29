@@ -25,6 +25,7 @@ type Answer struct {
 	Searches int64
 	At       int64
 	Wording  int64
+	Verdict  int64
 }
 
 type Exchange struct {

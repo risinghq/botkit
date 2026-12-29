@@ -105,10 +105,12 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			perGroup:      host.Env.Int("AZUMI_PER_MINUTE_GROUP", groupPerMinute, 0),
 			perDay:        ai.Cents(host.Env.Int("AZUMI_CENTS_PER_DAY", 0, 0)),
 		},
-		usage:    used,
-		hearing:  hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
-		review:   review{store: reviewStore{tables: stored}, version: host.Version, model: name, log: host.Log},
-		wordings: wordings{store: wordingStore{tables: stored}},
+		usage:   used,
+		hearing: hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
+		review: review{
+			store: reviewStore{tables: stored}, wordings: wordingStore{tables: stored}, version: host.Version, model: name, log: host.Log,
+		},
+		wordings: wordings{store: wordingStore{tables: stored}, answers: reviewStore{tables: stored}},
 		zone:     zone,
 		direct:   host.Env.Bool("AZUMI_DIRECT_CHATS", false),
 		timeout:  host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
@@ -460,7 +462,7 @@ func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.
 		return ai.Reply{}, err
 	}
 
-	written, err := a.wordings.current(ctx)
+	written, err := a.wordings.current(ctx, prompt.Message.ID)
 	if err != nil {
 		return ai.Reply{}, err
 	}

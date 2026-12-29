@@ -2,7 +2,7 @@ import { Button } from "@risinghq/ui/solid/button";
 import { Badge } from "@risinghq/ui/solid/elements";
 import { For, Show, createMemo, createSignal } from "solid-js";
 
-import type { Talk } from "./api.ts";
+import type { Action, Talk } from "./api.ts";
 import { shown } from "./words.ts";
 import "./Talks.css";
 
@@ -11,8 +11,15 @@ const BATCH = 20;
 
 const texts = (talk: Talk) => [talk.title, talk.asked, talk.answered];
 
+type OnAct = (action: Action, talk: Talk) => void;
+
 /** Conversations to read, with the ones that need a look one press away. */
-export function Talks(props: { label: string; talks: Talk[] }) {
+export function Talks(props: {
+  label: string;
+  talks: Talk[];
+  actions?: Action[];
+  onAct: OnAct;
+}) {
   const [query, setQuery] = createSignal("");
   const [onlyMarked, setOnlyMarked] = createSignal(false);
   const [limit, setLimit] = createSignal(BATCH);
@@ -58,7 +65,13 @@ export function Talks(props: { label: string; talks: Talk[] }) {
       >
         <ol>
           <For each={found().slice(0, limit())} keyed={(talk) => talk.id}>
-            {(talk) => <TalkItem talk={talk()} />}
+            {(talk) => (
+              <TalkItem
+                talk={talk()}
+                actions={props.actions}
+                onAct={props.onAct}
+              />
+            )}
           </For>
         </ol>
       </Show>
@@ -75,7 +88,14 @@ export function Talks(props: { label: string; talks: Talk[] }) {
   );
 }
 
-function TalkItem(props: { talk: Talk }) {
+function TalkItem(props: { talk: Talk; actions?: Action[]; onAct: OnAct }) {
+  const actions = createMemo(() =>
+    (props.actions ?? []).filter(
+      (action) => !props.talk.hidden?.includes(action.label),
+    ),
+  );
+  const isChosen = (action: Action) => props.talk.chosen === action.label;
+
   return (
     <li class="talk">
       <header>
@@ -99,6 +119,21 @@ function TalkItem(props: { talk: Talk }) {
         fallback={<p class="talk-none">No answer went out.</p>}
       >
         <p class="talk-answered">{props.talk.answered}</p>
+      </Show>
+      <Show when={actions().length > 0}>
+        <div class="talk-actions">
+          <For each={actions()} keyed={(action) => action.label}>
+            {(action) => (
+              <Button
+                variant={isChosen(action()) ? "primary" : "secondary"}
+                aria-pressed={isChosen(action()) ? "true" : "false"}
+                onClick={() => props.onAct(action(), props.talk)}
+              >
+                {action().label}
+              </Button>
+            )}
+          </For>
+        </div>
       </Show>
       <details>
         <summary>Details</summary>

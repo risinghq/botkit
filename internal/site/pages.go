@@ -86,6 +86,8 @@ type talkView struct {
 	Steps    []string `json:"steps,omitempty"`
 	Answered string   `json:"answered"`
 	Detail   string   `json:"detail,omitempty"`
+	Chosen   string   `json:"chosen,omitempty"`
+	Hidden   []string `json:"hidden,omitempty"`
 }
 
 type actionView struct {
@@ -250,6 +252,7 @@ func viewOf(section module.Section, content module.Content) sectionView {
 		view.Talks = append(view.Talks, talkView{
 			ID: talk.ID, Title: talk.Title, At: cellOf(talk.At), Marks: talk.Marks,
 			Asked: talk.Asked, Steps: talk.Steps, Answered: talk.Answered, Detail: talk.Detail,
+			Chosen: talk.Chosen, Hidden: talk.Hidden,
 		})
 	}
 

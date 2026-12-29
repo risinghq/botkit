@@ -105,6 +105,10 @@ type Talk struct {
 	Answered string
 	// Detail is for who looks for a cause, such as the time and the cost.
 	Detail string
+	// Chosen is the label of the row action that the operator took on it, or "".
+	Chosen string
+	// Hidden are the labels of the row actions that would do nothing for it.
+	Hidden []string
 }
 
 // Action is a button.

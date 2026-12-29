@@ -55,7 +55,7 @@ func (q *Queries) AddAnswer(ctx context.Context, arg AddAnswerParams) error {
 }
 
 const answersSince = `-- name: AnswersSince :many
-SELECT id, chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at, wording FROM azumi_answers WHERE at >= ?1 ORDER BY id
+SELECT id, chat, message, version, model, asker, question, used, answer, failure, took, micros, searches, at, wording, verdict FROM azumi_answers WHERE at >= ?1 ORDER BY id
 `
 
 func (q *Queries) AnswersSince(ctx context.Context, since int64) ([]Answer, error) {
@@ -83,6 +83,7 @@ func (q *Queries) AnswersSince(ctx context.Context, since int64) ([]Answer, erro
 			&i.Searches,
 			&i.At,
 			&i.Wording,
+			&i.Verdict,
 		); err != nil {
 			return nil, err
 		}
@@ -104,6 +105,23 @@ DELETE FROM azumi_answers WHERE at < ?1
 func (q *Queries) DropAnswersBefore(ctx context.Context, before int64) error {
 	_, err := q.db.ExecContext(ctx, dropAnswersBefore, before)
 	return err
+}
+
+const judgeAnswer = `-- name: JudgeAnswer :execrows
+UPDATE azumi_answers SET verdict = ?1 WHERE id = ?2
+`
+
+type JudgeAnswerParams struct {
+	Verdict int64
+	ID      int64
+}
+
+func (q *Queries) JudgeAnswer(ctx context.Context, arg JudgeAnswerParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, judgeAnswer, arg.Verdict, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const removeAnswersOf = `-- name: RemoveAnswersOf :exec
