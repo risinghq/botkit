@@ -3,6 +3,7 @@ package module
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -13,8 +14,14 @@ import (
 	"github.com/risinghq/botkit/module/internal/tables"
 )
 
-// keepNames is how long the names of a community are not asked for again.
-const keepNames = 10 * time.Minute
+const (
+	// keepNames is how long the names of a community are not asked for again.
+	keepNames = 10 * time.Minute
+	// askAgain is that time after the service did not answer.
+	askAgain = 30 * time.Second
+	// askTimeout bounds how long a page waits for the names of one community.
+	askTimeout = 10 * time.Second
+)
 
 // Visit is the operator looking at the website. It turns the addresses that a
 // module keeps into names.
@@ -172,11 +179,16 @@ func (d *directory) community(ctx context.Context, transport messaging.Transport
 		return known
 	}
 
-	known = community{chats: map[messaging.Address]string{}, until: time.Now().Add(keepNames)}
+	// The names serve the next visit too, so the operator leaving the page does
+	// not stop the question.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), askTimeout)
+	defer cancel()
 
-	service, err := messaging.CommunityAt(transport, address)
-	if err == nil {
-		known.ask(ctx, service, address)
+	err := known.ask(ctx, transport, address)
+
+	known.until = time.Now().Add(keepNames)
+	if err != nil {
+		known.until = time.Now().Add(askAgain)
 	}
 
 	d.communities[address] = known
@@ -184,25 +196,34 @@ func (d *directory) community(ctx context.Context, transport messaging.Transport
 	return known
 }
 
-func (c *community) ask(ctx context.Context, service messaging.Community, address messaging.Address) {
-	name, err := service.CommunityName(ctx, address)
-	if err == nil {
+// ask leaves the names it had where the service does not answer.
+func (c *community) ask(ctx context.Context, transport messaging.Transport, address messaging.Address) error {
+	service, err := messaging.CommunityAt(transport, address)
+	if err != nil {
+		return fmt.Errorf("find the service of a chat: %w", err)
+	}
+
+	name, nameErr := service.CommunityName(ctx, address)
+	if nameErr == nil {
 		c.name = name
 	}
 
 	channels, ok := service.(messaging.Channels)
 	if !ok {
-		return
+		return nameErr //nolint:wrapcheck // only whether it failed matters.
 	}
 
-	chats, err := channels.ListChannels(ctx, address)
-	if err != nil {
-		return
+	chats, chatsErr := channels.ListChannels(ctx, address)
+	if chatsErr != nil {
+		return errors.Join(nameErr, chatsErr)
 	}
 
+	c.chats = make(map[messaging.Address]string, len(chats))
 	for _, chat := range chats {
 		c.chats[chat.Address] = chat.Name
 	}
+
+	return nameErr //nolint:wrapcheck // only whether it failed matters.
 }
 
 // short is what people know of an address: a number.

@@ -210,6 +210,8 @@ func (s *site) fail(writer http.ResponseWriter, request *http.Request, err error
 	refusal, refused := errors.AsType[*messaging.RefusalError](err)
 
 	switch {
+	case errors.Is(request.Context().Err(), context.Canceled):
+		// The operator left the page before the answer, so nothing is wrong.
 	case refused:
 		s.send(writer, request, http.StatusUnprocessableEntity, failure{Error: refusal.Text})
 	case errors.Is(err, errNotFound), errors.Is(err, module.ErrNoFeature):

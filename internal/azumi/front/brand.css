@@ -73,6 +73,17 @@
   --accent-fill: light-dark(var(--curtain), #8fa3ee);
   --accent-fill-hover: light-dark(#1d3273, #a7b7f3);
 
+  /* The build of the dashboard works these out from its own hue, so another hue
+     does not reach them. */
+  --accent-soft: light-dark(#efe3d3, #262d58);
+  --accent-5: light-dark(#d5daee, #333d72);
+  --accent-9: var(--accent-fill);
+  --accent-11: var(--accent);
+  --focus: var(--accent-fill);
+  --surface-active: light-dark(#f0e4d2, #2a3160);
+  --chart-1: var(--accent-fill);
+  --chart-context: light-dark(#d3c3ae, #4a5183);
+
   /* What stands beside the sign-in. */
   --sign-in-scene:
     url("/front/shop.webp") 50% 100% / cover no-repeat, var(--sky);
