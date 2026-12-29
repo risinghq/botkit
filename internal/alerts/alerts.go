@@ -1,6 +1,5 @@
-// Package alerts tells the operator's phone when something is wrong with the bot.
-// The alerts go through ntfy and hold counts only, never what people wrote, who or
-// where.
+// Package alerts tells the operator when something is wrong with the bot, by mail or
+// in the ntfy app. The alerts hold counts only, never what people wrote, who or where.
 package alerts
 
 import (
@@ -17,6 +16,7 @@ import (
 
 	"github.com/risinghq/botkit/internal/alerts/internal/tables"
 	"github.com/risinghq/botkit/internal/record"
+	"github.com/risinghq/botkit/module"
 )
 
 const (
@@ -54,8 +54,10 @@ type Diagnose func(ctx context.Context, from, until time.Time) (record.Health, e
 type Options struct {
 	// Bot names the bot in the alerts.
 	Bot string
-	// Service is the address of the ntfy server.
+	// Service is the address of the ntfy server or the mail service.
 	Service string
+	// Token opens the mail service. It is empty for an ntfy server.
+	Token string
 	// Site is the address of the bot's website, or empty.
 	Site     string
 	Diagnose Diagnose
@@ -81,7 +83,12 @@ func Open(ctx context.Context, database *sql.DB, options Options) (*Watch, error
 		return nil, fmt.Errorf("create the table of the alerts: %w", err)
 	}
 
-	return &Watch{Options: options, queries: tables.New(database), service: newService(options.Service)}, nil
+	err = module.AddColumn(ctx, database, "alerts", "email", "TEXT NOT NULL DEFAULT ''")
+	if err != nil {
+		return nil, fmt.Errorf("update the table of the alerts: %w", err)
+	}
+
+	return &Watch{Options: options, queries: tables.New(database), service: newService(options.Service, options.Token)}, nil
 }
 
 // Run looks until ctx is done. A bot that waits for the operator to connect it needs
@@ -140,7 +147,7 @@ func (w *Watch) connection(ctx context.Context, state *tables.Alert, health reco
 
 	switch {
 	case !health.IsOnline && health.Offline >= patience && state.OfflineTold == 0:
-		err := w.send(ctx, state.Topic, alert{
+		err := w.send(ctx, state, alert{
 			Title: "is not connected", Priority: priorityHigh, Click: pageOverview,
 			Message: "It cannot read or answer messages. Open Overview on its website, which says how to connect the account again.",
 		})
@@ -150,7 +157,7 @@ func (w *Watch) connection(ctx context.Context, state *tables.Alert, health reco
 
 		state.OfflineTold = 1
 	case health.IsOnline && (state.OfflineTold != 0 || wasDown):
-		err := w.send(ctx, state.Topic, alert{
+		err := w.send(ctx, state, alert{
 			Title: "works again", Priority: priorityNormal, Click: pageOverview, Message: "It is connected.",
 		})
 		if err != nil {
@@ -171,7 +178,7 @@ func (w *Watch) beat(ctx context.Context, state *tables.Alert, health record.Hea
 		return nil
 	}
 
-	err := w.send(ctx, state.Topic, alert{
+	err := w.send(ctx, state, alert{
 		Title: "is down", Priority: priorityHigh, Click: pageOverview,
 		Message: "It stopped, or its computer is off or has no internet. It answers nobody until it runs again.",
 		Delay:   fmt.Sprintf("%dm", int(downAfter.Minutes())), Sequence: downAlert,
@@ -190,7 +197,7 @@ func (w *Watch) trouble(ctx context.Context, state *tables.Alert, health record.
 		return nil
 	}
 
-	err := w.send(ctx, state.Topic, alert{
+	err := w.send(ctx, state, alert{
 		Title: "needs a look", Priority: priorityNormal, Click: pageReport,
 		Message: strings.Join(health.Troubles, "\n") + "\nOpen Report on its website.",
 	})
@@ -205,8 +212,8 @@ func (w *Watch) trouble(ctx context.Context, state *tables.Alert, health record.
 
 // send completes message, whose title lacks the name of the bot and whose click is a
 // page of the website.
-func (w *Watch) send(ctx context.Context, topic string, message alert) error {
-	message.Topic = topic
+func (w *Watch) send(ctx context.Context, state *tables.Alert, message alert) error {
+	message.Topic, message.Email = state.Topic, state.Email
 	message.Title = strings.ToUpper(w.Bot[:1]) + w.Bot[1:] + " " + message.Title
 
 	if w.Site == "" {
@@ -218,7 +225,8 @@ func (w *Watch) send(ctx context.Context, topic string, message alert) error {
 	return w.service.send(ctx, message)
 }
 
-// state is the row of the table, if the alerts are on.
+// state is the row of the table, if the alerts are on. A row from before the bot
+// changed between the app and mail counts as off, as it lacks where to send them.
 func (w *Watch) state(ctx context.Context) (state tables.Alert, isOn bool, err error) {
 	state, err = w.queries.Get(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -229,7 +237,7 @@ func (w *Watch) state(ctx context.Context) (state tables.Alert, isOn bool, err e
 		return tables.Alert{}, false, fmt.Errorf("read the state of the alerts: %w", err)
 	}
 
-	return state, true, nil
+	return state, (state.Email != "") == w.byMail(), nil
 }
 
 func (w *Watch) save(ctx context.Context, state tables.Alert) error {

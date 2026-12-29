@@ -167,7 +167,8 @@ listed with the name of it.
 | `BOTKIT_HTTP_ADDR`     | none              | Address to open it at, such as `127.0.0.1:8080`. Empty opens none.     |
 | `BOTKIT_SITE_PASSWORD` | made              | The password, at least 16 characters. Without one, the bot makes it.   |
 | `BOTKIT_HTTP_URL`      | none              | Where the web reaches that address, such as `https://bot.example.org`. |
-| `BOTKIT_ALERTS_URL`    | `https://ntfy.sh` | The ntfy server that takes the [alerts](running.md#alerts).            |
+| `BOTKIT_ALERTS_URL`    | `https://ntfy.sh` | The ntfy server or mail service for the [alerts](running.md#alerts).   |
+| `BOTKIT_ALERTS_TOKEN`  | none              | Token of the [mail service](running.md#alerts-by-mail). ntfy has none. |
 
 The connection is not encrypted, so keep the address on `127.0.0.1`. To reach it
 from elsewhere, put a proxy or a tunnel that adds TLS in front, and set

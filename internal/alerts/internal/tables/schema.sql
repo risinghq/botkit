@@ -10,5 +10,7 @@ CREATE TABLE IF NOT EXISTS alerts (
     -- offline_told is 1 from the alert that the bot has no connection until it has one.
     offline_told INTEGER NOT NULL DEFAULT 0,
     -- beat_at is when the bot last put off the alert that it is down.
-    beat_at INTEGER NOT NULL DEFAULT 0
+    beat_at INTEGER NOT NULL DEFAULT 0,
+    -- email is the address that gets the alerts, or '' when they go to the ntfy app.
+    email TEXT NOT NULL DEFAULT ''
 );

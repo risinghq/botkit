@@ -47,13 +47,19 @@ type phone struct {
 	topics chan string
 }
 
-func newPhone(t *testing.T) *phone {
+func newPhone(t *testing.T, isMail bool) *phone {
 	t.Helper()
 
 	const room = 100
 
 	service := &phone{got: make(chan string, room), topics: make(chan string, room)}
-	service.Server = httptest.NewServer(service)
+
+	var handler http.Handler = service
+	if isMail {
+		handler = mailService(service)
+	}
+
+	service.Server = httptest.NewServer(handler)
 	t.Cleanup(service.Close)
 
 	return service
@@ -128,10 +134,17 @@ type kit struct {
 func newKit(t *testing.T) *kit {
 	t.Helper()
 
-	bot := &kit{phone: newPhone(t)}
+	return newKitWith(t, "")
+}
+
+// newKitWith gives the bot the token of a mail service, or none for the app.
+func newKitWith(t *testing.T, token string) *kit {
+	t.Helper()
+
+	bot := &kit{phone: newPhone(t, token != "")}
 
 	watch, err := alerts.Open(t.Context(), newStore(t), alerts.Options{
-		Bot: "kit", Service: bot.phone.URL, Site: "https://kit.example.org",
+		Bot: "kit", Service: bot.phone.URL, Token: token, Site: "https://kit.example.org",
 		Diagnose: func(_ context.Context, from, _ time.Time) (record.Health, error) {
 			bot.from = from
 
@@ -173,10 +186,14 @@ func newStore(t *testing.T) *sql.DB {
 
 // press runs the button label of the page.
 func (k *kit) press(ctx context.Context, label string, now time.Time) error {
+	return k.submit(ctx, label, `{}`, now)
+}
+
+func (k *kit) submit(ctx context.Context, label, input string, now time.Time) error {
 	actions := k.page[0].Actions
 	index := slices.IndexFunc(actions, func(action module.Action) bool { return action.Label == label })
 
-	_, err := actions[index].Run.Submit(ctx, module.Visit{Now: now}, "", json.RawMessage(`{}`))
+	_, err := actions[index].Run.Submit(ctx, module.Visit{Now: now}, "", json.RawMessage(input))
 
 	return err
 }

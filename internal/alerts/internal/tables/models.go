@@ -11,4 +11,5 @@ type Alert struct {
 	TroubleAt   int64
 	OfflineTold int64
 	BeatAt      int64
+	Email       string
 }
