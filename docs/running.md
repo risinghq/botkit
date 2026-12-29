@@ -61,11 +61,14 @@ bot report      # the last 6 hours
 bot report 48h  # up to 336h
 ```
 
-Every bot has `report`. It begins with what needs a look: crashes, messages the
-bot took and never finished, failed answers, errors, and time without a
-connection. Then come the messages, the calls to the model with their cost, the
-connection, a line for each build that ran, and the warnings and errors with how
-often each came.
+The website shows the same on the page **Report**, for the last hour up to the
+last 14 days, and says what to do about each problem.
+
+The report begins with what needs a look: crashes, messages the bot took and
+never finished, failed or slow answers, errors, and time without a connection.
+Then come the messages, the calls to the model with their cost, the connection,
+a line for each build that ran, and the warnings and errors with how often each
+came.
 
 The bot keeps this record in its database for 14 days, across restarts and
 updates. It holds the log from level `info` up and the times of each message the

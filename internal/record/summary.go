@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -78,6 +79,12 @@ func (t *tally) percentile(share float64) time.Duration {
 	return t.waits[int(share*float64(len(t.waits)-1))]
 }
 
+// name is the version, short enough for a table.
+func (t *tally) name() string { return t.version[:min(len(t.version), longVersion)] }
+
+// callCost is what a call of the model cost on average, in dollars.
+func (t *tally) callCost() float64 { return t.dollars / float64(max(t.asked, 1)) }
+
 // problem is a warning or an error, with how often it came.
 type problem struct {
 	level string
@@ -88,6 +95,14 @@ type problem struct {
 	last   time.Time
 }
 
+func (p *problem) String() string {
+	if p.detail == "" {
+		return p.name
+	}
+
+	return p.name + ": " + strings.ReplaceAll(p.detail, "\n", "; ")
+}
+
 // lostMessage is a message that the bot took and never finished.
 type lostMessage struct {
 	at      time.Time
@@ -96,6 +111,10 @@ type lostMessage struct {
 
 type summary struct {
 	from, to time.Time
+	// isEmpty is a record without entries, and isCut one that begins after the
+	// period does.
+	isEmpty, isCut bool
+
 	total    tally
 	versions []*tally
 	starts   int

@@ -9,6 +9,7 @@ import (
 	"github.com/risinghq/botkit/botkittest"
 	"github.com/risinghq/botkit/internal/aitest"
 	"github.com/risinghq/botkit/internal/azumi"
+	"github.com/risinghq/botkit/module"
 )
 
 // reviewed opens a group, and returns what the operator reads of the answers since
@@ -56,6 +57,44 @@ func TestTheOperatorReviewsAnswersAndFailures(t *testing.T) {
 		"3 answers since", "2 of them marked", "ana in ", "Q  when is lunch?", "A  At noon.",
 		"Q  and dinner?", "!  failed: ask the model", "luis in ", "!  long: 599 characters")
 	contains(t, read(room.Now().Add(time.Hour)), "0 answers since")
+}
+
+func TestTheWebsiteShowsTheAnswersOfADay(t *testing.T) {
+	t.Parallel()
+
+	const (
+		page    = "answers"
+		section = "What people asked"
+	)
+
+	room, model, _ := reviewed(t)
+	if empty := room.Page(page, section); len(empty.Talks) > 0 || empty.Empty == "" {
+		t.Errorf("before any question the page shows %+v, want only a text that says so", empty)
+	}
+
+	model.Next(aitest.Says("At noon."), aitest.Fails())
+	room.Write(ana, tag+" when is lunch?")
+	room.Write(ana, tag+" and dinner?")
+
+	talks := room.Page(page, section).Talks
+	if len(talks) != 2 {
+		t.Fatalf("the page shows %d answers, want 2", len(talks))
+	}
+
+	newest, oldest := talks[0], talks[1]
+	if newest.Asked != "and dinner?" || len(newest.Marks) == 0 {
+		t.Errorf("the first is %+v, want the failed one with a mark", newest)
+	}
+
+	if oldest.Asked != "when is lunch?" || oldest.Answered != "At noon." || len(oldest.Marks) > 0 {
+		t.Errorf("the last is %+v, want the good one without a mark", oldest)
+	}
+
+	room.SkipAhead(module.DefaultPeriod + time.Hour)
+
+	if late := room.Page(page, section).Talks; len(late) > 0 {
+		t.Errorf("a day later the page still shows %+v", late)
+	}
 }
 
 func TestAnswersForReviewOutliveTheConversationButNotAReset(t *testing.T) {

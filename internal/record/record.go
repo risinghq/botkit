@@ -16,7 +16,6 @@ import (
 	"github.com/risinghq/botkit/internal/bot"
 	"github.com/risinghq/botkit/internal/record/internal/tables"
 	"github.com/risinghq/botkit/messaging"
-	"github.com/risinghq/botkit/module"
 )
 
 //go:embed internal/tables/schema.sql
@@ -119,21 +118,13 @@ func (b *Book) Record(ctx context.Context, name string, attrs ...slog.Attr) {
 	}
 }
 
-// Module deletes the entries that are old.
-func (b *Book) Module(context.Context, module.Host) (module.Module, error) {
-	return module.Module{
-		Jobs: []module.Job{{
-			Name: "forget the old record", Every: pruneEvery, Always: true,
-			Run: func(ctx context.Context, _ messaging.Transport, now time.Time) error {
-				err := b.queries.DropBefore(ctx, now.Add(-Keep).UnixMilli())
-				if err != nil {
-					return fmt.Errorf("delete the old record: %w", err)
-				}
+func (b *Book) prune(ctx context.Context, _ messaging.Transport, now time.Time) error {
+	err := b.queries.DropBefore(ctx, now.Add(-Keep).UnixMilli())
+	if err != nil {
+		return fmt.Errorf("delete the old record: %w", err)
+	}
 
-				return nil
-			},
-		}},
-	}, nil
+	return nil
 }
 
 // add leaves an entry for the writer.

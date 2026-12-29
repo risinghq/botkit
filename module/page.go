@@ -21,6 +21,9 @@ type Section struct {
 	About string
 	// Read returns what the section shows now.
 	Read func(ctx context.Context, visit Visit) (Content, error)
+	// LooksBack lets the operator choose how far back the section looks, which Read
+	// finds in Visit.From.
+	LooksBack bool
 	// Picture returns the picture of a row, for a section that shows its rows as
 	// pictures. Nil shows them as a table.
 	Picture func(ctx context.Context, row string) (messaging.Image, error)
@@ -38,7 +41,10 @@ type Content struct {
 	// Columns are the titles of the cells of Rows.
 	Columns []string
 	Rows    []Row
-	// Empty is what to say while there are no rows, such as how to add the first.
+	// Talks are conversations to read.
+	Talks []Talk
+	// Empty is what to say while there are no rows or talks, such as how to add the
+	// first.
 	Empty string
 	// Values fill the forms of the Actions in, by the names of their fields.
 	Values map[string]any
@@ -77,6 +83,23 @@ type Row struct {
 	Cells []any
 	// Values fill the form of a row action in, by the names of its fields.
 	Values map[string]any
+}
+
+// Talk is a question to the bot and what came of it.
+type Talk struct {
+	// ID is unique in the section.
+	ID string
+	// Title says who asked and where.
+	Title string
+	At    time.Time
+	// Marks say why the operator should look at it. Most have none.
+	Marks []string
+	Asked string
+	// Steps are what the bot did before it answered.
+	Steps    []string
+	Answered string
+	// Detail is for who looks for a cause, such as the time and the cost.
+	Detail string
 }
 
 // Action is a button.

@@ -265,7 +265,7 @@ func Build(ctx context.Context, host Host, parts ...New) (Built, error) {
 		App: all.app, Jobs: all.jobs, Hooks: all.hooks, Switches: switches, Close: all.close,
 		Pages: all.pages, Glances: all.glances, Front: all.front, Carrier: &all.carrier,
 		Visit: func(transport messaging.Transport, now time.Time) Visit {
-			return Visit{Transport: transport, Now: now, directory: directory}
+			return Visit{Transport: transport, Now: now, From: now.Add(-DefaultPeriod), directory: directory}
 		},
 	}, nil
 }

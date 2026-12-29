@@ -247,8 +247,7 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 		{
 			name: "the overview", method: http.MethodGet, path: home, status: http.StatusOK,
 			has: `{"accounts":[{"service":"WhatsApp","name":"Kit","handle":"+51900000000","connected":true}],` +
-				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true}],"missing":[],` +
-				`"activity":{"hours":[],"chats":[]}}`,
+				`"glances":[{"feature":"notes","figures":[{"label":"Notes","value":"1"}],"page":true},{"feature":"report",`,
 		},
 		{name: "the page", method: http.MethodGet, path: page, status: http.StatusOK, has: `"cells":["Buy bread",{"at":"2026-05-04T10:00:00Z"}]`},
 		{
@@ -272,13 +271,17 @@ func TestTheWebsiteLetsOnlyItsOperatorSeeAndChangeTheBot(t *testing.T) {
 		{name: "a filled form", method: http.MethodPost, path: add, body: `{"input":{"text":"Call Ana","size":"big"}}`, status: http.StatusOK, has: "Added."},
 		{name: "an action on a row", method: http.MethodPost, path: remove, body: `{"row":"1","input":{}}`, status: http.StatusOK, has: "Done."},
 		{name: "both show", method: http.MethodGet, path: page, status: http.StatusOK, has: "Call Ana", lacks: "Buy bread"},
+		{name: "a page that looks back", method: http.MethodGet, path: "/site/pages/report?hours=6", status: http.StatusOK, has: `"period":6`},
+		{name: "not as far as asked", method: http.MethodGet, path: "/site/pages/report?hours=9000", status: http.StatusNotFound},
+		{name: "nor for no number", method: http.MethodGet, path: "/site/pages/report?hours=long", status: http.StatusNotFound},
+		{name: "a page that does not", method: http.MethodGet, path: page, status: http.StatusOK, lacks: `"period"`},
 		{name: "an unknown action", method: http.MethodPost, path: page + "/All%20notes/Burn", body: `{"input":{}}`, status: http.StatusNotFound},
 
 		{name: "a session opens no hook", method: http.MethodPost, path: app, status: http.StatusUnauthorized},
 		{name: "its token does", method: http.MethodPost, path: app, headers: []string{"Authorization", "Bearer " + hookToken}, status: http.StatusOK, has: "noted"},
 		{name: "switch it off", method: http.MethodPut, path: "/site/features/notes", body: off, status: http.StatusOK, has: `"on":false`},
 		{name: "the hook is gone", method: http.MethodPost, path: app, headers: []string{"Authorization", "Bearer " + hookToken}, status: http.StatusNotFound},
-		{name: "and its figures", method: http.MethodGet, path: home, status: http.StatusOK, has: `"glances":[]`},
+		{name: "and its figures", method: http.MethodGet, path: home, status: http.StatusOK, has: `"glances":[{"feature":"report"`},
 		{name: "the page stays", method: http.MethodGet, path: page, status: http.StatusOK, has: "Call Ana"},
 		{name: "an unknown feature", method: http.MethodPut, path: "/site/features/nothing", body: off, status: http.StatusNotFound},
 

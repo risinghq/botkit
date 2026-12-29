@@ -24,6 +24,7 @@ import {
 } from "./api.ts";
 import { ActionDialog } from "./ActionDialog.tsx";
 import { DayBars } from "./DayBars.tsx";
+import { Talks } from "./Talks.tsx";
 import { reason, shown, sortable } from "./words.ts";
 import "./SectionView.css";
 
@@ -112,6 +113,9 @@ export function SectionView(props: {
       </Show>
 
       <Switch>
+        <Match when={props.section.talks}>
+          {(talks) => <Talks label={props.section.title} talks={talks()} />}
+        </Match>
         <Match when={props.section.rows.length === 0}>
           <Show when={props.section.empty}>
             <p class="part-empty">{props.section.empty}</p>

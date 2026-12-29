@@ -118,6 +118,20 @@ export type Field = {
   optional?: boolean;
 };
 
+/** A question to the bot and what came of it. */
+export type Talk = {
+  id: string;
+  title: string;
+  at: { at: string };
+  /** Why the operator should look at it. */
+  marks?: string[];
+  asked: string;
+  /** What the bot did before it answered. */
+  steps?: string[];
+  answered: string;
+  detail?: string;
+};
+
 export type Action = { label: string; confirm?: string; fields: Field[] };
 
 export type Section = {
@@ -127,6 +141,7 @@ export type Section = {
   days?: Days;
   columns?: string[];
   rows: Row[];
+  talks?: Talk[];
   empty?: string;
   pictures?: boolean;
   /** What the forms of the actions start with. */
@@ -137,7 +152,14 @@ export type Section = {
 
 export type Chat = { address: string; name: string };
 
-export type Page = { sections: Section[]; chats?: Chat[] };
+export type Page = {
+  sections: Section[];
+  chats?: Chat[];
+  /** How many hours back the page can look. Absent when it shows only now. */
+  periods?: number[];
+  /** How many hours back it looks. */
+  period?: number;
+};
 
 export type Cargo = { chats: Chat[]; stays: { title: string; why: string }[] };
 
@@ -195,8 +217,12 @@ export const stopLinking = () => ask<Linking>("DELETE", "link");
 
 export const connectAgain = () => ask("POST", "connect");
 
-export const getPage = (feature: string) =>
-  ask<Page>("GET", `pages/${part(feature)}`);
+/** Without hours, a page that looks back chooses them. */
+export const getPage = (feature: string, hours?: number) =>
+  ask<Page>(
+    "GET",
+    `pages/${part(feature)}${hours === undefined ? "" : `?hours=${hours}`}`,
+  );
 
 export const signIn = (proof: { password: string } | { link: string }) =>
   ask("POST", "session", proof);

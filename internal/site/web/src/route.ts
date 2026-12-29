@@ -13,6 +13,15 @@ export const FEATURES = `${HOME}/features`;
 /** Where the operator chooses the chats of the bot, which is a feature too. */
 export const CHATS = `${FEATURES}/chats`;
 
+/** What people asked and what the bot answered. */
+export const ANSWERS = `${FEATURES}/answers`;
+
+/** What went wrong lately. */
+export const REPORT = `${FEATURES}/report`;
+
+/** The features with a place of their own in the navigation. */
+export const PROMOTED = [CHATS, ANSWERS, REPORT];
+
 const [path, setPath] = createSignal(location.pathname);
 
 let link = location.hash.startsWith("#link.") ? location.hash.slice(1) : "";
@@ -51,7 +60,7 @@ export const linkToSettings = (group: string) =>
 
 /** The place in the navigation that the open screen belongs to. */
 export const place = () =>
-  [CHATS, FEATURES, SETTINGS, MOVE].find(
+  [...PROMOTED, FEATURES, SETTINGS, MOVE].find(
     (one) => path() === one || path().startsWith(`${one}/`),
   ) ?? HOME;
 

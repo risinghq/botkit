@@ -17,6 +17,7 @@ type reviewStore struct{ tables *tables.Store }
 
 // given is an answer of the model, or its failure.
 type given struct {
+	id             int64
 	chat           messaging.Address
 	message        string
 	version, model string
@@ -51,7 +52,7 @@ func (s reviewStore) since(ctx context.Context, from time.Time) ([]given, error)
 
 	return each(rows, func(row *tables.Answer) given {
 		return given{
-			chat: row.Chat, message: row.Message, version: row.Version, model: row.Model,
+			id: row.ID, chat: row.Chat, message: row.Message, version: row.Version, model: row.Model,
 			exchange: ai.Exchange{
 				Question: ai.Question{At: time.Unix(row.At, 0), From: row.Asker, Text: row.Question},
 				Used:     row.Used, Answer: row.Answer,

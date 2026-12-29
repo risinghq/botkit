@@ -151,15 +151,22 @@ func (g *given) String() string {
 
 	add("Q", asked.Text)
 
-	for _, made := range g.exchange.Used {
-		if made.Searched != "" {
-			add("+", "searched the web: "+made.Searched)
-		} else {
-			add("+", made.Tool+" "+string(made.Input))
-		}
+	for _, step := range g.steps() {
+		add("+", step)
 	}
 
 	add("A", g.exchange.Answer)
 
 	return strings.Join(lines, "\n")
+}
+
+// steps are what the model used before it answered.
+func (g *given) steps() []string {
+	return each(g.exchange.Used, func(made *ai.Use) string {
+		if made.Searched != "" {
+			return "searched the web: " + made.Searched
+		}
+
+		return made.Tool + " " + string(made.Input)
+	})
 }

@@ -9,7 +9,6 @@ import (
 	"io"
 	"maps"
 	"slices"
-	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -82,17 +81,27 @@ func report(ctx context.Context, database *sql.DB, out io.Writer, from, now time
 		return err
 	}
 
-	queries := tables.New(database)
+	found, err := load(ctx, tables.New(database), from, now)
+	if err != nil {
+		return err
+	}
 
+	page := &page{Writer: tabwriter.NewWriter(out, 0, 0, columnGap, ' ', 0)}
+	page.write(found)
+
+	return errors.Join(page.err, page.Flush())
+}
+
+// load works out what happened from one time to another. A record that begins
+// later makes the period shorter.
+func load(ctx context.Context, queries *tables.Queries, from, until time.Time) (*summary, error) {
 	first, err := queries.First(ctx)
 	if err != nil {
-		return fmt.Errorf("read the start of the record: %w", err)
+		return nil, fmt.Errorf("read the start of the record: %w", err)
 	}
 
 	if first == 0 {
-		_, err = fmt.Fprintln(out, "The record is empty. It begins when the bot starts.")
-
-		return err //nolint:wrapcheck // the output is the operator's terminal.
+		return &summary{from: from, to: until, isEmpty: true, isOnline: true}, nil
 	}
 
 	begins := time.UnixMilli(first)
@@ -104,15 +113,13 @@ func report(ctx context.Context, database *sql.DB, out io.Writer, from, now time
 
 	entries, before, err := read(ctx, queries, from)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	found := summarize(entries, before, from, now)
+	found := summarize(entries, before, from, until)
+	found.isCut = isCut
 
-	page := &page{Writer: tabwriter.NewWriter(out, 0, 0, columnGap, ' ', 0)}
-	page.write(&found, isCut)
-
-	return errors.Join(page.err, page.Flush())
+	return &found, nil
 }
 
 // read returns the entries since from, and the last event about the connection
@@ -161,10 +168,16 @@ func (p *page) linef(format string, values ...any) {
 	}
 }
 
-func (p *page) write(found *summary, isCut bool) {
+func (p *page) write(found *summary) {
+	if found.isEmpty {
+		p.linef("The record is empty. It begins when the bot starts.")
+
+		return
+	}
+
 	p.linef("From %s to %s", found.from.Format(clockLayout), found.to.Format(clockLayout+" MST"))
 
-	if isCut {
+	if found.isCut {
 		p.linef("The record begins only then.")
 	}
 
@@ -179,7 +192,7 @@ func (p *page) findings(found *summary) {
 
 	needs := findings(found)
 	for _, need := range needs {
-		p.linef("- %s", need)
+		p.linef("- %s", need.what)
 	}
 
 	if len(needs) == 0 {
@@ -187,13 +200,16 @@ func (p *page) findings(found *summary) {
 	}
 }
 
-// findings are what the operator should look into, worst first.
-func findings(found *summary) []string {
-	var needs []string
+// finding is something that the operator should look into.
+type finding struct{ what, todo string }
 
-	when := func(is bool, format string, values ...any) {
+// findings are what went wrong, worst first.
+func findings(found *summary) []finding {
+	var needs []finding
+
+	whenf := func(is bool, todo, format string, values ...any) {
 		if is {
-			needs = append(needs, fmt.Sprintf(format, values...))
+			needs = append(needs, finding{what: fmt.Sprintf(format, values...), todo: todo})
 		}
 	}
 
@@ -207,13 +223,20 @@ func findings(found *summary) []string {
 
 	slow := found.total.percentile(nearly)
 
-	when(!found.isOnline, "The bot is not connected now.")
-	when(found.crashes > 0, "Runs that ended without a clean stop: %d.", found.crashes)
-	when(len(found.lost) > 0, "Messages the bot took and never finished: %d.", len(found.lost))
-	when(found.total.failed > 0, "Messages whose answer failed: %d of %d.", found.total.failed, found.total.accepted)
-	when(errorCount > 0, "Errors in the log: %d.", errorCount)
-	when(found.offline >= longOffline, "Time without a connection: %v.", found.offline.Round(time.Second))
-	when(slow >= slowAnswer, "One message in 20 took %s or longer.", seconds(slow))
+	whenf(!found.isOnline, "Open Overview. It says how to connect the account again.",
+		"The bot is not connected now.")
+	whenf(found.crashes > 0, "Read the end of the bot's log before each start.",
+		"Runs that ended without a clean stop: %d.", found.crashes)
+	whenf(len(found.lost) > 0, "Ask people to send them again.",
+		"Messages the bot took and never finished: %d.", len(found.lost))
+	whenf(found.total.failed > 0, "Look for the cause under Warnings and errors.",
+		"Messages whose answer failed: %d of %d.", found.total.failed, found.total.accepted)
+	whenf(errorCount > 0, "Read them under Warnings and errors.",
+		"Errors in the log: %d.", errorCount)
+	whenf(found.offline >= longOffline, "Check the internet connection of the computer that runs the bot.",
+		"Time without a connection: %v.", found.offline.Round(time.Second))
+	whenf(slow >= slowAnswer, "Compare the versions below. A slow model or search is the usual cause.",
+		"One message in 20 took %s or longer.", seconds(slow))
 
 	return needs
 }
@@ -259,9 +282,9 @@ func (p *page) versions(versions []*tally) {
 	p.linef("build\ttaken\tfinished\tfailed\tmedian\t95%%\tcalls\tcost of a call")
 
 	for _, build := range versions {
-		p.linef("%s\t%d\t%d\t%d\t%s\t%s\t%d\t$%.5f", build.version[:min(len(build.version), longVersion)],
+		p.linef("%s\t%d\t%d\t%d\t%s\t%s\t%d\t$%.5f", build.name(),
 			build.accepted, build.done, build.failed, seconds(build.percentile(median)), seconds(build.percentile(nearly)),
-			build.asked, build.dollars/float64(max(build.asked, 1)))
+			build.asked, build.callCost())
 	}
 }
 
@@ -274,12 +297,7 @@ func (p *page) problems(problems []*problem) {
 	p.linef("level\ttimes\tlast\twhat")
 
 	for _, trouble := range problems {
-		what := trouble.name
-		if trouble.detail != "" {
-			what += ": " + strings.ReplaceAll(trouble.detail, "\n", "; ")
-		}
-
-		p.linef("%s\t%d\t%s\t%s", trouble.level, trouble.count, trouble.last.Format(clockLayout), what)
+		p.linef("%s\t%d\t%s\t%s", trouble.level, trouble.count, trouble.last.Format(clockLayout), trouble)
 	}
 }
 
