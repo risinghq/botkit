@@ -13,7 +13,11 @@ const (
 	KeyHTTPURL      = "BOTKIT_HTTP_URL"
 	KeyHTTPToken    = "BOTKIT_HTTP_TOKEN"    //nolint:gosec // the name of the setting, not a token.
 	KeySitePassword = "BOTKIT_SITE_PASSWORD" //nolint:gosec // the name of the setting, not a password.
+	KeyAlertsURL    = "BOTKIT_ALERTS_URL"
 )
+
+// defaultAlerts is the public server of ntfy.
+const defaultAlerts = "https://ntfy.sh"
 
 // MinSecret is the least characters of a token or a password nobody can guess.
 const MinSecret = 16
@@ -37,12 +41,15 @@ type HTTP struct {
 	Token string
 	// Password opens the website. It is empty when the operator has not set one.
 	Password string
+	// Alerts is the ntfy server that takes the alerts of a bot with a website, without
+	// a slash at the end.
+	Alerts string
 }
 
 // HTTP reads the listener's settings, for a bot with hooks, a site or both. With
 // an address, hooks need their token. The value of a secret stays out of the error.
 func (e *Env) HTTP(hooks, site bool) HTTP {
-	cfg := HTTP{Addr: e.String(KeyHTTPAddr, ""), URL: e.webAddress(KeyHTTPURL)}
+	cfg := HTTP{Addr: e.String(KeyHTTPAddr, ""), URL: e.webAddress(KeyHTTPURL, "")}
 
 	if hooks {
 		cfg.Token = e.String(KeyHTTPToken, "")
@@ -52,6 +59,8 @@ func (e *Env) HTTP(hooks, site bool) HTTP {
 	}
 
 	if site {
+		cfg.Alerts = e.webAddress(KeyAlertsURL, defaultAlerts)
+
 		cfg.Password = e.String(KeySitePassword, "")
 		if cfg.Addr != "" && cfg.Password != "" {
 			e.checkSecret(KeySitePassword, cfg.Password)
@@ -68,8 +77,8 @@ func (e *Env) checkSecret(key, value string) {
 	}
 }
 
-func (e *Env) webAddress(key string) string {
-	value := strings.TrimRight(e.String(key, ""), "/")
+func (e *Env) webAddress(key, def string) string {
+	value := strings.TrimRight(e.String(key, def), "/")
 	if value == "" {
 		return ""
 	}

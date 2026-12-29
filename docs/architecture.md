@@ -38,6 +38,7 @@ mise exec -- go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...
 | [`internal/site`](../internal/site)             | The website of a bot: the sign-in, the switches and the pages of the modules.                                                                   |
 | [`internal/chosen`](../internal/chosen)         | The groups that the operator chooses on the website, for `BOTKIT_CHATS=website`.                                                                |
 | [`internal/record`](../internal/record)         | The record of what the bot did, and the subcommand `report`, which sums it up.                                                                  |
+| [`internal/alerts`](../internal/alerts)         | The alerts to the operator's phone, and their page on the website.                                                                              |
 | [`internal/stretch`](../internal/stretch)       | Making a key from the password of the website, for its sessions and the vault.                                                                  |
 | [`internal/config`](../internal/config)         | Typed environment settings. It collects every malformed value before anything is opened.                                                        |
 | [`internal/envfile`](../internal/envfile)       | `.env.example`, generated from the settings the bots read.                                                                                      |
@@ -192,6 +193,9 @@ One goroutine writes them, and a full queue drops an entry and counts it, so the
 record never holds up an answer. The subcommand `report` and the page of the
 website read the same summary. It finds the calls to the model and the
 unanswered messages by the words of their log lines, which every bot shares.
+`internal/alerts` asks the record every minute how the bot does, from the time
+its last alert covered. `internal/cli` runs it from before the bot connects
+until it stops, so it also works while the bot waits for its account.
 
 `messaging.Transport` is the boundary to the messaging service. `whatsapp`
 implements it over whatsmeow, `discord` over disgo, `telegram` over go-telegram,
@@ -466,6 +470,7 @@ module             module_places, module_settings, module_switches, module_peopl
                    module_vault
 internal/record    record_entries
 internal/inbox     inbox_messages
+internal/alerts    alerts
 internal/flow      user_state, conversation_history, voucher files in FLOW_VOUCHER_DIR
 internal/latex     latex_user_state
 features           the tables of each feature

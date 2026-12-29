@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sync"
 
+	"github.com/risinghq/botkit/internal/alerts"
 	"github.com/risinghq/botkit/internal/bot"
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/inbox"
@@ -148,6 +150,7 @@ type prepared struct {
 	// limiter is nil for a bot whose modules limit its users.
 	limiter *ratelimit.Limiter
 	book    *record.Book
+	watch   *alerts.Watch
 	// log also writes to the book.
 	log *slog.Logger
 }
@@ -169,14 +172,28 @@ func prepare(ctx context.Context, cfg configuration, log *slog.Logger) (prepared
 
 	log = slog.New(book.Handler(log.Handler()))
 
-	built, err := module.Build(ctx, host(cfg, log), append(slices.Clone(cfg.setup.Modules), book.Module, inbox.Module)...)
+	watch, err := alerts.Open(ctx, cfg.database, alerts.Options{
+		Bot: cfg.name, Service: cfg.http.Alerts, Site: cfg.http.URL, Diagnose: book.Health, Log: log,
+	})
+	if err != nil {
+		book.Close(err)
+
+		return prepared{}, errors.Join(err, cfg.database.Close())
+	}
+
+	modules := append(slices.Clone(cfg.setup.Modules), book.Module, inbox.Module)
+	if cfg.site {
+		modules = append(modules, watch.Module)
+	}
+
+	built, err := module.Build(ctx, host(cfg, log), modules...)
 	if err != nil {
 		book.Close(err)
 
 		return prepared{}, errors.Join(fmt.Errorf("set up the bot: %w", err), cfg.database.Close())
 	}
 
-	ready := prepared{database: cfg.database, built: built, book: book, log: log}
+	ready := prepared{database: cfg.database, built: built, book: book, watch: watch, log: log}
 	if cfg.ownLimits {
 		return ready, nil
 	}
@@ -227,6 +244,12 @@ func runBot(ctx context.Context, client messaging.Transport, ready prepared, cfg
 		return err
 	}
 
+	// The watch goes on after the session ends, to say so.
+	var watching sync.WaitGroup
+	if cfg.site {
+		watching.Go(func() { ready.watch.Run(current) })
+	}
+
 	ended := &messaging.SessionEndedError{Remedy: "The bot connects once its settings are complete."}
 
 	missing := settings.Missing(cfg.env)
@@ -246,6 +269,7 @@ func runBot(ctx context.Context, client messaging.Transport, ready prepared, cfg
 	stopListening()
 	end(nil)
 	desks.linking.Wait()
+	watching.Wait()
 
 	if ctx.Err() == nil && errors.Is(context.Cause(current), errAgain) {
 		return errAgain

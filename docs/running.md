@@ -78,6 +78,29 @@ hides numbers of eight digits or more.
 A message counts as never finished when the bot stopped before the end of its
 answer, or 10 minutes after the bot took it.
 
+## Alerts
+
+A bot with [a website](configuration.md#website) can tell your phone when
+something is wrong. On its website, open **Features**, then **Alerts**, press
+**Turn on** and follow the steps there. They set up [ntfy](https://ntfy.sh), a
+free app for Android and iPhone.
+
+| Alert            | When                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| is not connected | The bot runs, and has had no connection for 5 minutes.                             |
+| is down          | The bot has not run, or its computer has had no internet, for 15 to 45 minutes.    |
+| works again      | The connection is back after one of those two.                                     |
+| needs a look     | Something failed that the [report](#report) would name. At most one alert an hour. |
+
+An alert says how many things failed and since when. It leaves out what people
+wrote, who wrote it and in which chat. Whoever knows the name that the page
+shows can read the alerts, so keep it to yourself.
+
+The alert that the bot is down waits at the ntfy server, and the bot puts it off
+every 30 minutes. This takes 48 of the 250 messages that ntfy.sh accepts from
+one address in a day, so at most five bots can share an address. To use a server
+of your own, set [`BOTKIT_ALERTS_URL`](configuration.md#website).
+
 ## Shutdown and logs
 
 The bot stops on SIGINT and SIGTERM. It first finishes the answers it owes, for

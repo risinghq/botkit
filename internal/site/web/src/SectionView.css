@@ -3,6 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   margin-block-start: var(--space-10);
+  container: part / inline-size;
 
   & > header {
     display: grid;
@@ -28,6 +29,15 @@
       flex-wrap: wrap;
       gap: var(--space-2);
     }
+  }
+}
+
+/* Beside the buttons, a narrow page has no room for the words. */
+@container part (max-width: 36rem) {
+  .part > header > div:not(:empty) {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    margin-block-start: var(--space-3);
   }
 }
 

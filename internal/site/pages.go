@@ -223,6 +223,10 @@ func viewOf(section module.Section, content module.Content) sectionView {
 		Values: content.Values, Actions: viewsOf(section.Actions), RowActions: viewsOf(section.RowActions),
 	}
 
+	view.Actions = slices.DeleteFunc(view.Actions, func(action actionView) bool {
+		return slices.Contains(content.Hidden, action.Label)
+	})
+
 	if days := content.Days; len(days.Bars) > 0 {
 		view.Days = &daysView{Unit: days.Unit, Decimals: days.Decimals}
 

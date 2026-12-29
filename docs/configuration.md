@@ -162,11 +162,12 @@ with one password, sees whether the bot is connected,
 and on, and sees and changes what they keep. A feature that lacks a setting is
 listed with the name of it.
 
-| Variable               | Default | Meaning                                                                |
-| ---------------------- | ------- | ---------------------------------------------------------------------- |
-| `BOTKIT_HTTP_ADDR`     | none    | Address to open it at, such as `127.0.0.1:8080`. Empty opens none.     |
-| `BOTKIT_SITE_PASSWORD` | made    | The password, at least 16 characters. Without one, the bot makes it.   |
-| `BOTKIT_HTTP_URL`      | none    | Where the web reaches that address, such as `https://bot.example.org`. |
+| Variable               | Default           | Meaning                                                                |
+| ---------------------- | ----------------- | ---------------------------------------------------------------------- |
+| `BOTKIT_HTTP_ADDR`     | none              | Address to open it at, such as `127.0.0.1:8080`. Empty opens none.     |
+| `BOTKIT_SITE_PASSWORD` | made              | The password, at least 16 characters. Without one, the bot makes it.   |
+| `BOTKIT_HTTP_URL`      | none              | Where the web reaches that address, such as `https://bot.example.org`. |
+| `BOTKIT_ALERTS_URL`    | `https://ntfy.sh` | The ntfy server that takes the [alerts](running.md#alerts).            |
 
 The connection is not encrypted, so keep the address on `127.0.0.1`. To reach it
 from elsewhere, put a proxy or a tunnel that adds TLS in front, and set
