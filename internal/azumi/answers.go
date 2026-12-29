@@ -229,7 +229,15 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 }
 
 func (a *answers) wants(msg messaging.Message) bool {
-	return msg.ForBot() && (msg.Group || a.direct) && (strings.TrimSpace(msg.Text) != "" || a.hearing.hears(msg.Media))
+	return msg.ForBot() && (msg.Group || a.direct) && a.saysSomething(msg)
+}
+
+// saysSomething reports whether msg has something to answer. A picture may be what
+// the bot asked for, but a sticker alone is only a reaction.
+func (a *answers) saysSomething(msg messaging.Message) bool {
+	hasPicture := msg.Media != nil && msg.Media.Kind == messaging.MediaImage
+
+	return strings.TrimSpace(msg.Text) != "" || hasPicture || a.hearing.hears(msg.Media)
 }
 
 func (a *answers) handle(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {

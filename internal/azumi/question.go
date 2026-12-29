@@ -47,8 +47,8 @@ func (a *answers) question(ctx context.Context, msg messaging.Message, chat *mes
 // wordless stands for the text of msg, which has none. A bare tag on a picture asks
 // for a sticker of it, but a voice message has its own words.
 func (a *answers) wordless(msg messaging.Message) string {
-	isBareTag := !a.hearing.hears(msg.Media) && sticker.AttachedTo(msg, sticker.IsVisual) != nil
-	if isBareTag && a.switches.On(makingFeature) {
+	isBareTag := msg.Tag != "" && !a.hearing.hears(msg.Media)
+	if isBareTag && sticker.AttachedTo(msg, sticker.IsVisual) != nil && a.switches.On(makingFeature) {
 		return "(no text: they want a sticker of it)"
 	}
 

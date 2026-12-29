@@ -65,6 +65,8 @@ website.
   reason.
 - When someone edits a message within 15 minutes to tag the bot, it answers the
   new version. It ignores edits of messages it already answered.
+- It answers a picture sent as a reply to it, even without text. It ignores a
+  sticker sent that way.
 
 It sees the picture or sticker of the message, or else that of the message it
 replies to. It hears [voice messages](#voice-messages), and does not watch

@@ -199,7 +199,7 @@ func New(client messaging.Transport, app messaging.App, log *slog.Logger, opts O
 		observed: make(chan messaging.Message, observeQueue),
 
 		questions: make(map[asked]*question),
-		unwanted:  &unwanted{times: make(map[written]time.Time)},
+		unwanted:  &unwanted{firsts: make(map[written]firstVersion)},
 		left:      make(map[written]bool),
 	}
 }
