@@ -15,10 +15,9 @@ import (
 	"github.com/risinghq/botkit/module"
 )
 
-const (
-	bookClub     messaging.Address = "120363000000000001@g.us"
-	bookClubName                   = "Book club"
-)
+const bookClub messaging.Address = "120363000000000001@g.us"
+
+const bookClubName = "Book club"
 
 var errOutOfReach = errors.New("the service is out of reach")
 
