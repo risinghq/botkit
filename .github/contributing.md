@@ -20,6 +20,7 @@ is the C compiler for `go test -race`, which needs cgo, so a clean host needs no
 | `mise run fix`               | Formats the Go code and the documents, applies lint fixes.                    |
 | `mise run test`              | Runs the tests with `-race` and Zig as the C compiler.                        |
 | `mise run test:discord`      | Checks the bot in a real Discord server. See [Tests](#tests).                 |
+| `mise run test:answers`      | Scores Azumi's answers. See [below](#compare-azumis-answers).                 |
 | `mise run build`             | Builds each bot as `bin/botkit-<bot>`.                                        |
 | `mise run check`             | Runs `lint`, `test`, `build` and each `check:` task. Changes no tracked file. |
 | `mise run sql`               | Writes the Go code of the queries in the `.sql` files.                        |
@@ -69,6 +70,28 @@ They need these in `.env`:
 - `DISCORD_TEST_SPEAKERS`, only for `test:call`: the tokens of the two bots that
   speak, with a comma between them. They must be in the server too, and need
   View Channel, Connect and Speak.
+
+## Compare Azumi's answers
+
+```bash
+mise run test:answers before         # on master
+mise run test:answers after before   # with your change
+```
+
+Run it before and after you change Azumi's [rules](../internal/azumi/rules.go),
+tools or model. It asks the real model what
+[the trials](../internal/azumi/live_trials_test.go) say, and prints how often
+each answer was right, next to the earlier scores, with every wrong answer. It
+fails when an answer breaks a check marked `must`, such as naming a helpline to
+someone in danger. The scores stay in `bin/eval`.
+
+It needs `AZUMI_API_KEY` in `.env` and costs about 8 US cents. `AZUMI_MODEL`
+picks another model. `AZUMI_EVAL_RUNS` is how often it runs each trial, 3 unless
+you set it. The model varies, so one more or one less right answer in a trial
+means nothing: run it again with more runs.
+
+When people get a wrong answer in a real chat, add a trial for it. Make up the
+words: this repository is public.
 
 ## Settings
 

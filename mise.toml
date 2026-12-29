@@ -129,6 +129,21 @@ run = "go test -race ./..."
 description = "Make, read back and delete channels in the Discord server DISCORD_TEST_SERVER"
 run = "go test -tags live -count=1 -v -run TestLiveDiscord ./internal/community"
 
+[tasks."test:answers"]
+description = "Ask the real model what Azumi's trials say, and score the answers: test:answers NAME [EARLIER NAME]"
+usage = '''
+arg "<name>" help="What to call these scores"
+arg "[against]" help="Earlier scores to compare them with" default=""
+'''
+run = '''
+status=0
+AZUMI_EVAL_NAME="$usage_name" AZUMI_EVAL_AGAINST="$usage_against" \
+  go test -tags live -count=1 -parallel 8 -run TestLiveAnswers ./internal/azumi > "bin/eval-log.txt" 2>&1 || status=$?
+grep -E '^ +live_test.go' bin/eval-log.txt || true
+cat "bin/eval/$usage_name.txt"
+exit $status
+'''
+
 [tasks."test:call"]
 description = "Listen and play in a call with other bots, in the Discord server DISCORD_TEST_SERVER"
 # The speakers use Discord's libdave, as the apps of people do. godave names the
