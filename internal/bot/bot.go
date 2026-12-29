@@ -504,6 +504,8 @@ func (b *Bot) serve(msg messaging.Message) {
 		return
 	}
 
+	b.rec.Record(b.ctx, "message_accepted", messageAttrs(msg)...)
+
 	started := b.spawn(func(ctx context.Context) {
 		if !b.reachSlot(ctx, place) {
 			b.endWork()
@@ -515,6 +517,7 @@ func (b *Bot) serve(msg messaging.Message) {
 		current := b.taken(b.slots)
 		defer current.pause()
 
+		ctx = context.WithValue(ctx, messageKey{}, msg.ID)
 		b.handle(context.WithValue(ctx, turnKey{}, current), chat, msg)
 	})
 	if !started {

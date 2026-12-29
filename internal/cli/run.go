@@ -13,6 +13,7 @@ import (
 	"github.com/risinghq/botkit/internal/config"
 	"github.com/risinghq/botkit/internal/linking"
 	"github.com/risinghq/botkit/internal/ratelimit"
+	"github.com/risinghq/botkit/internal/record"
 	"github.com/risinghq/botkit/internal/settings"
 	"github.com/risinghq/botkit/internal/sqlite"
 	"github.com/risinghq/botkit/internal/vault"
@@ -51,22 +52,30 @@ func round(ctx context.Context, cmd Command, env *config.Env, log *slog.Logger, 
 		return err
 	}
 
-	defer func() { err = errors.Join(err, ready.close()) }()
+	defer func() {
+		var failure error
+		if ctx.Err() == nil && !errors.Is(err, errAgain) {
+			failure = err
+		}
+
+		err = errors.Join(err, ready.close(failure))
+	}()
 
 	if open == nil {
 		open = join(cfg.links)
 	}
 
-	client, err := open(ctx, cfg.database, log)
+	client, err := open(ctx, cfg.database, ready.log)
 	if err != nil {
 		return fmt.Errorf("set up connection: %w", err)
 	}
 
+	// The link opens the website, so it stays out of the record.
 	if cfg.isFirstStart {
 		log.InfoContext(ctx, "open this link to set up the bot; it works once, for 15 minutes", "link", signInLink(cfg, cfg.password))
 	}
 
-	return runBot(ctx, client, ready, cfg, log)
+	return runBot(ctx, client, ready, cfg, ready.log)
 }
 
 // openStore reads the settings of cmd: first the environment, which says where the
@@ -137,27 +146,43 @@ type prepared struct {
 	built    module.Built
 	// limiter is nil for a bot whose modules limit its users.
 	limiter *ratelimit.Limiter
+	book    *record.Book
+	// log also writes to the book.
+	log *slog.Logger
 }
 
-func (p prepared) close() error {
-	return errors.Join(p.built.Close(), p.database.Close())
+// close ends the run. failure is why the bot stopped on its own, or nil.
+func (p prepared) close(failure error) error {
+	err := p.built.Close()
+	p.book.Close(failure)
+
+	return errors.Join(err, p.database.Close())
 }
 
 // prepare builds the bot. It closes the store of cfg when it fails.
 func prepare(ctx context.Context, cfg configuration, log *slog.Logger) (prepared, error) {
-	built, err := module.Build(ctx, host(cfg, log), cfg.setup.Modules...)
+	book, err := record.Open(ctx, cfg.database, version(), log)
 	if err != nil {
+		return prepared{}, errors.Join(fmt.Errorf("open the record: %w", err), cfg.database.Close())
+	}
+
+	log = slog.New(book.Handler(log.Handler()))
+
+	built, err := module.Build(ctx, host(cfg, log), append(slices.Clone(cfg.setup.Modules), book.Module)...)
+	if err != nil {
+		book.Close(err)
+
 		return prepared{}, errors.Join(fmt.Errorf("set up the bot: %w", err), cfg.database.Close())
 	}
 
-	ready := prepared{database: cfg.database, built: built}
+	ready := prepared{database: cfg.database, built: built, book: book, log: log}
 	if cfg.ownLimits {
 		return ready, nil
 	}
 
 	ready.limiter, err = ratelimit.NewLimiter(cfg.shared.RateLimit.Requests, cfg.shared.RateLimit.Period, cfg.shared.RateLimit.Cooldown)
 	if err != nil {
-		return prepared{}, errors.Join(fmt.Errorf("set up rate limit: %w", err), ready.close())
+		return prepared{}, errors.Join(fmt.Errorf("set up rate limit: %w", err), ready.close(err))
 	}
 
 	return ready, nil
@@ -236,6 +261,7 @@ func talk(ctx context.Context, client messaging.Transport, ready prepared, cfg c
 		Limiter:     ready.limiter,
 		MaxInFlight: cfg.shared.MaxInFlight,
 		AfterFunc:   cfg.afterFunc,
+		Recorder:    ready.book,
 	}
 	if cfg.chosen != nil {
 		options.Chosen = cfg.chosen.Has
