@@ -30,6 +30,8 @@ type alert struct {
 	Title    string `json:"title"`
 	Message  string `json:"message"`
 	Priority int    `json:"priority"`
+	// Email is who gets the alert as a mail. It is empty for the ntfy app.
+	Email string `json:"email,omitempty"`
 	// Click is the page that opens with the alert.
 	Click string `json:"click,omitempty"`
 	// Delay holds the alert back at the service.
@@ -38,11 +40,17 @@ type alert struct {
 	Sequence string `json:"sequence_id,omitempty"` //nolint:tagliatelle // ntfy's name.
 }
 
-// service is an ntfy server.
+// service is an ntfy server, or the mail service of contrib/alerts-mail, which takes
+// the same requests with a token.
 type service struct{ api rest.Client }
 
-func newService(address string) service {
-	return service{api: rest.Client{HTTP: &http.Client{Timeout: sendTimeout}, URL: address}}
+func newService(address, token string) service {
+	api := rest.Client{HTTP: &http.Client{Timeout: sendTimeout}, URL: address}
+	if token != "" {
+		api.Header = http.Header{"Authorization": {"Bearer " + token}}
+	}
+
+	return service{api: api}
 }
 
 func (s service) send(ctx context.Context, message alert) error {

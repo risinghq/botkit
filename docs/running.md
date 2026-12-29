@@ -80,10 +80,11 @@ answer, or 10 minutes after the bot took it.
 
 ## Alerts
 
-A bot with [a website](configuration.md#website) can tell your phone when
-something is wrong. On its website, open **Features**, then **Alerts**, press
-**Turn on** and follow the steps there. They set up [ntfy](https://ntfy.sh), a
-free app for Android and iPhone.
+A bot with [a website](configuration.md#website) can tell you when something is
+wrong. On its website, open **Features**, then **Alerts**, press **Turn on** and
+follow the steps there. They set up [ntfy](https://ntfy.sh), a free app for
+Android and iPhone. With [a mail service](#alerts-by-mail), the page asks for
+your email address instead, and you install nothing.
 
 | Alert            | When                                                                               |
 | ---------------- | ---------------------------------------------------------------------------------- |
@@ -93,13 +94,48 @@ free app for Android and iPhone.
 | needs a look     | Something failed that the [report](#report) would name. At most one alert an hour. |
 
 An alert says how many things failed and since when. It leaves out what people
-wrote, who wrote it and in which chat. Whoever knows the name that the page
-shows can read the alerts, so keep it to yourself.
+wrote, who wrote it and in which chat. With ntfy, whoever knows the name that
+the page shows can read the alerts, so keep it to yourself.
 
-The alert that the bot is down waits at the ntfy server, and the bot puts it off
+The alert that the bot is down waits at the service, and the bot puts it off
 every 30 minutes. This takes 48 of the 250 messages that ntfy.sh accepts from
 one address in a day, so at most five bots can share an address. To use a server
 of your own, set [`BOTKIT_ALERTS_URL`](configuration.md#website).
+
+### Alerts by mail
+
+[`contrib/alerts-mail`](../contrib/alerts-mail/service.ts) is a small service
+for Cloudflare Workers that mails the alerts of your bots. It needs a domain on
+Cloudflare that
+[can send mail](https://developers.cloudflare.com/email-service/). Deploy it at
+an address of that domain:
+
+```bash
+cd contrib/alerts-mail
+bun install
+bunx wrangler deploy --domain alerts.example.org
+```
+
+Then give it its three settings. The service refuses every request until it has
+them. `wrangler` asks for each value:
+
+```bash
+bunx wrangler secret put ALERTS_TOKEN
+bunx wrangler secret put ALERTS_FROM
+bunx wrangler secret put ALERTS_TO
+```
+
+| Setting        | Value                                                                |
+| -------------- | -------------------------------------------------------------------- |
+| `ALERTS_TOKEN` | What the bots prove themselves with. Make it: `openssl rand -hex 32` |
+| `ALERTS_FROM`  | The sender, an address of the domain such as `alerts@example.org`.   |
+| `ALERTS_TO`    | Who may get alerts: one address, or several separated by commas.     |
+
+In the settings of each bot, set `BOTKIT_ALERTS_URL` to the address of the
+service and `BOTKIT_ALERTS_TOKEN` to its token. If a bot already sends alerts to
+the ntfy app, first press **Turn off** on its page. Otherwise the app says once
+that the bot is down. After the change, press **Turn on** and enter your
+address.
 
 ## Shutdown and logs
 

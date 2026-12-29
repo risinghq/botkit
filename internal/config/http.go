@@ -14,6 +14,7 @@ const (
 	KeyHTTPToken    = "BOTKIT_HTTP_TOKEN"    //nolint:gosec // the name of the setting, not a token.
 	KeySitePassword = "BOTKIT_SITE_PASSWORD" //nolint:gosec // the name of the setting, not a password.
 	KeyAlertsURL    = "BOTKIT_ALERTS_URL"
+	KeyAlertsToken  = "BOTKIT_ALERTS_TOKEN" //nolint:gosec // the name of the setting, not a token.
 )
 
 // defaultAlerts is the public server of ntfy.
@@ -41,9 +42,11 @@ type HTTP struct {
 	Token string
 	// Password opens the website. It is empty when the operator has not set one.
 	Password string
-	// Alerts is the ntfy server that takes the alerts of a bot with a website, without
-	// a slash at the end.
+	// Alerts is the ntfy server or the mail service that takes the alerts of a bot with
+	// a website, without a slash at the end.
 	Alerts string
+	// AlertsToken opens the mail service. It is empty for an ntfy server.
+	AlertsToken string
 }
 
 // HTTP reads the listener's settings, for a bot with hooks, a site or both. With
@@ -59,7 +62,7 @@ func (e *Env) HTTP(hooks, site bool) HTTP {
 	}
 
 	if site {
-		cfg.Alerts = e.webAddress(KeyAlertsURL, defaultAlerts)
+		cfg.Alerts, cfg.AlertsToken = e.alerts()
 
 		cfg.Password = e.String(KeySitePassword, "")
 		if cfg.Addr != "" && cfg.Password != "" {
@@ -68,6 +71,18 @@ func (e *Env) HTTP(hooks, site bool) HTTP {
 	}
 
 	return cfg
+}
+
+// alerts reads which service takes the alerts. The token and the operator's address
+// must not reach the public server, so a token needs the address of its service.
+func (e *Env) alerts() (service, token string) {
+	service, token = e.webAddress(KeyAlertsURL, defaultAlerts), e.String(KeyAlertsToken, "")
+	if token != "" && service == defaultAlerts {
+		e.errs = append(e.errs, fmt.Errorf("%s: %w: want the address of the mail service while %s is set",
+			KeyAlertsURL, ErrBadURL, KeyAlertsToken))
+	}
+
+	return service, token
 }
 
 func (e *Env) checkSecret(key, value string) {

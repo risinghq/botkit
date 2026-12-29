@@ -10,7 +10,7 @@ import (
 )
 
 const get = `-- name: Get :one
-SELECT id, topic, told_until, trouble_at, offline_told, beat_at FROM alerts
+SELECT id, topic, told_until, trouble_at, offline_told, beat_at, email FROM alerts
 `
 
 func (q *Queries) Get(ctx context.Context) (Alert, error) {
@@ -23,6 +23,7 @@ func (q *Queries) Get(ctx context.Context) (Alert, error) {
 		&i.TroubleAt,
 		&i.OfflineTold,
 		&i.BeatAt,
+		&i.Email,
 	)
 	return i, err
 }
@@ -49,16 +50,17 @@ func (q *Queries) Save(ctx context.Context, arg SaveParams) error {
 }
 
 const start = `-- name: Start :exec
-INSERT INTO alerts (id, topic, told_until) VALUES (1, ?, ?)
+INSERT OR REPLACE INTO alerts (id, topic, email, told_until) VALUES (1, ?, ?, ?)
 `
 
 type StartParams struct {
 	Topic     string
+	Email     string
 	ToldUntil int64
 }
 
 func (q *Queries) Start(ctx context.Context, arg StartParams) error {
-	_, err := q.db.ExecContext(ctx, start, arg.Topic, arg.ToldUntil)
+	_, err := q.db.ExecContext(ctx, start, arg.Topic, arg.Email, arg.ToldUntil)
 	return err
 }
 
