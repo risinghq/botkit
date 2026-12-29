@@ -139,6 +139,10 @@ export type Talk = {
   steps?: string[];
   answered: string;
   detail?: string;
+  /** The label of the row action that the operator took on it. */
+  chosen?: string;
+  /** The labels of the row actions that would do nothing for it. */
+  hidden?: string[];
 };
 
 export type Action = { label: string; confirm?: string; fields: Field[] };

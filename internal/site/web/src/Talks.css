@@ -102,3 +102,9 @@
 .talk-none {
   border-color: var(--border-strong);
 }
+
+.talk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

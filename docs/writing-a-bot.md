@@ -176,6 +176,9 @@ Page: []module.Section{{
   action of the section, and `Row.Values` that of an action of the row.
   `Content.Hidden` names the actions of the section to leave out for now, and
   `Row.Hidden` those of the row.
+- The row actions of a section with `Content.Talks` are buttons under each talk.
+  `Talk.Chosen` names the one that the operator took, and `Talk.Hidden` those to
+  leave out.
 - A `module.LongText` is a field for a page of text.
 - A `module.Secret` is a field for a key or a password. The website does not
   show what is typed into it. Keep it with `host.Vault`.

@@ -3,6 +3,8 @@ package azumi
 import (
 	"context"
 	"fmt"
+	"hash/fnv"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -24,18 +26,27 @@ const (
 	labelNewWording    = "Add a version"
 	labelUseWording    = "Use"
 	labelEditWording   = "Edit as new"
+	labelCompare       = "Compare"
 	labelDeleteWording = "Delete"
 )
 
 // wordings let the operator change how the bot writes while it runs.
-type wordings struct{ store wordingStore }
+type wordings struct {
+	store   wordingStore
+	answers reviewStore
+}
 
-// current is the version that the next answer follows.
-func (w wordings) current(ctx context.Context) (style, error) {
-	number, err := w.store.used(ctx)
+// current is the version that the answer to the message follows. Of two in use, the ID
+// decides, so that a message that is tried again gets the same one.
+func (w wordings) current(ctx context.Context, message string) (style, error) {
+	numbers, err := w.store.used(ctx)
 	if err != nil {
 		return style{}, err
 	}
+
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(message)) // it never fails.
+	number := numbers[int(hash.Sum32())%len(numbers)]
 
 	one, isThere, err := w.store.with(ctx, number)
 	if err != nil {
@@ -76,23 +87,30 @@ func (w wordings) module() module.Module {
 		Page: []module.Section{{
 			Title: "Versions",
 			About: "What the bot does when someone is in danger, what it keeps private and how it uses its features are not part of this, " +
-				"and hold in every version.",
+				"and hold in every version. Compare lets a version write half of the answers, until you press Use on one.",
 			Read:    w.read,
 			Actions: []module.Action{{Label: labelNewWording, Run: module.Submits(w.write)}},
 			RowActions: []module.Action{
 				{Label: labelUseWording, Run: module.Submits(w.use)},
+				{Label: labelCompare, Run: module.Submits(w.compare)},
 				{Label: labelEditWording, Run: module.Submits(w.write)},
 				{
 					Label: labelDeleteWording, Confirm: "Delete this version? You cannot get its text back.",
 					Run: module.Submits(w.remove),
 				},
 			},
+		}, {
+			Title: "How the versions did",
+			About: "Good and Bad are the answers that you marked under Answers. " +
+				"With fewer than 30 marked for each version, a difference can be chance.",
+			LooksBack: true,
+			Read:      w.results,
 		}},
 	}
 }
 
 func (w wordings) read(ctx context.Context, _ module.Visit) (module.Content, error) {
-	inUse, err := w.current(ctx)
+	used, err := w.store.used(ctx)
 	if err != nil {
 		return module.Content{}, err
 	}
@@ -107,16 +125,21 @@ func (w wordings) read(ctx context.Context, _ module.Visit) (module.Content, err
 		return module.Content{}, err
 	}
 
-	content := module.Content{Columns: []string{"Version", "What is different", "Saved", "In use"}, Values: inUse.form()}
+	content := module.Content{Columns: []string{"Version", "What is different", "Saved", "In use"}}
 
 	for _, one := range append(all, builtIn) {
-		content.Rows = append(content.Rows, one.row(one.number == inUse.number))
+		if one.number == used[0] {
+			content.Values = one.form()
+		}
+
+		content.Rows = append(content.Rows, one.row(used))
 	}
 
 	return content, nil
 }
 
-func (one *style) row(isUsed bool) module.Row {
+// row is a line of the page while the versions in used write the answers.
+func (one *style) row(used []int64) module.Row {
 	row := module.Row{
 		ID: strconv.FormatInt(one.number, 10), Values: one.form(),
 		Cells: []any{wordingName(one.number), one.note, "", ""},
@@ -128,9 +151,22 @@ func (one *style) row(isUsed bool) module.Row {
 		row.Cells[2] = one.at
 	}
 
-	if isUsed {
+	isUsed, isShared := slices.Contains(used, one.number), len(used) > 1
+
+	switch {
+	case isUsed && isShared:
+		row.Cells[3] = "Half of the answers"
+	case isUsed:
 		row.Cells[3] = "Now"
-		row.Hidden = append(row.Hidden, labelUseWording, labelDeleteWording)
+		row.Hidden = append(row.Hidden, labelUseWording)
+	}
+
+	if isUsed || isShared {
+		row.Hidden = append(row.Hidden, labelCompare)
+	}
+
+	if isUsed {
+		row.Hidden = append(row.Hidden, labelDeleteWording)
 	}
 
 	return row
@@ -171,6 +207,24 @@ func (w wordings) use(ctx context.Context, _ module.Visit, row string, _ struct{
 	}
 
 	return "The next answer follows " + wordingName(one.number) + ".", nil
+}
+
+func (w wordings) compare(ctx context.Context, _ module.Visit, row string, _ struct{}) (string, error) {
+	one, err := w.chosen(ctx, row)
+	if err != nil {
+		return "", err
+	}
+
+	isNew, err := w.store.compare(ctx, one.number)
+	if err != nil {
+		return "", err
+	}
+
+	if !isNew {
+		return "", messaging.Refuse("The bot uses this version, or compares two already. Press Use on one of them first.")
+	}
+
+	return "Comparing. Now mark the answers as good or bad under Answers.", nil
 }
 
 func (w wordings) remove(ctx context.Context, _ module.Visit, row string, _ struct{}) (string, error) {

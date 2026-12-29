@@ -28,6 +28,25 @@ type given struct {
 	took     time.Duration
 	cost     ai.Dollars
 	searches int64
+	verdict  verdict
+}
+
+// verdict is what the operator thinks of an answer.
+type verdict int64
+
+const (
+	good verdict = 1
+	bad  verdict = -1
+)
+
+// judge reports false when the answer is gone.
+func (s reviewStore) judge(ctx context.Context, number int64, thought verdict) (bool, error) {
+	changed, err := s.tables.JudgeAnswer(ctx, tables.JudgeAnswerParams{Verdict: int64(thought), ID: number})
+	if err != nil {
+		return false, fmt.Errorf("mark an answer: %w", err)
+	}
+
+	return changed > 0, nil
 }
 
 func (s reviewStore) add(ctx context.Context, one *given) error {
@@ -60,6 +79,7 @@ func (s reviewStore) since(ctx context.Context, from time.Time) ([]given, error)
 				Used:     row.Used, Answer: row.Answer,
 			},
 			failure: row.Failure, took: time.Duration(row.Took) * time.Millisecond, cost: row.Micros, searches: row.Searches,
+			verdict: verdict(row.Verdict),
 		}
 	}), nil
 }

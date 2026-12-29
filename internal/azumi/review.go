@@ -28,10 +28,11 @@ const (
 
 // review keeps what people asked and what the model answered, for the operator.
 type review struct {
-	store   reviewStore
-	version string
-	model   string
-	log     *slog.Logger
+	store    reviewStore
+	wordings wordingStore
+	version  string
+	model    string
+	log      *slog.Logger
 }
 
 // keep saves one, which ended in failure unless that is nil. An answer goes out also

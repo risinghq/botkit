@@ -114,7 +114,16 @@ export function SectionView(props: {
 
       <Switch>
         <Match when={props.section.talks}>
-          {(talks) => <Talks label={props.section.title} talks={talks()} />}
+          {(talks) => (
+            <Talks
+              label={props.section.title}
+              talks={talks()}
+              actions={props.section.rowActions}
+              onAct={(action, talk) =>
+                start(action, { id: talk.id, cells: [talk.title] })
+              }
+            />
+          )}
         </Match>
         <Match when={props.section.rows.length === 0}>
           <Show when={props.section.empty}>

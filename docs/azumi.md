@@ -157,6 +157,20 @@ answer follows the new version, without a restart.
 
 The rules hold in every chat. For one chat, choose a tone.
 
+### Compare two versions
+
+1. Under **rules**, press **Compare** on a version. It and the one in use each
+   write about half of the answers.
+2. Under **Answers**, press **Good** or **Bad** on each answer. Until then its
+   details do not say which version wrote it.
+3. Read **How the versions did** under **rules**, and press **Use** on the
+   better one. That ends the comparison.
+
+The question decides the version, not the chat or the person. Both versions
+write in the same conversation, and each sees what the other said. With fewer
+than 30 marked answers for each version, a difference can be chance. To compare
+versions without people, run the [trials](../.github/contributing.md).
+
 ## What it keeps and does
 
 People ask for all of these in their own words:
