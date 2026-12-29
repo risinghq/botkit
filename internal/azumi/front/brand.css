@@ -81,6 +81,11 @@
   --accent-11: var(--accent);
   --focus: var(--accent-fill);
   --surface-active: light-dark(#f0e4d2, #2a3160);
+
+  /* The ui package mixes these from ink and cream, and that mix is pink. */
+  --border: light-dark(#e8dcc6, #30365c);
+  --ui-muted: var(--surface-sunken);
+
   --chart-1: var(--accent-fill);
   --chart-context: light-dark(#d3c3ae, #4a5183);
 
