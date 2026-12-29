@@ -121,7 +121,10 @@ type summary struct {
 	crashes  int
 	// isOnline is whether the bot is connected at the end.
 	isOnline bool
-	offline  time.Duration
+	// offlineSince is when it last lost the connection, or the start of the period.
+	offlineSince time.Time
+	offline      time.Duration
+	lastStart    time.Time
 	// unanswered counts the messages that the bot left on purpose, by reason.
 	unanswered map[string]int
 	lost       []lostMessage
@@ -133,21 +136,18 @@ type summary struct {
 type reader struct {
 	summary
 
-	// state is the last event about the connection, and since when the bot is offline.
-	state        string
-	offlineSince time.Time
-	taken        map[string]entry
-	left         map[string]bool
-	lastStart    time.Time
+	// state is the last event about the connection.
+	state string
+	taken map[string]entry
+	left  map[string]bool
 }
 
 // summarize works out what happened in a period. before is the last event about
 // the connection before that, or empty.
 func summarize(entries []entry, before string, from, to time.Time) summary {
 	read := reader{
-		summary: summary{from: from, to: to, unanswered: make(map[string]int)},
-		state:   before, offlineSince: from,
-		taken: make(map[string]entry), left: make(map[string]bool),
+		summary: summary{from: from, to: to, offlineSince: from, unanswered: make(map[string]int)},
+		state:   before, taken: make(map[string]entry), left: make(map[string]bool),
 	}
 
 	for index := range entries {

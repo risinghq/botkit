@@ -203,15 +203,35 @@ func (p *page) findings(found *summary) {
 // finding is something that the operator should look into.
 type finding struct{ what, todo string }
 
+type findingList []finding
+
+// whenf adds a finding if it is one.
+func (l *findingList) whenf(is bool, todo, format string, values ...any) {
+	if is {
+		*l = append(*l, finding{what: fmt.Sprintf(format, values...), todo: todo})
+	}
+}
+
 // findings are what went wrong, worst first.
 func findings(found *summary) []finding {
-	var needs []finding
+	var first, last findingList
 
-	whenf := func(is bool, todo, format string, values ...any) {
-		if is {
-			needs = append(needs, finding{what: fmt.Sprintf(format, values...), todo: todo})
-		}
-	}
+	slow := found.total.percentile(nearly)
+
+	first.whenf(!found.isOnline, "Open Overview. It says how to connect the account again.",
+		"The bot is not connected now.")
+
+	last.whenf(found.offline >= longOffline, "Check the internet connection of the computer that runs the bot.",
+		"Time without a connection: %v.", found.offline.Round(time.Second))
+	last.whenf(slow >= slowAnswer, "Compare the versions below. A slow model or search is the usual cause.",
+		"One message in 20 took %s or longer.", seconds(slow))
+
+	return slices.Concat(first, troubles(found), last)
+}
+
+// troubles are the findings that something failed.
+func troubles(found *summary) []finding {
+	var needs findingList
 
 	errorCount := 0
 
@@ -221,22 +241,14 @@ func findings(found *summary) []finding {
 		}
 	}
 
-	slow := found.total.percentile(nearly)
-
-	whenf(!found.isOnline, "Open Overview. It says how to connect the account again.",
-		"The bot is not connected now.")
-	whenf(found.crashes > 0, "Read the end of the bot's log before each start.",
+	needs.whenf(found.crashes > 0, "Read the end of the bot's log before each start.",
 		"Runs that ended without a clean stop: %d.", found.crashes)
-	whenf(len(found.lost) > 0, "Ask people to send them again.",
+	needs.whenf(len(found.lost) > 0, "Ask people to send them again.",
 		"Messages the bot took and never finished: %d.", len(found.lost))
-	whenf(found.total.failed > 0, "Look for the cause under Warnings and errors.",
+	needs.whenf(found.total.failed > 0, "Look for the cause under Warnings and errors.",
 		"Messages whose answer failed: %d of %d.", found.total.failed, found.total.accepted)
-	whenf(errorCount > 0, "Read them under Warnings and errors.",
+	needs.whenf(errorCount > 0, "Read them under Warnings and errors.",
 		"Errors in the log: %d.", errorCount)
-	whenf(found.offline >= longOffline, "Check the internet connection of the computer that runs the bot.",
-		"Time without a connection: %v.", found.offline.Round(time.Second))
-	whenf(slow >= slowAnswer, "Compare the versions below. A slow model or search is the usual cause.",
-		"One message in 20 took %s or longer.", seconds(slow))
 
 	return needs
 }

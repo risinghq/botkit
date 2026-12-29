@@ -48,6 +48,9 @@ type Content struct {
 	Empty string
 	// Values fill the forms of the Actions in, by the names of their fields.
 	Values map[string]any
+	// Hidden are the labels of the Actions that would do nothing now, such as turning
+	// on what is on.
+	Hidden []string
 }
 
 // Figure is a number that matters.

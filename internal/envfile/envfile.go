@@ -153,6 +153,7 @@ var docs = []doc{
 		"Make one with: openssl rand -hex 32"},
 	{config.KeySitePassword, "Password that opens the website of a bot that has one, of 16 characters or more. " +
 		"Empty makes one at the first start, in a file beside the store."},
+	{config.KeyAlertsURL, "The ntfy server that brings the alerts of a bot with a website to the operator's phone."},
 }
 
 // Example renders .env.example for bots. It fails when a bot reads a setting

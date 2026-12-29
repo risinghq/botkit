@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/risinghq/botkit/internal/bot/fake"
 	"github.com/risinghq/botkit/internal/cli"
 	"github.com/risinghq/botkit/internal/config"
+	"github.com/risinghq/botkit/internal/record"
 	"github.com/risinghq/botkit/internal/sqlite"
 	"github.com/risinghq/botkit/messaging"
 	"github.com/risinghq/botkit/module"
@@ -128,6 +130,36 @@ func TestTheReportFindsACrashAndTheMessageItLost(t *testing.T) { //nolint:parall
 
 	tells(t, run(t, troubled(), cli.ExitOK, "report"),
 		"- Runs that ended without a clean stop: 1.", "- Messages the bot took and never finished: 1.")
+
+	// The alerts wait before they call the message lost, because a new run takes it up.
+	inStore(t, func(database *sql.DB) error {
+		const (
+			crash = "Runs that ended without a clean stop: 1."
+			lost  = "Messages the bot took and never finished: 1."
+		)
+
+		book, err := record.Open(t.Context(), database, "test", slog.New(slog.DiscardHandler))
+		if err != nil {
+			return err //nolint:wrapcheck // the test reads it as it is.
+		}
+		defer book.Close(nil)
+
+		now := time.Now()
+
+		for wait, want := range map[time.Duration][]string{time.Minute: {crash}, 20 * time.Minute: {crash, lost}} {
+			health, err := book.Health(t.Context(), now.Add(-time.Hour), now.Add(wait))
+			if err != nil {
+				return err //nolint:wrapcheck // the test reads it as it is.
+			}
+
+			// The bot of the test never connects, so it is offline since its start.
+			if health.IsOnline || health.Offline.Round(time.Minute) != wait || !slices.Equal(health.Troubles, want) {
+				t.Errorf("after %v: Health() = %+v, want the troubles %q", wait, health, want)
+			}
+		}
+
+		return nil
+	})
 }
 
 func TestTheRecordHoldsNoTextAndNoPerson(t *testing.T) { //nolint:paralleltest // The store path comes from the environment.
