@@ -18,6 +18,8 @@ import (
 )
 
 const (
+	// PeriodUsage is the usage of a subcommand that takes a Period.
+	PeriodUsage   = "[PERIOD, such as 6h]"
 	defaultPeriod = 6 * time.Hour
 
 	// slowAnswer and longOffline are what the report warns about.
@@ -38,14 +40,14 @@ const (
 func Report() messaging.Subcommand {
 	return messaging.Subcommand{
 		Name:  "report",
-		Usage: "[PERIOD, such as 6h]",
+		Usage: PeriodUsage,
 		Check: func(args []string) error {
-			_, err := period(args)
+			_, err := Period(args)
 
 			return err
 		},
 		Run: func(ctx context.Context, operator messaging.Operator, args []string) error {
-			length, err := period(args)
+			length, err := Period(args)
 			if err != nil {
 				return err
 			}
@@ -57,14 +59,15 @@ func Report() messaging.Subcommand {
 	}
 }
 
-func period(args []string) (time.Duration, error) {
+// Period reads how far back a subcommand looks. Its error wraps ErrUsage.
+func Period(args []string) (time.Duration, error) {
 	switch len(args) {
 	case 0:
 		return defaultPeriod, nil
 	case 1:
 		length, err := time.ParseDuration(args[0])
-		if err != nil || length <= 0 || length > keep {
-			return 0, fmt.Errorf("%w: %q is no period up to %v", messaging.ErrUsage, args[0], keep)
+		if err != nil || length <= 0 || length > Keep {
+			return 0, fmt.Errorf("%w: %q is no period up to %v", messaging.ErrUsage, args[0], Keep)
 		}
 
 		return length, nil

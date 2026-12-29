@@ -3,6 +3,8 @@
 //
 //	azumi [run]                      run the bot
 //	azumi pair [--phone +<digits>]   link a WhatsApp account
+//	azumi report [<period>]          say what went wrong lately
+//	azumi answers [<period>]         print what people asked and what it answered
 //
 // Its exit statuses are those of package botkit.
 package main

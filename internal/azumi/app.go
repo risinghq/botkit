@@ -23,12 +23,13 @@ import (
 // Bot describes the bot.
 func Bot() botkit.Bot {
 	return botkit.Bot{
-		Name:      "azumi",
-		Platforms: []messaging.Platform{whatsapp.Platform(), discord.Platform(), telegram.Platform()},
-		Modules:   []module.New{newAnswers, tone.New, memory.New, tables.New, dollar.New, notion.New, sheets.ByLink, web.New},
-		Commands:  []string{},
-		OwnLimits: true,
-		Site:      true,
+		Name:        "azumi",
+		Platforms:   []messaging.Platform{whatsapp.Platform(), discord.Platform(), telegram.Platform()},
+		Modules:     []module.New{newAnswers, tone.New, memory.New, tables.New, dollar.New, notion.New, sheets.ByLink, web.New},
+		Commands:    []string{},
+		OwnLimits:   true,
+		Site:        true,
+		Subcommands: []messaging.Subcommand{reviewSubcommand()},
 		Groups: []module.Group{
 			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, "tone", reactionsFeature, hearingFeature, voiceFeature, joiningFeature}},
 			{Title: "Everyday help", Features: []string{"memory", checklistFeature, remindersFeature, pollsFeature, "dollar"}},

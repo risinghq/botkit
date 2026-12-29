@@ -9,6 +9,23 @@ import (
 	"github.com/risinghq/botkit/messaging"
 )
 
+type Answer struct {
+	ID       int64
+	Chat     messaging.Address
+	Message  string
+	Version  string
+	Model    string
+	Asker    string
+	Question string
+	Used     ai.Uses
+	Answer   string
+	Failure  string
+	Took     int64
+	Micros   ai.Dollars
+	Searches int64
+	At       int64
+}
+
 type Exchange struct {
 	ID       int64
 	Chat     messaging.Address

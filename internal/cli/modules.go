@@ -28,6 +28,8 @@ type ModuleBot struct {
 	HTTP      bool
 	Site      bool
 	Groups    []module.Group
+
+	Subcommands []messaging.Subcommand
 }
 
 // Command is the command line of the bot's binary.
@@ -42,6 +44,8 @@ func (b ModuleBot) Command() Command {
 		Groups:    b.Groups,
 		RateLimit: config.RateLimit{Requests: requestsPerMinute, Period: time.Minute, Cooldown: time.Minute},
 		Configure: b.configure,
+
+		Subcommands: b.Subcommands,
 	}
 }
 

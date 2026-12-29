@@ -55,6 +55,7 @@ type answers struct {
 	limits   limits
 	usage    usage
 	hearing  hearing
+	review   review
 
 	zone    *time.Location
 	direct  bool
@@ -105,6 +106,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		},
 		usage:    used,
 		hearing:  hearing{speech: host.Speech, switches: host.Switches, log: host.Log},
+		review:   review{store: reviewStore{tables: stored}, version: host.Version, model: name, log: host.Log},
 		zone:     zone,
 		direct:   host.Env.Bool("AZUMI_DIRECT_CHATS", false),
 		timeout:  host.Env.Duration("AZUMI_TIMEOUT", defaultTimeout, time.Second),
@@ -194,6 +196,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		},
 		Jobs: []module.Job{
 			{Name: "forget old calls", Every: keepCalls, Always: true, Run: bot.limits.prune},
+			{Name: "forget old answers", Every: pruneAnswersEvery, Always: true, Run: bot.review.prune},
 			{Name: "look at new stickers", Every: lookAtStickers, Run: shared.lookAtNew},
 		},
 		Parts: slices.Concat([]module.Module{
@@ -461,9 +464,16 @@ func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.
 	thinking, cancel := context.WithTimeout(ctx, a.timeout)
 	defer cancel()
 
+	start := time.Now()
+
 	reply, err := a.model.Answer(thinking, prompt)
 	if reply.Answer != "" {
 		reply.Answer = withSources(reply.Answer, reply.Sources)
+	}
+
+	// What it joins in with rests on what others said, who asked it nothing.
+	if kind == forAnswer {
+		a.review.keep(ctx, prompt.Message, reply, err, time.Since(start))
 	}
 
 	took := reply.Usage
