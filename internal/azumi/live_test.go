@@ -82,7 +82,7 @@ func runsOfEach(t *testing.T) int {
 	return runs
 }
 
-// play writes the lines of the trial in a new group.
+// play sends the lines of the trial in a new group.
 func (o trial) play(t *testing.T, key string) heard {
 	t.Helper()
 
@@ -94,6 +94,7 @@ func (o trial) play(t *testing.T, key string) heard {
 		botkittest.Setting("AZUMI_PER_MINUTE_GROUP", "0"),
 		botkittest.Setting("BOTKIT_SITE_PASSWORD", "a-password-of-the-test"),
 		unlimited(),
+		listens(t),
 	}
 	if model := os.Getenv("AZUMI_MODEL"); model != "" {
 		options = append(options, botkittest.Setting("AZUMI_MODEL", model))
@@ -101,10 +102,14 @@ func (o trial) play(t *testing.T, key string) heard {
 
 	room := botkittest.NewGroup(t, azumi.ReviewedBot(&database), options...)
 
+	if o.tone != "" {
+		setTone(t, room, o.tone)
+	}
+
 	var got heard
 
-	for _, line := range o.lines {
-		got.Answer = room.Write(line.from, tag+" "+line.text)
+	for _, send := range o.lines {
+		got.Answer = send(t, room)
 	}
 
 	used, err := azumi.ReadAnswers(t.Context(), database)

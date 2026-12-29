@@ -118,6 +118,10 @@ A chat has one conversation. The bot keeps its last 10 to 20 questions and
 answers, with no end date: at 21 it drops all but the last 10. Anyone starts
 over by tagging the bot with `/reset`.
 
+People can go on asking about the last picture of the chat for 30 minutes. The
+bot keeps that picture only in memory, so a restart or a `/reset` ends it too.
+Each of those questions sends the picture to the model again.
+
 ## Review the answers
 
 Open **Answers** on the website. It shows each question with its answer, the

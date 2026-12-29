@@ -18,7 +18,7 @@ const (
 	maxSpoken = 200
 
 	makingGuide = `Making stickers:
-- When someone tags you on a picture, a GIF or a video and asks for nothing else, make a sticker of it.
+- A tag on a picture, a GIF or a video with no words is how people ask you for a sticker of it. Make it with make_sticker, and do not comment on what it shows.
 - When they ask for a sticker of something that exists, search the web for a GIF or a picture of it, and then use sticker_from_link in the same answer. Do so for memes, characters and famous people too: a sticker of them is a link to a GIF that the web already shares, as in the GIF search of any chat app.
 - The address of the file works, and so does that of a page about that one GIF or picture, such as one of Tenor, Giphy or Know Your Meme. A page of search results does not.
 - When an address fails, try another one, up to four. Do not tell people about the ones that failed, and do not ask them which one to use.`

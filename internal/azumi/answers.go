@@ -51,6 +51,7 @@ type answers struct {
 	tools    module.Toolbox
 	switches *module.Switches
 	history  history
+	shown    *shown
 	journal  *journal
 	limits   limits
 	usage    usage
@@ -99,6 +100,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		model:    model,
 		switches: host.Switches,
 		history:  history{tables: stored},
+		shown:    newShown(),
 		limits: limits{
 			store: limitsStore{tables: stored}, supporters: helped.store, usage: used, perMinute: perMinute,
 			forSupporters: max(host.Env.Int("AZUMI_PER_MINUTE_SUPPORTERS", supportersPerMinute, 1), perMinute),
@@ -276,6 +278,8 @@ func (a *answers) reset(ctx context.Context, msg messaging.Message, chat *messag
 		return err
 	}
 
+	a.shown.forget(msg.Chat)
+
 	return signal(ctx, chat, signDone, resetDone)
 }
 
@@ -451,6 +455,8 @@ func (a *answers) keep(ctx context.Context, msg messaging.Message, reply ai.Repl
 	saving, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 	defer cancel()
 
+	a.shown.keep(msg.Chat, reply.Question)
+
 	return errors.Join(a.history.save(saving, msg, reply.Exchange), a.journal.answered(saving, msg, reply.Answer))
 }
 
@@ -461,6 +467,8 @@ func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.
 	if err != nil {
 		return ai.Reply{}, err
 	}
+
+	a.shown.restore(prompt.Message.Chat, past, prompt.Message.Time)
 
 	written, err := a.wordings.current(ctx, prompt.Message.ID)
 	if err != nil {
