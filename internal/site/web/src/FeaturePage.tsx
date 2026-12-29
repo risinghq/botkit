@@ -1,12 +1,20 @@
 import { Switch } from "@risinghq/ui/solid/checkbox";
-import { For, Loading, Show, createMemo, refresh } from "solid-js";
+import { SegmentedControl } from "@risinghq/ui/solid/choice";
+import {
+  For,
+  Loading,
+  Show,
+  createMemo,
+  createSignal,
+  refresh,
+} from "solid-js";
 
 import { getPage, hasSwitch, type Feature } from "./api.ts";
 import { PageHead } from "./PageHead.tsx";
-import { CHATS, FEATURES, linkTo } from "./route.ts";
+import { FEATURES, PROMOTED, linkTo } from "./route.ts";
 import { SectionView } from "./SectionView.tsx";
 import { ListWaits } from "./Waits.tsx";
-import { titled } from "./words.ts";
+import { hoursLong, titled } from "./words.ts";
 
 /** One feature: its switch, and what it keeps. */
 export function FeaturePage(props: {
@@ -14,7 +22,7 @@ export function FeaturePage(props: {
   onTurn: (name: string, on: boolean) => void;
 }) {
   const name = createMemo(() => props.feature.name);
-  const isPlace = () => linkTo(name()) === CHATS;
+  const isPlace = () => PROMOTED.includes(linkTo(name()));
   const about = () =>
     props.feature.needs
       ? `${props.feature.about} Needs ${props.feature.needs}.`
@@ -47,18 +55,34 @@ export function FeaturePage(props: {
 }
 
 function Sections(props: { feature: string }) {
-  const page = createMemo(() => getPage(props.feature));
+  const [hours, setHours] = createSignal<number>();
+  const page = createMemo(() => getPage(props.feature, hours()));
 
   return (
-    <For each={page().sections} keyed={(one) => one.title}>
-      {(section) => (
-        <SectionView
-          feature={props.feature}
-          section={section()}
-          chats={page().chats ?? []}
-          onChange={() => refresh(page)}
-        />
-      )}
-    </For>
+    <>
+      <Show when={page().periods}>
+        {(periods) => (
+          <SegmentedControl
+            aria-label="How far back to look"
+            options={periods().map((count) => ({
+              value: String(count),
+              label: hoursLong(count),
+            }))}
+            value={String(page().period)}
+            onValueChange={(value) => value && setHours(Number(value))}
+          />
+        )}
+      </Show>
+      <For each={page().sections} keyed={(one) => one.title}>
+        {(section) => (
+          <SectionView
+            feature={props.feature}
+            section={section()}
+            chats={page().chats ?? []}
+            onChange={() => refresh(page)}
+          />
+        )}
+      </For>
+    </>
   );
 }

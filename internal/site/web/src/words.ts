@@ -36,6 +36,17 @@ export function shown(cell: Cell): string {
   return (isNear ? moment : date).format(at);
 }
 
+/** A number of hours in the shortest words, such as "3 days". */
+export function hoursLong(hours: number): string {
+  const isDays = hours > 24;
+
+  return new Intl.NumberFormat("en", {
+    style: "unit",
+    unit: isDays ? "day" : "hour",
+    unitDisplay: "long",
+  }).format(isDays ? hours / 24 : hours);
+}
+
 /** A cell as something that sorts. */
 export const sortable = (cell: Cell) =>
   typeof cell === "object" ? cell.at : cell;

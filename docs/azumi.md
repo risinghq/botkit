@@ -120,15 +120,19 @@ over by tagging the bot with `/reset`.
 
 ## Review the answers
 
+Open **Answers** on the website. It shows each question with its answer, the
+newest first. **Needs a look** keeps only the marked ones. A terminal shows them
+too:
+
 ```bash
 docker compose exec bot bot answers      # the last 6 hours
 docker compose exec bot bot answers 48h  # up to 336h
 ```
 
-It prints each question with the tools the bot used, its answer, the time it
-took, its cost, the model and the build. A line with `!` marks an answer that
-failed, had a tool refuse, took 20 seconds or more, or is longer than 400
-characters. [`bot report`](running.md#report) covers the bot as a whole.
+Both show the tools the bot used, the time it took, its cost, the model and the
+build. A mark, or a line with `!` in the terminal, means that an answer failed,
+had a tool refuse, took 20 seconds or more, or is longer than 400 characters.
+[`bot report`](running.md#report) covers the bot as a whole.
 
 The bot keeps questions and answers for 14 days, and tells whoever asks that the
 operator can read them. `/reset` and deleting the chat delete them at once.

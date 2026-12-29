@@ -200,7 +200,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			{Name: "look at new stickers", Every: lookAtStickers, Run: shared.lookAtNew},
 		},
 		Parts: slices.Concat([]module.Module{
-			{Name: "answers", Fixed: true, About: answering},
+			{Name: "answers", Fixed: true, About: answering, Page: bot.review.page()},
 			{Name: "about itself", Fixed: true, About: "Knows what it is, what it can do now and what it runs on, and says so when someone asks."},
 			{Name: "connection", Fixed: true, About: "Connects again on its own when a chat service drops it."},
 			{Name: limitsFeature, About: "Limits how many messages a minute each person gets answered.", Page: bot.limits.page()},

@@ -16,15 +16,26 @@ import {
 } from "@risinghq/ui/solid/shell";
 import type { JSX } from "@solidjs/web";
 import {
+  Activity,
   ArrowLeftRight,
   LayoutDashboard,
   MessagesSquare,
+  ScrollText,
   Settings2,
   ToggleRight,
 } from "lucide";
 import { For, createMemo } from "solid-js";
 
-import { CHATS, FEATURES, HOME, MOVE, SETTINGS, place } from "./route.ts";
+import {
+  ANSWERS,
+  CHATS,
+  FEATURES,
+  HOME,
+  MOVE,
+  REPORT,
+  SETTINGS,
+  place,
+} from "./route.ts";
 import { titled } from "./words.ts";
 import "./Frame.css";
 
@@ -39,17 +50,26 @@ type Place = {
 /** The way around the website, beside the open screen. */
 export function Frame(props: {
   bot: string;
-  /** The operator chooses the chats of the bot here. */
-  hasChats: boolean;
+  /** The addresses of the features of this bot that have a place here. */
+  promoted: string[];
   /** Things can go from one chat to another. */
   moves?: boolean;
   onLeave: () => void;
   children: JSX.Element;
 }) {
+  const has = (address: string) => props.promoted.includes(address);
+
   const places = createMemo(() => {
     const all: (Place | false | undefined)[] = [
       { title: "Overview", href: HOME, icon: LayoutDashboard },
-      props.hasChats && { title: "Chats", href: CHATS, icon: MessagesSquare },
+      has(ANSWERS) && { title: "Answers", href: ANSWERS, icon: ScrollText },
+      has(REPORT) && {
+        title: "Report",
+        href: REPORT,
+        icon: Activity,
+        isRare: true,
+      },
+      has(CHATS) && { title: "Chats", href: CHATS, icon: MessagesSquare },
       { title: "Features", href: FEATURES, icon: ToggleRight },
       props.moves && {
         title: "Move data",

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/risinghq/botkit/module"
@@ -37,6 +38,10 @@ type pageView struct {
 	Sections []sectionView `json:"sections"`
 	// Chats are the choices of a field for a chat, when the page has one.
 	Chats []module.NamedChat `json:"chats,omitempty"`
+	// Periods are how many hours back the page can look, and Period is how many it
+	// does. A page that shows only what is there now has neither.
+	Periods []int `json:"periods,omitempty"`
+	Period  int   `json:"period,omitempty"`
 }
 
 type sectionView struct {
@@ -46,6 +51,7 @@ type sectionView struct {
 	Days       *daysView       `json:"days,omitempty"`
 	Columns    []string        `json:"columns,omitempty"`
 	Rows       []rowView       `json:"rows"`
+	Talks      []talkView      `json:"talks,omitempty"`
 	Empty      string          `json:"empty,omitempty"`
 	Pictures   bool            `json:"pictures,omitempty"`
 	Values     map[string]any  `json:"values,omitempty"`
@@ -68,6 +74,17 @@ type rowView struct {
 	ID     string         `json:"id"`
 	Cells  []any          `json:"cells"`
 	Values map[string]any `json:"values,omitempty"`
+}
+
+type talkView struct {
+	ID       string   `json:"id"`
+	Title    string   `json:"title"`
+	At       any      `json:"at"`
+	Marks    []string `json:"marks,omitempty"`
+	Asked    string   `json:"asked"`
+	Steps    []string `json:"steps,omitempty"`
+	Answered string   `json:"answered"`
+	Detail   string   `json:"detail,omitempty"`
 }
 
 type actionView struct {
@@ -138,6 +155,20 @@ func (s *site) page(request *http.Request) (any, error) {
 	view := pageView{Sections: make([]sectionView, 0, len(sections))}
 	visit := s.bot.Visit()
 
+	if slices.ContainsFunc(sections, func(section module.Section) bool { return section.LooksBack }) {
+		var err error
+
+		visit, err = lookBack(visit, request.FormValue("hours"))
+		if err != nil {
+			return nil, err
+		}
+
+		view.Period = int(visit.Now.Sub(visit.From).Hours())
+		for _, period := range module.Periods() {
+			view.Periods = append(view.Periods, int(period.Hours()))
+		}
+	}
+
 	for _, section := range sections {
 		content, err := section.Read(request.Context(), visit)
 		if err != nil {
@@ -157,6 +188,26 @@ func (s *site) page(request *http.Request) (any, error) {
 	}
 
 	return view, nil
+}
+
+// lookBack moves the start of the visit to the hours that the operator chose, if
+// any.
+func lookBack(visit module.Visit, hours string) (module.Visit, error) {
+	if hours == "" {
+		return visit, nil
+	}
+
+	count, err := strconv.Atoi(hours)
+	if err != nil {
+		return visit, errNotFound
+	}
+
+	moved, isPeriod := visit.Since(time.Duration(count) * time.Hour)
+	if !isPeriod {
+		return visit, errNotFound
+	}
+
+	return moved, nil
 }
 
 func asksForChat(section sectionView) bool {
@@ -187,6 +238,14 @@ func viewOf(section module.Section, content module.Content) sectionView {
 		}
 
 		view.Rows = append(view.Rows, rowView{ID: row.ID, Cells: cells, Values: row.Values})
+	}
+
+	for index := range content.Talks {
+		talk := &content.Talks[index]
+		view.Talks = append(view.Talks, talkView{
+			ID: talk.ID, Title: talk.Title, At: cellOf(talk.At), Marks: talk.Marks,
+			Asked: talk.Asked, Steps: talk.Steps, Answered: talk.Answered, Detail: talk.Detail,
+		})
 	}
 
 	return view

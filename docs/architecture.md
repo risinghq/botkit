@@ -181,7 +181,8 @@ exit status 78.
 The runtime tells a `Recorder` each thing it does. `internal/cli` gives it the
 [record](../internal/record/record.go), which also takes the lines of the log.
 One goroutine writes them, and a full queue drops an entry and counts it, so the
-record never holds up an answer. The report finds the calls to the model and the
+record never holds up an answer. The subcommand `report` and the page of the
+website read the same summary. It finds the calls to the model and the
 unanswered messages by the words of their log lines, which every bot shares.
 
 `messaging.Transport` is the boundary to the messaging service. `whatsapp`

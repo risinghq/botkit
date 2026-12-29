@@ -51,6 +51,8 @@ docker compose up -d
 
 ## See how it is doing
 
+Open **Report** on the website, or run:
+
 ```bash
 docker compose exec bot bot report 6h
 ```

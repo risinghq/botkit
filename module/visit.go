@@ -22,6 +22,8 @@ type Visit struct {
 	Transport messaging.Transport
 	// Now is when the operator looks.
 	Now time.Time
+	// From is where a section that LooksBack starts.
+	From time.Time
 
 	directory *directory
 }

@@ -26,6 +26,7 @@ import {
   FEATURES,
   HOME,
   MOVE,
+  PROMOTED,
   SETTINGS,
   feature,
   followLinks,
@@ -132,10 +133,14 @@ function Site() {
     features().find((one) => one.name === feature()),
   );
 
-  /** It has its own place in the navigation. */
-  const chats = createMemo(() =>
-    features().find((one) => linkTo(one.name) === CHATS),
+  /** The addresses of the features with their own place in the navigation. */
+  const promoted = createMemo(() =>
+    features()
+      .filter((one) => one.page)
+      .map((one) => linkTo(one.name))
+      .filter((address) => PROMOTED.includes(address)),
   );
+  const hasChats = () => promoted().includes(CHATS);
 
   const change = action(function* (name: string, on: boolean) {
     setTurned((before) => ({ ...before, [name]: on }));
@@ -169,11 +174,11 @@ function Site() {
   return (
     <Frame
       bot={bot().name}
-      hasChats={!!chats()}
+      promoted={promoted()}
       moves={bot().moves}
       onLeave={leave}
     >
-      <Switch fallback={<Overview bot={bot().name} hasChats={!!chats()} />}>
+      <Switch fallback={<Overview bot={bot().name} hasChats={hasChats()} />}>
         <Match when={path() === MOVE}>
           <Move />
         </Match>
@@ -182,7 +187,9 @@ function Site() {
         </Match>
         <Match when={path() === FEATURES}>
           <FeatureList
-            features={features().filter((one) => one !== chats())}
+            features={features().filter(
+              (one) => !promoted().includes(linkTo(one.name)),
+            )}
             groups={bot().groups ?? []}
             onTurn={change}
           />
