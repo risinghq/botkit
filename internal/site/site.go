@@ -39,6 +39,8 @@ var built embed.FS
 // Bot is what the website is about.
 type Bot struct {
 	Name string
+	// Address is where the web reaches the website, or empty.
+	Address string
 	// Password lets the operator in.
 	Password string
 	// Rounds is how often Password is hashed.
@@ -101,7 +103,7 @@ func New(bot Bot, log *slog.Logger) http.Handler {
 		public.serve(mux)
 	}
 
-	return guarded(policy(), http.NewCrossOriginProtection().Handler(mux))
+	return encrypted(bot.Address, guarded(policy(), http.NewCrossOriginProtection().Handler(mux)))
 }
 
 // inline finds the scripts in a page. The one there is sets light or dark before

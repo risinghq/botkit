@@ -175,7 +175,7 @@ func (s *site) signOut(writer http.ResponseWriter, request *http.Request) {
 func (s *site) cookie(request *http.Request, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{ //nolint:gosec // Secure follows the connection, as said above.
 		Name: s.sessions.cookieName(), Value: value, Path: "/", MaxAge: maxAge, HttpOnly: true, SameSite: http.SameSiteStrictMode,
-		Secure: request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https",
+		Secure: request.TLS != nil || request.Header.Get(headerProto) == "https",
 	}
 }
 

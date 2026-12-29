@@ -117,6 +117,9 @@ func Open(ctx context.Context, database *sql.DB, log *slog.Logger) (*Client, err
 	// message can be decrypted only once.
 	client.SynchronousAck = true
 	client.EnableDecryptedEventBuffer = true
+	// When a message cannot be decrypted and its sender does not send it again
+	// within seconds, the phone of the account does.
+	client.AutomaticMessageRerequestFromPhone = true
 
 	opened := &Client{
 		wa:          client,
