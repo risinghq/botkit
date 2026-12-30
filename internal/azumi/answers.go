@@ -52,6 +52,8 @@ type answers struct {
 	switches *module.Switches
 	history  history
 	shown    *shown
+	recent   *recent
+	quiet    quiet
 	journal  *journal
 	limits   limits
 	usage    usage
@@ -101,6 +103,8 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		switches: host.Switches,
 		history:  history{tables: stored},
 		shown:    newShown(),
+		recent:   newRecent(),
+		quiet:    quiet{tables: stored},
 		limits: limits{
 			store: limitsStore{tables: stored}, supporters: helped.store, usage: used, perMinute: perMinute,
 			forSupporters: max(host.Env.Int("AZUMI_PER_MINUTE_SUPPORTERS", supportersPerMinute, 1), perMinute),
@@ -212,6 +216,8 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			{Name: "connection", Fixed: true, About: "Connects again on its own when a chat service drops it."},
 			{Name: limitsFeature, About: "Limits how many messages a minute each person gets answered.", Page: bot.limits.page()},
 			{Name: quotedFeature, About: "Sees the message that someone replies to when they tag the bot."},
+			bot.recent.module(),
+			bot.quiet.module(),
 			bot.hearing.module(),
 			{Name: searchFeature, About: "Searches the web with the paid search of Claude, for what the bot's own search does not find."},
 			checklist{store: checklistStore{tables: stored}}.module(),
@@ -241,6 +247,17 @@ func (a *answers) saysSomething(msg messaging.Message) bool {
 }
 
 func (a *answers) handle(ctx context.Context, msg messaging.Message, chat *messaging.Chat) error {
+	isUnwanted, err := a.quiet.wants(ctx, msg)
+	if err != nil {
+		return err
+	}
+
+	if isUnwanted {
+		a.log.InfoContext(ctx, "left a message for the bot unanswered", "id", msg.ID, "chat", msg.Chat, "reason", "they asked for no answer to a reply")
+
+		return nil
+	}
+
 	isAllowed, err := a.allow(ctx, msg, chat)
 	if err != nil || !isAllowed {
 		return err
@@ -287,6 +304,7 @@ func (a *answers) reset(ctx context.Context, msg messaging.Message, chat *messag
 	}
 
 	a.shown.forget(msg.Chat)
+	a.recent.forget(msg.Chat)
 
 	return signal(ctx, chat, signDone, resetDone)
 }
@@ -313,6 +331,10 @@ func (a *answers) answer(ctx context.Context, msg messaging.Message, chat *messa
 	// Without text, a tool gave the answer.
 	if reply.Answer == "" {
 		return a.keep(ctx, msg, reply)
+	}
+
+	if msg.Group {
+		reply.Answer = withoutName(reply.Answer, msg.PushName)
 	}
 
 	// Only the first message replies to the person, so that the rest does not notify

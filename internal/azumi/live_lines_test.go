@@ -21,6 +21,24 @@ func types(from, text string) line {
 	}
 }
 
+// chats writes to the group, not to the bot.
+func chats(from, text string) line {
+	return func(t *testing.T, room *botkittest.Room) botkittest.Answer {
+		t.Helper()
+
+		return room.Write(from, text)
+	}
+}
+
+// showsOthers sends the group a picture without a tag.
+func showsOthers(from, words string) line {
+	return func(t *testing.T, room *botkittest.Room) botkittest.Answer {
+		t.Helper()
+
+		return room.WriteImage(from, messaging.Image{Data: lettered(t, "picture.png", words), MIME: pngType})
+	}
+}
+
 // shows sends a picture with words on it, and a caption that may be empty.
 func shows(from, words, caption string) line {
 	return func(t *testing.T, room *botkittest.Room) botkittest.Answer {

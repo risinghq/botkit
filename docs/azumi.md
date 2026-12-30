@@ -55,14 +55,17 @@ website.
 
 - In a group, it answers a message that tags it or replies to it. It ignores the
   rest, except where the operator lets it [join in](#joining-in).
+- Anyone can ask it to leave them alone. It then answers that person only when
+  they tag it, and not when they reply to it, in every group. They undo it by
+  tagging the bot and asking.
 - It ignores private chats unless `AZUMI_DIRECT_CHATS` is `true`.
 - On WhatsApp, an answer in a group is a reply to the message, so it is clear
   who it is for. It notifies the person who asked, and their message shows as
   read.
 - It sends an answer of several sentences as up to three short messages. Only
   the first one is a reply.
-- The log names each message for the bot that a limit left unanswered, with the
-  reason.
+- The log names each message for the bot that it left unanswered, with the
+  reason. One that it ignores, such as a sticker, also has its kind.
 - When someone edits a message within 15 minutes to tag the bot, it answers the
   new version. It ignores edits of messages it already answered.
 - It answers a picture sent as a reply to it, even without text. It ignores a
@@ -123,6 +126,17 @@ over by tagging the bot with `/reset`.
 People can go on asking about the last picture of the chat for 30 minutes. The
 bot keeps that picture only in memory, so a restart or a `/reset` ends it too.
 Each of those questions sends the picture to the model again.
+
+When someone tags the bot in a group, it also reads what people wrote there just
+before, so "which one is better?" needs no reply to a message, and neither does
+a tag without text. It reads up to 30 messages of the last hour, each cut at 300
+characters. A picture, a sticker, a video or a voice message among them shows
+only that there was one. To ask about it, reply to it and tag the bot.
+
+The bot keeps those messages only in memory, and a restart or a `/reset` ends
+them. The model gets them with a question and at no other time. They are not in
+the conversation or under **Answers**, though an answer can repeat what they
+say.
 
 ## Review the answers
 
@@ -544,6 +558,7 @@ The operator turns these off and on under Features:
 | -------------------- | ------------------------------------------------------- |
 | `limits`             | Nobody has a limit.                                     |
 | `quoted messages`    | The bot does not see the message someone replies to.    |
+| `earlier messages`   | The bot does not see what people wrote before a tag.    |
 | `web`                | The bot has no search of its own, and reads no links.   |
 | `web search`         | The bot does not use the paid search of Claude.         |
 | `memory`             | The bot neither uses nor changes what it remembers.     |
