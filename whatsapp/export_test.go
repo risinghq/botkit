@@ -92,6 +92,19 @@ func (c *Client) UseChannels(server newsletters, invites ...string) {
 	c.channels = invites
 }
 
+// UsePortraits makes c ask server for profile pictures.
+func (c *Client) UsePortraits(server portraits) { c.portraits = server }
+
+// SaveContact stores a person as the phone of the account has them.
+func (c *Client) SaveContact(ctx context.Context, person types.JID, first, full string) error {
+	err := c.wa.Store.Contacts.PutContactName(ctx, person, first, full)
+	if err != nil {
+		return fmt.Errorf("save a contact: %w", err)
+	}
+
+	return nil
+}
+
 // TextMessage returns what SendText sends, or NotifyText when notified has the
 // sender.
 func (c *Client) TextMessage(ctx context.Context, recipient types.JID, text string, notified ...types.JID) *waE2E.Message {

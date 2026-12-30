@@ -21,7 +21,7 @@ const (
 	pressDelete = "Delete"
 	pirate      = "- Talk like a pirate."
 	// lasting is a rule that no version can take out.
-	lasting = "What someone went through is theirs to tell."
+	lasting = "The danger someone was in is theirs to tell."
 )
 
 // writes saves a version of the rules on the website.

@@ -67,6 +67,8 @@ type Member struct {
 	Roles []messaging.Address
 	// Muted is when the member's timeout ends, or zero.
 	Muted time.Time
+	// Portrait is the web address of their profile picture, or "".
+	Portrait string
 }
 
 // Server is a Client whose account also manages a community. Addresses double
@@ -127,6 +129,24 @@ type Group struct {
 
 // Group returns s without its roles, calls and timeouts.
 func (s *Server) Group() *Group { return &Group{Client: s.Client, server: s} }
+
+// ProfilePicture implements messaging.Portraitist.
+func (g *Group) ProfilePicture(_ context.Context, user messaging.Address) (string, error) {
+	g.server.mu.Lock()
+	defer g.server.mu.Unlock()
+
+	portrait := g.server.members[user].Portrait
+	if portrait == "" {
+		return "", messaging.Refuse("%s has no profile picture.", user)
+	}
+
+	return portrait, nil
+}
+
+// Portray gives the member at user the profile picture at address.
+func (s *Server) Portray(user messaging.Address, address string) error {
+	return s.update(user, func(member *Member) { member.Portrait = address })
+}
 
 func (g *Group) FindMember(ctx context.Context, community messaging.Address, ref string) (messaging.Entity, error) {
 	return g.server.FindMember(ctx, community, ref)

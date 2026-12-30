@@ -115,6 +115,7 @@ func toMessage(evt *events.Message, bot self) (messaging.Message, bool) {
 		FromMe:   info.IsFromMe,
 		Text:     text,
 		Tag:      tag,
+		Mentions: bot.mentions(refers),
 		Media:    media,
 		Quoted:   bot.quoted(refers),
 		Time:     info.Timestamp,
@@ -258,6 +259,21 @@ func (s self) tagOf(info *waE2E.ContextInfo) string {
 	}
 
 	return ""
+}
+
+// mentions are the people besides the bot whom a message mentions, without their
+// names, which the event does not say.
+func (s self) mentions(info *waE2E.ContextInfo) []messaging.Entity {
+	var people []messaging.Entity
+
+	for _, raw := range info.GetMentionedJID() {
+		jid, err := types.ParseJID(raw)
+		if err == nil && jid.User != "" && !s.is(jid) {
+			people = append(people, messaging.Entity{Address: address(jid.ToNonAD()), Mention: "@" + jid.User})
+		}
+	}
+
+	return people
 }
 
 // quoted returns the message that info replies to, or nil.

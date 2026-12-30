@@ -47,6 +47,7 @@ var (
 	_ messaging.AudioReplier   = (*Client)(nil)
 	_ messaging.FileReplier    = (*Client)(nil)
 	_ messaging.PollReplier    = (*Client)(nil)
+	_ messaging.Portraitist    = (*Client)(nil)
 )
 
 // Client is a WhatsApp session whose keys live in the bot's SQLite database.
@@ -64,6 +65,7 @@ type Client struct {
 	roster roster
 	// newsletters reads channels through wa. Tests replace it too.
 	newsletters newsletters
+	portraits   portraits
 	// channels holds the invite codes of the channels the bot may post in.
 	channels []string
 	made     made
@@ -127,6 +129,7 @@ func Open(ctx context.Context, database *sql.DB, log *slog.Logger) (*Client, err
 		reopen:      func(ctx context.Context) (*Client, error) { return Open(ctx, database, log) },
 		groups:      server{client},
 		newsletters: server{client},
+		portraits:   server{client},
 		made:        created,
 		devices:     container,
 		lids:        container.LIDMap,
@@ -472,15 +475,27 @@ func (c *Client) receiver(ctx context.Context, own types.JID, handle func(messag
 }
 
 // identify fills in what the event of msg does not say: the phone numbers
-// behind its addresses, and the community its group is in.
+// behind its addresses, the names of the people, and the community its group is in.
 func (c *Client) identify(ctx context.Context, msg *messaging.Message) {
 	msg.User = c.phoneUser(ctx, msg.User)
 	msg.Account = account(msg.User)
 	msg.Chat = c.phoneUser(ctx, msg.Chat)
 	msg.Community = c.community(ctx, msg.Chat)
 
+	if msg.PushName == "" || msg.PushName == noName {
+		msg.PushName = c.nameOf(ctx, msg.User, msg.Sender)
+	}
+
+	for index := range msg.Mentions {
+		mentioned := &msg.Mentions[index]
+		delivered := mentioned.Address
+		mentioned.Address = c.phoneUser(ctx, delivered)
+		mentioned.Name = c.nameOf(ctx, mentioned.Address, delivered)
+	}
+
 	if msg.Quoted != nil {
 		msg.Quoted.User = c.phoneUser(ctx, msg.Quoted.User)
+		msg.Quoted.PushName = c.nameOf(ctx, msg.Quoted.User, msg.Quoted.Sender)
 	}
 }
 

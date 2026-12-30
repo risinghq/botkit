@@ -130,6 +130,9 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 		voices: strings.Fields(strings.ReplaceAll(host.Env.String("AZUMI_VOICES", defaultVoices), ",", " ")),
 	}
 	taken := &pictures{log: host.Log}
+	seen := &portraits{
+		files: files, model: model, modelName: name, usage: bot.usage, known: make(map[messaging.Address][]messaging.Entity),
+	}
 	shared := &stickers{
 		shelf: shelf{tables: stored}, switches: host.Switches, usage: bot.usage, log: host.Log, direct: bot.direct,
 		model: model, modelName: name, files: files,
@@ -218,6 +221,7 @@ func build(ctx context.Context, host module.Host, world outside) (module.Module,
 			{Name: quotedFeature, About: "Sees the message that someone replies to when they tag the bot."},
 			bot.recent.module(),
 			bot.quiet.module(),
+			seen.module(),
 			bot.hearing.module(),
 			{Name: searchFeature, About: "Searches the web with the paid search of Claude, for what the bot's own search does not find."},
 			checklist{store: checklistStore{tables: stored}}.module(),

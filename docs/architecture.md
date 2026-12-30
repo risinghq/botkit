@@ -305,7 +305,8 @@ permissions, rate limits, and the command itself do not know the difference.
 `messaging.Replier` lets the transport answer such a message in its own place.
 `Chat.Send`, `Chat.Post`, and `Chat.React` use it. `Chat.Ask` sends its question
 through `messaging.Asker` where there is one, because Telegram gives a bot in a
-group only the messages that reply to it.
+group only the messages that reply to it. `Chat.ProfilePicture` goes through
+`messaging.Portraitist`, which only WhatsApp implements.
 
 `SendText` returns a [`messaging.Sent`](../messaging/message.go), which names
 the messages that carry the text, and `EditText` changes them. A long text takes

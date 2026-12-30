@@ -13,7 +13,7 @@ import (
 // question is what the model reads of msg: its text and what is attached to it, and
 // the message that it replies to.
 func (a *answers) question(ctx context.Context, msg messaging.Message, chat *messaging.Chat) ai.Question {
-	asked := ai.Question{At: msg.Time, From: module.Preview(msg.PushName), Text: msg.WithoutTag()}
+	asked := ai.Question{At: msg.Time, From: module.Preview(msg.PushName), Text: msg.WithNames(msg.WithoutTag())}
 	if asked.Text == "" {
 		asked.Text = a.wordless(msg)
 	}
@@ -80,8 +80,14 @@ func isPicture(media *messaging.Media) bool {
 // attached, which is empty without anything.
 func replyingTo(quoted *messaging.Quoted, attached string) string {
 	replied := "replying to"
-	if quoted.FromBot {
+
+	switch {
+	case quoted.FromBot:
 		replied = "replying to your own message"
+	case quoted.PushName != "" && attached == "":
+		replied += " " + module.Preview(quoted.PushName)
+	case quoted.PushName != "":
+		replied += " " + module.Preview(quoted.PushName) + ", who sent"
 	}
 
 	if attached == "" {
