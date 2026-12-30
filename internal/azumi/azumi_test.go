@@ -1,6 +1,7 @@
 package azumi_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -259,7 +260,7 @@ func TestASwitchedOffFeatureIsGoneFromTheAnswers(t *testing.T) {
 	}
 
 	for _, feature := range []string{
-		"limits", "quoted messages", "web", "web search", "memory", "checklist", "reminders", "reactions", "usage report",
+		"limits", "quoted messages", "earlier messages", "web", "web search", "memory", "checklist", "reminders", "reactions", "usage report",
 		"sticker collecting", "sticker sending", "sticker making", soundFeature, "sticker names",
 		"files", "polls", "tables", "layouts", "screenshots", "dollar", "sheets", "tone", supportersPage, roadmapPage, githubPage,
 	} {
@@ -269,8 +270,9 @@ func TestASwitchedOffFeatureIsGoneFromTheAnswers(t *testing.T) {
 	expect(t, room.Write(ana, tag+" two"), "two")
 	expect(t, room.Reply(ana, botkittest.Message{From: "luis", Text: said}, tag+" three"), "three")
 
+	// Leaving someone alone is their choice, so it has no switch.
 	heard := model.Heard()
-	if strings.Contains(heard.Last(), said) || strings.Contains(heard.Rules, "Searches the web") || len(heard.Tools) != 0 {
+	if strings.Contains(heard.Last(), said) || strings.Contains(heard.Rules, "Searches the web") || !slices.Equal(heard.Tools, []string{"answer_me"}) {
 		t.Errorf("without its features the model has %v, heard %q and has the rules %q", heard.Tools, heard.Last(), heard.Rules)
 	}
 }

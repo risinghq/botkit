@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS azumi_quotas (
     updated_at INTEGER NOT NULL
 );
 
+-- azumi_quiet has who asked to be answered only when they tag the bot.
+CREATE TABLE IF NOT EXISTS azumi_quiet (person TEXT PRIMARY KEY);
+
 -- done_at is 0 while the item is open.
 CREATE TABLE IF NOT EXISTS azumi_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

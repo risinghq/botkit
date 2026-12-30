@@ -11,6 +11,7 @@ import (
 	"math"
 	"runtime/debug"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -700,7 +701,20 @@ func (b *Bot) drop(msg messaging.Message, reason string) {
 	b.rec.Record(b.ctx, "message_dropped", append(messageAttrs(msg), slog.String("reason", reason))...)
 
 	if msg.ForBot() && reason != dropChat && reason != dropFromMe {
-		b.log.InfoContext(b.ctx, "left a message for the bot unanswered", "id", msg.ID, "chat", msg.Chat, "reason", reason)
+		b.log.InfoContext(b.ctx, "left a message for the bot unanswered",
+			"id", msg.ID, "chat", msg.Chat, "reason", reason, "kind", kindOf(msg))
+	}
+}
+
+// kindOf says what msg is without what it says, such as a sticker nobody answers.
+func kindOf(msg messaging.Message) string {
+	switch {
+	case msg.Media != nil:
+		return string(msg.Media.Kind)
+	case strings.TrimSpace(msg.WithoutTag()) == "":
+		return "empty"
+	default:
+		return "text"
 	}
 }
 
