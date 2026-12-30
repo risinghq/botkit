@@ -59,6 +59,9 @@ website.
   they tag it, and not when they reply to it, in every group. They undo it by
   tagging the bot and asking.
 - It ignores private chats unless `AZUMI_DIRECT_CHATS` is `true`.
+- It knows people by the name they set. On WhatsApp, someone whose name did not
+  arrive gets the first word of their name in the contacts of the account, which
+  the bot may then write in the group.
 - On WhatsApp, an answer in a group is a reply to the message, so it is clear
   who it is for. It notifies the person who asked, and their message shows as
   read.
@@ -197,6 +200,10 @@ People ask for all of these in their own words:
 
 - **Memory.** It remembers facts about each person and about the chat
   ([who sees and changes them](assistant-bot.md#memories)).
+- **Profile pictures.** In a WhatsApp group, it looks at the picture of someone
+  that a question is about. It sends that picture to Claude and keeps none. It
+  sees what that person shows to the account of the bot, which can be more than
+  they show to the group.
 - **Tone.** It sounds the way a chat chose, such as "informal, with dry humour",
   until someone changes it. In a group, only those who manage it can.
 - **Checklist.** A chat has one list. Anyone adds to it, completes and reopens
@@ -559,6 +566,7 @@ The operator turns these off and on under Features:
 | `limits`             | Nobody has a limit.                                     |
 | `quoted messages`    | The bot does not see the message someone replies to.    |
 | `earlier messages`   | The bot does not see what people wrote before a tag.    |
+| `profile pictures`   | The bot looks at no profile picture.                    |
 | `web`                | The bot has no search of its own, and reads no links.   |
 | `web search`         | The bot does not use the paid search of Claude.         |
 | `memory`             | The bot neither uses nor changes what it remembers.     |

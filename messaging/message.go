@@ -47,8 +47,11 @@ type Message struct {
 	Text string
 	// Tag is how Text writes the mention of the bot, such as "@51999999999" or
 	// "<@80351110224678912>". It is "" when the message does not mention the bot.
-	Tag   string
-	Media *Media
+	Tag string
+	// Mentions are the other people Text mentions, on a service whose mentions do
+	// not say a name. Name is "" for one the account does not know.
+	Mentions []Entity
+	Media    *Media
 	// Quoted is the message this one replies to, if any.
 	Quoted *Quoted
 	Time   time.Time
@@ -76,6 +79,18 @@ func (m Message) WithoutTag() string {
 	return strings.TrimSpace(strings.ReplaceAll(m.Text, m.Tag, ""))
 }
 
+// WithNames is text of the message with the name of each person after their
+// mention, for a reader who cannot tell who a number is.
+func (m Message) WithNames(text string) string {
+	for _, person := range m.Mentions {
+		if person.Name != "" {
+			text = strings.ReplaceAll(text, person.Mention, person.Mention+" ("+person.Name+")")
+		}
+	}
+
+	return text
+}
+
 // QuotedMedia is what is attached to the message this one replies to, if any.
 func (m Message) QuotedMedia() *Media {
 	if m.Quoted == nil {
@@ -94,6 +109,8 @@ type Quoted struct {
 	// User is the author's address, in the form of Message.User when the service
 	// disclosed it.
 	User Address
+	// PushName is the author's name, or "" when the service does not say it.
+	PushName string
 	// FromBot is set when the bot wrote the message.
 	FromBot bool
 	// Text is the message body or the media caption.

@@ -31,7 +31,7 @@ func Bot() botkit.Bot {
 		Site:        true,
 		Subcommands: []messaging.Subcommand{reviewSubcommand()},
 		Groups: []module.Group{
-			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, "tone", reactionsFeature, hearingFeature, voiceFeature, joiningFeature}},
+			{Title: "Conversation", Features: []string{limitsFeature, quotedFeature, portraitsFeature, "tone", reactionsFeature, hearingFeature, voiceFeature, joiningFeature}},
 			{Title: "Everyday help", Features: []string{"memory", checklistFeature, remindersFeature, pollsFeature, "dollar"}},
 			{Title: "The web and files", Features: []string{"web", searchFeature, filesFeature, videosFeature, "tables", layoutsFeature, screenshotsFeature, "notion", "sheets", githubFeature}},
 			{Title: titleStickers, Features: []string{makingFeature, soundFeature, sendingFeature, collectingFeature, namesFeature}},

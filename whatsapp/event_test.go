@@ -41,7 +41,7 @@ func incoming(chat, sender types.JID, msg *waE2E.Message) *events.Message {
 		Info: types.MessageInfo{
 			MessageSource: types.MessageSource{Chat: chat, Sender: sender, IsGroup: chat.Server == types.GroupServer},
 			ID:            "MSG1",
-			PushName:      "Alice",
+			PushName:      aliceName,
 			Timestamp:     sentAt(),
 		},
 		Message: msg,
@@ -53,7 +53,7 @@ func text(body string) *waE2E.Message { return &waE2E.Message{Conversation: new(
 // direct is a text message Alice sent to the bot, edited by change.
 func direct(change func(*messaging.Message)) messaging.Message {
 	msg := messaging.Message{
-		ID: "MSG1", Chat: alicePhone, Sender: alicePhone, User: alicePhone, PushName: "Alice", Time: sentAt(),
+		ID: "MSG1", Chat: alicePhone, Sender: alicePhone, User: alicePhone, PushName: aliceName, Time: sentAt(),
 		Account: "+51900000001 on WhatsApp",
 	}
 	change(&msg)

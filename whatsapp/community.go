@@ -287,36 +287,6 @@ func (c *Client) entity(ctx context.Context, member *types.GroupParticipant) mes
 	return messaging.Entity{Address: user, Name: c.name(ctx, user, member.JID), Mention: mention(member.JID)}
 }
 
-// name returns what the account knows a person by, or their number.
-func (c *Client) name(ctx context.Context, user messaging.Address, jid types.JID) string {
-	phone, err := parseJID(user)
-	if err != nil {
-		phone = jid
-	}
-
-	// An unpaired device has no contacts.
-	if contacts := c.wa.Store.Contacts; contacts != nil {
-		for _, known := range []types.JID{phone, jid} {
-			contact, contactErr := contacts.GetContact(ctx, known.ToNonAD())
-			if contactErr != nil {
-				c.log.WarnContext(ctx, "look up contact", "jid", known, "error", contactErr)
-
-				break
-			}
-
-			if contact.PushName != "" {
-				return contact.PushName
-			}
-		}
-	}
-
-	if phone.Server == types.DefaultUserServer {
-		return "+" + phone.User
-	}
-
-	return phone.User
-}
-
 // joins reports the people change added to a group, which is the lobby: WhatsApp
 // announces members in it. A community's announcement group is no lobby, because
 // a greeting there would notify everyone.

@@ -45,7 +45,7 @@ func TestWhatMembersWriteIsReceived(t *testing.T) {
 	}
 
 	got.Time = want.Time
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("message = %+v, want %+v", got, want)
 	}
 }
