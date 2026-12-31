@@ -162,6 +162,46 @@ func TestTheReportFindsACrashAndTheMessageItLost(t *testing.T) { //nolint:parall
 	})
 }
 
+func TestTheErrorsThatNeedALookLeaveOutThoseOfALostConnection(t *testing.T) { //nolint:paralleltest // The store path comes from the environment.
+	useStore(t)
+	lived(t, troubled())
+
+	const event, failure = "EVENT", "ERROR"
+
+	now := time.Now()
+	entries := []struct {
+		ago         time.Duration
+		level, name string
+	}{
+		{60 * time.Minute, event, "started"},
+		{59 * time.Minute, event, "connected"},
+		{50 * time.Minute, failure, "a feature broke"},
+		{42 * time.Minute, failure, "job failed before the loss was noticed"},
+		{40 * time.Minute, event, "disconnected"},
+		{30 * time.Minute, failure, "could not reconnect"},
+		{20 * time.Minute, event, "connected"},
+		{10 * time.Minute, failure, "a feature broke again"},
+		{5 * time.Minute, event, "disconnected"},
+		{4 * time.Minute, failure, "could not reconnect"},
+	}
+
+	inStore(t, func(database *sql.DB) error {
+		_, err := database.ExecContext(t.Context(), `DELETE FROM record_entries`)
+
+		for _, entry := range entries {
+			_, insertErr := database.ExecContext(t.Context(),
+				`INSERT INTO record_entries (at, version, level, name, message, attrs) VALUES (?, 'test', ?, ?, '', '{}')`,
+				now.Add(-entry.ago).UnixMilli(), entry.level, entry.name)
+			err = errors.Join(err, insertErr)
+		}
+
+		return err
+	})
+
+	tells(t, run(t, troubled(), cli.ExitOK, "report", "2h"),
+		"- Errors in the log: 2.", "ERROR +2 +.*could not reconnect.*")
+}
+
 func TestTheRecordHoldsNoTextAndNoPerson(t *testing.T) { //nolint:paralleltest // The store path comes from the environment.
 	useStore(t)
 	lived(t, troubled(), "hello", private)
