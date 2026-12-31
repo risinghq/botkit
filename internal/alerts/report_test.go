@@ -127,6 +127,25 @@ func TestTheBotReportsAllThatIsWrongEachMinute(t *testing.T) {
 	}
 }
 
+// The service refuses a report that has a link without TLS.
+func TestABotWithoutAPublicWebsiteReportsNoLinks(t *testing.T) {
+	t.Parallel()
+
+	service := newAlertService(t)
+	bot := newKitAt(t, service.URL, serviceToken)
+	bot.Site = "http://localhost:8080"
+
+	err := bot.Look(t.Context(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := strings.Join(service.heard(), "\n")
+	if !strings.Contains(got, `"id":"connection"`) || strings.Contains(got, `"url"`) {
+		t.Errorf("the service got\n%s\nwant the lost connection and no link", got)
+	}
+}
+
 func TestTheOperatorAsksTheAlertServiceForATest(t *testing.T) {
 	t.Parallel()
 
