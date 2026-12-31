@@ -233,22 +233,14 @@ func findings(found *summary) []finding {
 func troubles(found *summary) []finding {
 	var needs findingList
 
-	errorCount := 0
-
-	for _, trouble := range found.problems {
-		if trouble.level == levelError {
-			errorCount += trouble.count
-		}
-	}
-
 	needs.whenf(found.crashes > 0, "Read the end of the bot's log before each start.",
 		"Runs that ended without a clean stop: %d.", found.crashes)
 	needs.whenf(len(found.lost) > 0, "Ask people to send them again.",
 		"Messages the bot took and never finished: %d.", len(found.lost))
 	needs.whenf(found.total.failed > 0, "Look for the cause under Warnings and errors.",
 		"Messages whose answer failed: %d of %d.", found.total.failed, found.total.accepted)
-	needs.whenf(errorCount > 0, "Read them under Warnings and errors.",
-		"Errors in the log: %d.", errorCount)
+	needs.whenf(found.errors > 0, "Read them under Warnings and errors.",
+		"Errors in the log: %d.", found.errors)
 
 	return needs
 }

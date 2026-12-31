@@ -24,6 +24,10 @@ const (
 // stillWorking is how long a message may go without an end before it counts as lost.
 const stillWorking = 10 * time.Minute
 
+// lossNoticed is how long a connection may be dead before the bot says it lost it.
+// WhatsApp takes three minutes of unanswered pings.
+const lossNoticed = 4 * time.Minute
+
 var anyNumber = regexp.MustCompile(`\d+`)
 
 // entry is a row of the record.
@@ -130,11 +134,27 @@ type summary struct {
 	lost       []lostMessage
 	working    int
 	problems   []*problem
+	// errors counts the errors that did not come from a lost connection.
+	errors int
+}
+
+// outage is a time without a connection that the bot had before.
+type outage struct{ from, to time.Time }
+
+// explains is whether an error at that time comes from the outage. The end is not part
+// of it, because a bot that stops on its own ends the outage with its last error.
+func (o outage) explains(at time.Time) bool {
+	return !at.Before(o.from.Add(-lossNoticed)) && at.Before(o.to)
 }
 
 // reader goes through the entries in order.
 type reader struct {
 	summary
+
+	// lostAt is when the outage that lasts began, or zero.
+	lostAt   time.Time
+	outages  []outage
+	errorsAt []time.Time
 
 	// state is the last event about the connection.
 	state string
@@ -148,6 +168,10 @@ func summarize(entries []entry, before string, from, to time.Time) summary {
 	read := reader{
 		summary: summary{from: from, to: to, offlineSince: from, unanswered: make(map[string]int)},
 		state:   before, taken: make(map[string]entry), left: make(map[string]bool),
+	}
+
+	if before == eventDisconnected {
+		read.lostAt = from
 	}
 
 	for index := range entries {
@@ -205,6 +229,38 @@ func (r *reader) connection(event *entry) {
 	case !wasOnline && isOnline:
 		r.offline += event.at.Sub(r.offlineSince)
 	}
+
+	r.markOutage(event, wasOnline)
+}
+
+// markOutage begins or ends an outage with the event.
+func (r *reader) markOutage(event *entry, wasOnline bool) {
+	isLost := event.name == eventDisconnected
+
+	switch {
+	case wasOnline && isLost:
+		r.lostAt = event.at
+	case !isLost && !r.lostAt.IsZero():
+		r.endOutage(event.at)
+	}
+}
+
+func (r *reader) endOutage(at time.Time) {
+	r.outages = append(r.outages, outage{from: r.lostAt, to: at})
+	r.lostAt = time.Time{}
+}
+
+// unexplained counts the errors that no outage explains.
+func (r *reader) unexplained() int {
+	count := 0
+
+	for _, at := range r.errorsAt {
+		if !slices.ContainsFunc(r.outages, func(o outage) bool { return o.explains(at) }) {
+			count++
+		}
+	}
+
+	return count
 }
 
 func (r *reader) handled(event *entry) {
@@ -264,6 +320,10 @@ func (r *reader) problem(line *entry) {
 	same := r.problems[index]
 	same.count++
 	same.last, same.detail = line.at, line.text("error")
+
+	if line.level == levelError {
+		r.errorsAt = append(r.errorsAt, line.at)
+	}
 }
 
 // both counts for everything and for the build version.
@@ -283,6 +343,12 @@ func (r *reader) finish() summary {
 	if !r.isOnline {
 		r.offline += r.to.Sub(r.offlineSince)
 	}
+
+	if !r.lostAt.IsZero() {
+		r.endOutage(r.to)
+	}
+
+	r.errors = r.unexplained()
 
 	for _, message := range slices.Sorted(maps.Keys(r.taken)) {
 		took := r.taken[message].at

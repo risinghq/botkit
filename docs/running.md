@@ -75,6 +75,11 @@ updates. It holds the log from level `info` up and the times of each message the
 bot took. It leaves out what people wrote, who wrote it and in which chat, and
 hides numbers of eight digits or more.
 
+The errors that need a look leave out those that a lost connection explains: the
+ones from 4 minutes before the bot noticed the loss until it was connected
+again. The list of warnings and errors still holds them, and the time without a
+connection has its own line.
+
 A message counts as never finished when the bot stopped before the end of its
 answer, or 10 minutes after the bot took it.
 
