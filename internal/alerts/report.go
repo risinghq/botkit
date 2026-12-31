@@ -71,7 +71,7 @@ func (w *Watch) reportOf(health record.Health) report {
 
 	if !health.IsOnline {
 		current.Problems = append(current.Problems, problem{
-			ID: "connection", Title: "Not connected", URL: w.pageOf(pageOverview),
+			ID: "connection", Title: "Not connected", URL: w.linkTo(pageOverview),
 			Detail: "It cannot read or answer messages. Overview on its website says how to connect the account again.",
 		})
 	}
@@ -85,8 +85,18 @@ func (w *Watch) reportOf(health record.Health) report {
 
 func (w *Watch) define(ctx context.Context) error {
 	return w.put(ctx, "", definition{
-		Title: w.title(), Host: w.Host, URL: w.pageOf(pageReport), ReportsEvery: int(checkEvery.Seconds()),
+		Title: w.title(), Host: w.Host, URL: w.linkTo(pageReport), ReportsEvery: int(checkEvery.Seconds()),
 	})
+}
+
+// linkTo is the address of a page for a mail. The service refuses an address without
+// TLS, such as the localhost of a bot that has no public website, so it is empty then.
+func (w *Watch) linkTo(page string) string {
+	if !strings.HasPrefix(w.Site, "https://") {
+		return ""
+	}
+
+	return w.pageOf(page)
 }
 
 func (w *Watch) put(ctx context.Context, path string, body any) error {

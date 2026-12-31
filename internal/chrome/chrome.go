@@ -126,7 +126,9 @@ func (b *Browser) use(
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	home, err := os.MkdirTemp("", "botkit-chrome-")
+	// Chrome ends when the path of the socket it makes in here passes 107 bytes, so
+	// the name is short.
+	home, err := os.MkdirTemp("", "chrome-")
 	if err != nil {
 		return Picture{}, fmt.Errorf("make a profile: %w", err)
 	}
