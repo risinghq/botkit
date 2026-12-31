@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -71,7 +72,7 @@ func start(t *testing.T, database *sql.DB, app handler, chats ...messaging.Addre
 
 	go func() { stopped <- runtime.Run(ctx) }()
 
-	stop = func() {
+	stop = sync.OnceFunc(func() {
 		cancel()
 
 		select {
@@ -79,7 +80,8 @@ func start(t *testing.T, database *sql.DB, app handler, chats ...messaging.Addre
 		case <-time.After(wait):
 			t.Error("the bot did not stop")
 		}
-	}
+	})
+	t.Cleanup(stop)
 
 	waiting, end := context.WithTimeout(t.Context(), wait)
 	defer end()
