@@ -72,7 +72,7 @@ function Secret(props: Props) {
                 ? `${props.setting.about} Leave it empty to remove it.`
                 : props.setting.about
             }
-            autoComplete="off"
+            autocomplete="off"
             required={props.setting.required}
             value={props.change ?? ""}
             onValueChange={(value: string) =>
@@ -133,7 +133,7 @@ function Control(props: Props) {
             description={props.setting.about}
             options={choices()}
             value={value() || null}
-            onValueChange={(next) => change(next ?? "")}
+            onValueChange={change}
           />
         )}
       </Match>

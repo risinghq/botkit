@@ -36,11 +36,6 @@
     text-wrap: balance;
   }
 
-  /* The package gives this field a height of its own. */
-  & [data-slot="password-input"] {
-    height: var(--control);
-  }
-
   & > a {
     justify-self: center;
     color: var(--fg-muted);

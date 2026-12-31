@@ -1,6 +1,9 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { DataTable, type Column } from "@risinghq/ui/solid/data-table";
-import { toast } from "@risinghq/ui/solid/overlay";
+import { toast } from "@risinghq/ui/solid/toast";
+import "@risinghq/ui/theme/elements.css";
+import "@risinghq/ui/theme/progress.css";
+import "@risinghq/ui/theme/visually-hidden.css";
 import {
   For,
   Match,

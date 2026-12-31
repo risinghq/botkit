@@ -1,6 +1,6 @@
 import "@risinghq/ui/theme.css";
+import "@risinghq/ui/theme/brands/console.css";
 import "@fontsource-variable/inter";
-import "@risinghq/ui/theme/components.css";
 import { render } from "@solidjs/web";
 
 import "./main.css";

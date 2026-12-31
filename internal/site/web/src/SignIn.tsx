@@ -60,7 +60,6 @@ export function SignIn(props: { onDone: () => void }) {
         <PasswordField
           label="Password"
           description="The person who set up the bot chose it. They can also send you a link that signs you in without it."
-          autoComplete="current-password"
           error={error()}
           value={password()}
           onValueChange={setPassword}

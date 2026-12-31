@@ -15,5 +15,7 @@
     --accent-hue: 160;
     /* In the dark, a list is lighter than the screen it lies on. */
     --shell-main-bg: var(--surface);
+    /* An empty field has only its edge to be seen by. */
+    --field-edge: var(--border-strong);
   }
 }
