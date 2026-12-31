@@ -7,10 +7,10 @@ import (
 	"github.com/risinghq/botkit/internal/config"
 )
 
-func TestTheTokenOfTheMailServiceNeverGoesToThePublicServer(t *testing.T) {
+func TestTheTokenOfTheAlertServiceNeverGoesToThePublicServer(t *testing.T) {
 	t.Parallel()
 
-	const token = "the-token-of-the-mail-service"
+	const token = "the-token-of-the-alert-service"
 
 	for _, service := range []string{"", "https://ntfy.sh/"} {
 		env := fromMap(map[string]string{config.KeyAlertsToken: token, config.KeyAlertsURL: service})

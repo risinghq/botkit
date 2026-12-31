@@ -100,11 +100,6 @@ description = "Build the website of the bots into internal/site/dist, which the 
 dir = "internal/site/web"
 run = ["bun install --frozen-lockfile", "bun run typecheck", "bun run build"]
 
-[tasks."check:alerts-mail"]
-description = "Check the types of the mail service, and run its tests"
-dir = "contrib/alerts-mail"
-run = ["bun install --frozen-lockfile", "bun run typecheck", "bun test"]
-
 [tasks."dev:site"]
 description = "Show the website of the bot that listens at 127.0.0.1:8080, and reload it on a change"
 dir = "internal/site/web"
@@ -240,4 +235,4 @@ run = [
 
 [tasks.check]
 description = "Lint, test and build without changing tracked files"
-depends = ["lint", "test", "build", "check:env-example", "check:site", "check:sql", "check:alerts-mail"]
+depends = ["lint", "test", "build", "check:env-example", "check:site", "check:sql"]

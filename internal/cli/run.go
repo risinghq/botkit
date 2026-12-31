@@ -173,8 +173,8 @@ func prepare(ctx context.Context, cfg configuration, log *slog.Logger) (prepared
 	log = slog.New(book.Handler(log.Handler()))
 
 	watch, err := alerts.Open(ctx, cfg.database, alerts.Options{
-		Bot: cfg.name, Service: cfg.http.Alerts, Token: cfg.http.AlertsToken, Site: cfg.http.URL,
-		Diagnose: book.Health, Log: log,
+		Bot: cfg.name, Service: cfg.http.Alerts, Token: cfg.http.AlertsToken, Host: cfg.http.AlertsHost,
+		Site: cfg.http.URL, Diagnose: book.Health, Log: log,
 	})
 	if err != nil {
 		book.Close(err)

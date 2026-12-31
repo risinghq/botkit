@@ -1,5 +1,6 @@
-// Package alerts tells the operator when something is wrong with the bot, by mail or
-// in the ntfy app. The alerts hold counts only, never what people wrote, who or where.
+// Package alerts tells the operator when something is wrong with the bot, through an
+// alert service or in the ntfy app. The alerts hold counts only, never what people
+// wrote, who or where.
 package alerts
 
 import (
@@ -16,7 +17,6 @@ import (
 
 	"github.com/risinghq/botkit/internal/alerts/internal/tables"
 	"github.com/risinghq/botkit/internal/record"
-	"github.com/risinghq/botkit/module"
 )
 
 const (
@@ -54,23 +54,29 @@ type Diagnose func(ctx context.Context, from, until time.Time) (record.Health, e
 type Options struct {
 	// Bot names the bot in the alerts.
 	Bot string
-	// Service is the address of the ntfy server or the mail service.
+	// Service is the address of the ntfy server or the alert service.
 	Service string
-	// Token opens the mail service. It is empty for an ntfy server.
+	// Token opens the alert service. It is empty for an ntfy server.
 	Token string
+	// Host names the computer to the alert service, or is empty.
+	Host string
 	// Site is the address of the bot's website, or empty.
 	Site     string
 	Diagnose Diagnose
 	Log      *slog.Logger
 }
 
-// Watch looks at the bot every minute. It sends nothing until the operator turns the
-// alerts on.
+// Watch looks at the bot every minute. It reports each look to an alert service. To an
+// ntfy server it sends nothing until the operator turns the alerts on.
 type Watch struct {
 	Options
 
 	queries *tables.Queries
 	service service
+
+	// isDefined says that the alert service knows the bot as it is since its start. Only
+	// Look uses it.
+	isDefined bool
 
 	// mu keeps a look and the operator's buttons apart.
 	mu sync.Mutex
@@ -83,12 +89,17 @@ func Open(ctx context.Context, database *sql.DB, options Options) (*Watch, error
 		return nil, fmt.Errorf("create the table of the alerts: %w", err)
 	}
 
-	err = module.AddColumn(ctx, database, "alerts", "email", "TEXT NOT NULL DEFAULT ''")
-	if err != nil {
-		return nil, fmt.Errorf("update the table of the alerts: %w", err)
+	watch := &Watch{Options: options, queries: tables.New(database), service: newService(options.Service, options.Token)}
+
+	// A name that no phone has must not turn the alerts on if the bot goes back to ntfy.
+	if watch.reports() {
+		err = watch.queries.Stop(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("forget the phone of the alerts: %w", err)
+		}
 	}
 
-	return &Watch{Options: options, queries: tables.New(database), service: newService(options.Service, options.Token)}, nil
+	return watch, nil
 }
 
 // Run looks until ctx is done. A bot that waits for the operator to connect it needs
@@ -112,8 +123,12 @@ func (w *Watch) Run(ctx context.Context) {
 	}
 }
 
-// Look sends the alerts that are due.
+// Look reports to the alert service, or sends the alerts that are due.
 func (w *Watch) Look(ctx context.Context, now time.Time) error {
+	if w.reports() {
+		return w.report(ctx, now)
+	}
+
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
@@ -213,20 +228,25 @@ func (w *Watch) trouble(ctx context.Context, state *tables.Alert, health record.
 // send completes message, whose title lacks the name of the bot and whose click is a
 // page of the website.
 func (w *Watch) send(ctx context.Context, state *tables.Alert, message alert) error {
-	message.Topic, message.Email = state.Topic, state.Email
-	message.Title = strings.ToUpper(w.Bot[:1]) + w.Bot[1:] + " " + message.Title
-
-	if w.Site == "" {
-		message.Click = ""
-	} else {
-		message.Click = w.Site + message.Click
-	}
+	message.Topic = state.Topic
+	message.Title = w.title() + " " + message.Title
+	message.Click = w.pageOf(message.Click)
 
 	return w.service.send(ctx, message)
 }
 
-// state is the row of the table, if the alerts are on. A row from before the bot
-// changed between the app and mail counts as off, as it lacks where to send them.
+func (w *Watch) title() string { return strings.ToUpper(w.Bot[:1]) + w.Bot[1:] }
+
+// pageOf is the address of a page of the website, or empty without a website.
+func (w *Watch) pageOf(page string) string {
+	if w.Site == "" {
+		return ""
+	}
+
+	return w.Site + page
+}
+
+// state is the row of the table, if the alerts are on.
 func (w *Watch) state(ctx context.Context) (state tables.Alert, isOn bool, err error) {
 	state, err = w.queries.Get(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -237,7 +257,7 @@ func (w *Watch) state(ctx context.Context) (state tables.Alert, isOn bool, err e
 		return tables.Alert{}, false, fmt.Errorf("read the state of the alerts: %w", err)
 	}
 
-	return state, (state.Email != "") == w.byMail(), nil
+	return state, true, nil
 }
 
 func (w *Watch) save(ctx context.Context, state tables.Alert) error {

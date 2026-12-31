@@ -3,7 +3,6 @@ package alerts
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"rsc.io/qr"
 
@@ -13,6 +12,8 @@ import (
 )
 
 const areOff = "The alerts are off. Press Turn on."
+
+var errNotTaken = messaging.Refuse("The alert service did not take the message. Try again in a few minutes.")
 
 // The buttons of the page.
 const (
@@ -25,8 +26,8 @@ const (
 // there, so it has no switch.
 func (w *Watch) Module(context.Context, module.Host) (module.Module, error) {
 	page := w.phonePage()
-	if w.byMail() {
-		page = w.mailPage()
+	if w.reports() {
+		page = w.reportPage()
 	}
 
 	return module.Module{
@@ -67,7 +68,7 @@ func (w *Watch) glance(ctx context.Context, _ module.Visit) ([]module.Figure, er
 	}
 
 	value := "off"
-	if isOn {
+	if isOn || w.reports() {
 		value = "on"
 	}
 
@@ -119,56 +120,24 @@ func (w *Watch) code(_ context.Context, topic string) (messaging.Image, error) {
 }
 
 func (w *Watch) turnOn(ctx context.Context, visit module.Visit, _ string, _ struct{}) (string, error) {
-	err := w.start(ctx, visit.Now, "")
-	if err != nil {
-		return "", err
-	}
-
-	return "The alerts are on. Now follow the steps on your phone.", nil
-}
-
-// start turns the alerts on. An email gets a first alert, and must be able to.
-func (w *Watch) start(ctx context.Context, now time.Time, email string) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	_, isOn, err := w.state(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	if isOn {
-		return messaging.Refuse("The alerts are on already.")
+		return "", messaging.Refuse("The alerts are on already.")
 	}
 
-	state := tables.Alert{Topic: newTopic(w.Bot), Email: email, ToldUntil: now.UnixMilli()}
-
-	if email != "" {
-		err = w.sayHello(ctx, &state)
-		if err != nil {
-			return err
-		}
-	}
-
-	err = w.queries.Start(ctx, tables.StartParams{Topic: state.Topic, Email: state.Email, ToldUntil: state.ToldUntil})
+	err = w.queries.Start(ctx, tables.StartParams{Topic: newTopic(w.Bot), ToldUntil: visit.Now.UnixMilli()})
 	if err != nil {
-		return fmt.Errorf("turn on the alerts: %w", err)
+		return "", fmt.Errorf("turn on the alerts: %w", err)
 	}
 
-	return nil
-}
-
-func (w *Watch) sayHello(ctx context.Context, state *tables.Alert) error {
-	err := w.send(ctx, state, alert{
-		Title: "says hello", Priority: priorityNormal, Click: pageOverview, Message: "This is a test. The alerts reach you.",
-	})
-	if err != nil {
-		w.Log.WarnContext(ctx, "could not send a test alert", "error", err)
-
-		return refusal(err)
-	}
-
-	return nil
+	return "The alerts are on. Now follow the steps on your phone.", nil
 }
 
 func (w *Watch) test(ctx context.Context, _ module.Visit, _ string, _ struct{}) (string, error) {
@@ -181,13 +150,13 @@ func (w *Watch) test(ctx context.Context, _ module.Visit, _ string, _ struct{}) 
 		return "", messaging.Refuse(areOff)
 	}
 
-	err = w.sayHello(ctx, &state)
+	err = w.send(ctx, &state, alert{
+		Title: "says hello", Priority: priorityNormal, Click: pageOverview, Message: "This is a test. The alerts reach you.",
+	})
 	if err != nil {
-		return "", err
-	}
+		w.Log.WarnContext(ctx, "could not send a test alert", "error", err)
 
-	if w.byMail() {
-		return "Sent. If you do not see the mail in a few minutes, look in the spam folder.", nil
+		return "", errNotTaken
 	}
 
 	return "Sent. If the phone stays silent, compare the name in the app with the one here.", nil

@@ -153,9 +153,11 @@ var docs = []doc{
 		"Make one with: openssl rand -hex 32"},
 	{config.KeySitePassword, "Password that opens the website of a bot that has one, of 16 characters or more. " +
 		"Empty makes one at the first start, in a file beside the store."},
-	{config.KeyAlertsURL, "The service that brings the alerts of a bot with a website to its operator: an ntfy server, or the mail " +
-		"service of contrib/alerts-mail."},
-	{config.KeyAlertsToken, "Token of the mail service. Set it only for that service: the alerts then go by mail."},
+	{config.KeyAlertsURL, "The service that brings the alerts of a bot with a website to its operator: an ntfy server, or an " +
+		"alert service with the API of alerts.rising.sh."},
+	{config.KeyAlertsToken, "Token of the alert service. ntfy has none."},
+	{config.KeyAlertsHost, "Name of the computer that runs the bot. Give all services of one computer the same name: the alert " +
+		"service then tells of an outage of the computer once."},
 }
 
 // Example renders .env.example for bots. It fails when a bot reads a setting

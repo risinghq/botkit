@@ -38,7 +38,7 @@ mise exec -- go list -f '{{.ImportPath}}: {{join .Imports " "}}' ./...
 | [`internal/site`](../internal/site)             | The website of a bot: the sign-in, the switches and the pages of the modules.                                                                   |
 | [`internal/chosen`](../internal/chosen)         | The groups that the operator chooses on the website, for `BOTKIT_CHATS=website`.                                                                |
 | [`internal/record`](../internal/record)         | The record of what the bot did, and the subcommand `report`, which sums it up.                                                                  |
-| [`internal/alerts`](../internal/alerts)         | The alerts to the operator, by ntfy or by mail, and their page on the website.                                                                  |
+| [`internal/alerts`](../internal/alerts)         | The alerts to the operator, by ntfy or an alert service, and their page on the website.                                                         |
 | [`internal/stretch`](../internal/stretch)       | Making a key from the password of the website, for its sessions and the vault.                                                                  |
 | [`internal/config`](../internal/config)         | Typed environment settings. It collects every malformed value before anything is opened.                                                        |
 | [`internal/envfile`](../internal/envfile)       | `.env.example`, generated from the settings the bots read.                                                                                      |
@@ -196,13 +196,15 @@ One goroutine writes them, and a full queue drops an entry and counts it, so the
 record never holds up an answer. The subcommand `report` and the page of the
 website read the same summary. It finds the calls to the model and the
 unanswered messages by the words of their log lines, which every bot shares.
-`internal/alerts` asks the record every minute how the bot does, from the time
-its last alert covered. `internal/cli` runs it from before the bot connects
-until it stops, so it also works while the bot waits for its account. It sends
-each alert to an ntfy server, or to the Worker in
-[`contrib/alerts-mail`](../contrib/alerts-mail/index.ts). That service holds the
-alert that the bot is down until its time, one per bot, and a new one replaces
-it.
+`internal/alerts` asks the record every minute how the bot does. `internal/cli`
+runs it from before the bot connects until it stops, so it also works while the
+bot waits for its account. It tells one of two services:
+
+- An alert service gets a report of all that is wrong now. The service decides
+  what the operator hears, and takes missing reports as a bot that is down.
+- An ntfy server only passes messages on, so the bot decides. It keeps what the
+  operator knows in its store, and leaves an alert at the server that says it is
+  down. Each new one replaces it before its time comes.
 
 `messaging.Transport` is the boundary to the messaging service. `whatsapp`
 implements it over whatsmeow, `discord` over disgo, `telegram` over go-telegram,
