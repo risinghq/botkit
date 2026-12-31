@@ -63,7 +63,7 @@
 }
 
 /* A count of rows says nothing new while all of them are in view. */
-.part [data-slot="table-container"] + .toolbar:not(:has(nav)) {
+.part [data-slot="table-container"] + .ui-toolbar:not(:has(nav)) {
   display: none;
 }
 

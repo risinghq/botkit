@@ -15,6 +15,11 @@
     justify-content: end;
     gap: var(--space-2);
   }
+
+  /* A field grows with its text, and the buttons under it must stay in sight. */
+  & textarea {
+    max-height: 50dvh;
+  }
 }
 
 /* A page of text needs lines that are long enough to read. */

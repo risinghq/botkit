@@ -1,8 +1,8 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { Switch as Toggle } from "@risinghq/ui/solid/checkbox";
+import { Dialog } from "@risinghq/ui/solid/dialog";
 import { TextareaField } from "@risinghq/ui/solid/field";
 import { NumberField } from "@risinghq/ui/solid/number-field";
-import { Dialog } from "@risinghq/ui/solid/overlay";
 import { PasswordField } from "@risinghq/ui/solid/password-field";
 import { Select } from "@risinghq/ui/solid/select";
 import {
@@ -167,7 +167,7 @@ function Input(props: {
         <PasswordField
           label={label()}
           description={props.field.hint}
-          autoComplete="off"
+          autocomplete="off"
           value={String(props.value)}
           onValueChange={(value: string) => props.onChange(value)}
         />
@@ -201,7 +201,7 @@ function Input(props: {
               : (props.field.choices ?? [])
           }
           value={String(props.value) || null}
-          onValueChange={(value) => props.onChange(value ?? "")}
+          onValueChange={(value) => props.onChange(value)}
         />
       </Match>
     </Switch>

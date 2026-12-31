@@ -13,12 +13,12 @@
 }
 
 /* The bot stands on the same edge as the icons under it. */
-.app-sidebar > header:has(.mark) {
+.ui-app-sidebar > header:has(.mark) {
   padding-inline: 0;
 }
 
 /* A bot with a look of its own signs its name and each screen in its typeface. */
-.app-sidebar > header,
+.ui-app-sidebar > header,
 .frame-bar > strong,
 .frame-main h1 {
   font-family: var(--font-sign, var(--font-display));

@@ -1,6 +1,6 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { Spinner } from "@risinghq/ui/solid/elements";
-import { Toaster, toast } from "@risinghq/ui/solid/overlay";
+import { Toaster, toast } from "@risinghq/ui/solid/toast";
 import {
   Errored,
   Loading,

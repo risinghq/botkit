@@ -1,6 +1,6 @@
 import { Button } from "@risinghq/ui/solid/button";
 import { Card, CardContent, CardFooter } from "@risinghq/ui/solid/elements";
-import { toast } from "@risinghq/ui/solid/overlay";
+import { toast } from "@risinghq/ui/solid/toast";
 import { For, Show, createSignal, createStore, snapshot } from "solid-js";
 
 import { saveSettings, type SettingGroup } from "./api.ts";
