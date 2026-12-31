@@ -83,8 +83,8 @@ answer, or 10 minutes after the bot took it.
 A bot with [a website](configuration.md#website) can tell you when something is
 wrong. On its website, open **Features**, then **Alerts**, press **Turn on** and
 follow the steps there. They set up [ntfy](https://ntfy.sh), a free app for
-Android and iPhone. With [a mail service](#alerts-by-mail), the page asks for
-your email address instead, and you install nothing.
+Android and iPhone. To get mails instead, use
+[an alert service](#alert-service).
 
 | Alert            | When                                                                               |
 | ---------------- | ---------------------------------------------------------------------------------- |
@@ -102,40 +102,29 @@ every 30 minutes. This takes 48 of the 250 messages that ntfy.sh accepts from
 one address in a day, so at most five bots can share an address. To use a server
 of your own, set [`BOTKIT_ALERTS_URL`](configuration.md#website).
 
-### Alerts by mail
+### Alert service
 
-[`contrib/alerts-mail`](../contrib/alerts-mail/service.ts) is a small service
-for Cloudflare Workers that mails the alerts of your bots. It needs a domain on
-Cloudflare that
-[can send mail](https://developers.cloudflare.com/email-service/). Deploy it at
-an address of that domain:
+With several bots, or bots beside other services, use
+[alerts.rising.sh](https://github.com/risinghq/alerts.rising.sh). It is a small
+service for Cloudflare Workers that you deploy on your own domain. It mails you
+once for each cause: when a computer goes down, all its bots are in one mail.
 
-```bash
-cd contrib/alerts-mail
-bun install
-bunx wrangler deploy --domain alerts.example.org
-```
+Set these in each bot. The alerts are then on, and you install nothing:
 
-Then give it its three settings. The service refuses every request until it has
-them. `wrangler` asks for each value:
+| Setting               | Value                                                                       |
+| --------------------- | --------------------------------------------------------------------------- |
+| `BOTKIT_ALERTS_URL`   | The address of the service, such as `https://alerts.example.org`.           |
+| `BOTKIT_ALERTS_TOKEN` | The token that the service gave your bots.                                  |
+| `BOTKIT_ALERTS_HOST`  | A name for the computer. All services on it must give the service the same. |
 
-```bash
-bunx wrangler secret put ALERTS_TOKEN
-bunx wrangler secret put ALERTS_FROM
-bunx wrangler secret put ALERTS_TO
-```
+The bot reports every minute that it runs, whether it is connected and how many
+things failed in the last day. The service decides
+[what becomes a mail](https://github.com/risinghq/alerts.rising.sh/blob/master/docs/incidents.md),
+so the table above does not apply. To see that the mail reaches you, open
+**Features**, then **Alerts**, and press **Send a test**.
 
-| Setting        | Value                                                                |
-| -------------- | -------------------------------------------------------------------- |
-| `ALERTS_TOKEN` | What the bots prove themselves with. Make it: `openssl rand -hex 32` |
-| `ALERTS_FROM`  | The sender, an address of the domain such as `alerts@example.org`.   |
-| `ALERTS_TO`    | Who may get alerts: one address, or several separated by commas.     |
-
-In the settings of each bot, set `BOTKIT_ALERTS_URL` to the address of the
-service and `BOTKIT_ALERTS_TOKEN` to its token. If a bot already sends alerts to
-the ntfy app, first press **Turn off** on its page. Otherwise the app says once
-that the bot is down. After the change, press **Turn on** and enter your
-address.
+If a bot already sends alerts to the ntfy app, first press **Turn off** on its
+page. Otherwise the app says once that the bot is down.
 
 ## Shutdown and logs
 

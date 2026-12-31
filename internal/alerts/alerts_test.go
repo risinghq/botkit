@@ -47,19 +47,13 @@ type phone struct {
 	topics chan string
 }
 
-func newPhone(t *testing.T, isMail bool) *phone {
+func newPhone(t *testing.T) *phone {
 	t.Helper()
 
 	const room = 100
 
 	service := &phone{got: make(chan string, room), topics: make(chan string, room)}
-
-	var handler http.Handler = service
-	if isMail {
-		handler = mailService(service)
-	}
-
-	service.Server = httptest.NewServer(handler)
+	service.Server = httptest.NewServer(service)
 	t.Cleanup(service.Close)
 
 	return service
@@ -134,17 +128,21 @@ type kit struct {
 func newKit(t *testing.T) *kit {
 	t.Helper()
 
-	return newKitWith(t, "")
+	service := newPhone(t)
+	bot := newKitAt(t, service.URL, "")
+	bot.phone = service
+
+	return bot
 }
 
-// newKitWith gives the bot the token of a mail service, or none for the app.
-func newKitWith(t *testing.T, token string) *kit {
+// newKitAt gives the bot the token of an alert service, or none for ntfy.
+func newKitAt(t *testing.T, address, token string) *kit {
 	t.Helper()
 
-	bot := &kit{phone: newPhone(t, token != "")}
+	bot := &kit{}
 
 	watch, err := alerts.Open(t.Context(), newStore(t), alerts.Options{
-		Bot: "kit", Service: bot.phone.URL, Token: token, Site: "https://kit.example.org",
+		Bot: "kit", Service: address, Token: token, Host: "basement", Site: "https://kit.example.org",
 		Diagnose: func(_ context.Context, from, _ time.Time) (record.Health, error) {
 			bot.from = from
 
