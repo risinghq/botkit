@@ -202,6 +202,34 @@ func TestTheErrorsThatNeedALookLeaveOutThoseOfALostConnection(t *testing.T) { //
 		"- Errors in the log: 2.", "ERROR +2 +.*could not reconnect.*")
 }
 
+func TestHealthCountsTheAnswersThatFailedSinceTheLastGoodOne(t *testing.T) { //nolint:paralleltest // The store path comes from the environment.
+	useStore(t)
+
+	for _, step := range []struct {
+		text string
+		want int
+	}{{private, 1}, {"hello", 0}, {private, 1}, {private, 2}} {
+		lived(t, troubled(), step.text)
+
+		inStore(t, func(database *sql.DB) error {
+			book, err := record.Open(t.Context(), database, "test", slog.New(slog.DiscardHandler))
+			if err != nil {
+				return err //nolint:wrapcheck // the test reads it as it is.
+			}
+			defer book.Close(nil)
+
+			now := time.Now()
+
+			health, err := book.Health(t.Context(), now.Add(-time.Hour), now.Add(time.Second))
+			if health.FailedInARow != step.want {
+				t.Errorf("after %q: %d answers failed in a row, want %d", step.text, health.FailedInARow, step.want)
+			}
+
+			return err //nolint:wrapcheck // the test reads it as it is.
+		})
+	}
+}
+
 func TestTheRecordHoldsNoTextAndNoPerson(t *testing.T) { //nolint:paralleltest // The store path comes from the environment.
 	useStore(t)
 	lived(t, troubled(), "hello", private)

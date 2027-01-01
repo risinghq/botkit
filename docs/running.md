@@ -122,8 +122,9 @@ Set these in each bot. The alerts are then on, and you install nothing:
 | `BOTKIT_ALERTS_TOKEN` | The token that the service gave your bots.                                  |
 | `BOTKIT_ALERTS_HOST`  | A name for the computer. All services on it must give the service the same. |
 
-The bot reports every minute that it runs, whether it is connected and how many
-things failed in the last day. The service decides
+The bot reports every minute that it runs, whether it is connected, whether its
+last three answers or more all failed, and how many things failed in the last
+day. The service decides
 [what becomes a mail](https://github.com/risinghq/alerts.rising.sh/blob/master/docs/incidents.md),
 so the table above does not apply. To see that the mail reaches you, open
 **Features**, then **Alerts**, and press **Send a test**.
