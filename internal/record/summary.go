@@ -136,6 +136,9 @@ type summary struct {
 	problems   []*problem
 	// errors counts the errors that did not come from a lost connection.
 	errors int
+	// failedInARow counts the answers that failed since the last that did not, without
+	// those that a lost connection explains.
+	failedInARow int
 }
 
 // outage is a time without a connection that the bot had before.
@@ -155,6 +158,8 @@ type reader struct {
 	lostAt   time.Time
 	outages  []outage
 	errorsAt []time.Time
+	// failedAt are the answers that failed since the last that did not.
+	failedAt []time.Time
 
 	// state is the last event about the connection.
 	state string
@@ -250,11 +255,11 @@ func (r *reader) endOutage(at time.Time) {
 	r.lostAt = time.Time{}
 }
 
-// unexplained counts the errors that no outage explains.
-func (r *reader) unexplained() int {
+// unexplained counts the failures that no outage explains.
+func (r *reader) unexplained(failures []time.Time) int {
 	count := 0
 
-	for _, at := range r.errorsAt {
+	for _, at := range failures {
 		if !slices.ContainsFunc(r.outages, func(o outage) bool { return o.explains(at) }) {
 			count++
 		}
@@ -271,8 +276,15 @@ func (r *reader) handled(event *entry) {
 		return
 	}
 
+	hasFailed := event.text("error") != ""
+	if hasFailed {
+		r.failedAt = append(r.failedAt, event.at)
+	} else {
+		r.failedAt = nil
+	}
+
 	r.both(event.version, func(count *tally) {
-		if event.text("error") != "" {
+		if hasFailed {
 			count.failed++
 		} else {
 			count.done++
@@ -348,7 +360,8 @@ func (r *reader) finish() summary {
 		r.endOutage(r.to)
 	}
 
-	r.errors = r.unexplained()
+	r.errors = r.unexplained(r.errorsAt)
+	r.failedInARow = r.unexplained(r.failedAt)
 
 	for _, message := range slices.Sorted(maps.Keys(r.taken)) {
 		took := r.taken[message].at

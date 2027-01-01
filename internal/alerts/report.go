@@ -16,6 +16,10 @@ import (
 // maxNote is the longest line that the alert service takes.
 const maxNote = 200
 
+// tooManyFailed is how many answers in a row must fail before the bot counts as broken.
+// One or two can be the fault of a message.
+const tooManyFailed = 3
+
 // definition says to the alert service what the bot is.
 type definition struct {
 	Title string `json:"title"`
@@ -73,6 +77,13 @@ func (w *Watch) reportOf(health record.Health) report {
 		current.Problems = append(current.Problems, problem{
 			ID: "connection", Title: "Not connected", URL: w.linkTo(pageOverview),
 			Detail: "It cannot read or answer messages. Overview on its website says how to connect the account again.",
+		})
+	}
+
+	if health.FailedInARow >= tooManyFailed {
+		current.Problems = append(current.Problems, problem{
+			ID: "answers", Title: "Its answers fail", URL: w.linkTo(pageReport),
+			Detail: fmt.Sprintf("Its last %d answers failed. Report on its website shows the error.", health.FailedInARow),
 		})
 	}
 

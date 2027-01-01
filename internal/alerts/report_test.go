@@ -106,6 +106,16 @@ func TestTheBotReportsAllThatIsWrongEachMinute(t *testing.T) {
 			want: []string{`PUT /report {"problems":[],"notes":["Errors in the log: 2."]}`},
 		},
 		{
+			name: "two answers that failed", health: record.Health{IsOnline: true, FailedInARow: 2},
+			want: []string{well},
+		},
+		{
+			name: "a bot that fails to answer", health: record.Health{IsOnline: true, FailedInARow: 3},
+			want: []string{`PUT /report {"problems":[{"id":"answers","title":"Its answers fail",` +
+				`"detail":"Its last 3 answers failed. Report on its website shows the error.",` +
+				`"url":"https://kit.example.org/dashboard/features/report"}],"notes":[]}`},
+		},
+		{
 			name: "a service that forgot the bot", health: record.Health{IsOnline: true}, isUnknown: true,
 			want: []string{defined, well},
 		},

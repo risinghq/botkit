@@ -10,6 +10,8 @@ type Health struct {
 	IsOnline bool
 	// Offline is how long the run at the end of the period has lacked a connection.
 	Offline time.Duration
+	// FailedInARow is how many answers failed since the last that did not.
+	FailedInARow int
 	// Troubles are sentences about what failed, worst first.
 	Troubles []string
 }
@@ -21,7 +23,7 @@ func (b *Book) Health(ctx context.Context, from, until time.Time) (Health, error
 		return Health{}, err
 	}
 
-	health := Health{IsOnline: found.isOnline}
+	health := Health{IsOnline: found.isOnline, FailedInARow: found.failedInARow}
 
 	if !found.isOnline {
 		since := found.offlineSince
