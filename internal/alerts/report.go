@@ -43,7 +43,7 @@ type problem struct {
 	URL    string `json:"url,omitempty"`
 }
 
-// reports says that the service of alerts.rising.sh takes the alerts. It decides what
+// reports says that the service of status.rising.sh takes the alerts. It decides what
 // the operator hears, so the bot only says how it is. Only such a service has a token.
 func (w *Watch) reports() bool { return w.Token != "" }
 

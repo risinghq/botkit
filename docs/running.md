@@ -110,7 +110,7 @@ of your own, set [`BOTKIT_ALERTS_URL`](configuration.md#website).
 ### Alert service
 
 With several bots, or bots beside other services, use
-[alerts.rising.sh](https://github.com/risinghq/alerts.rising.sh). It is a small
+[status.rising.sh](https://github.com/risinghq/status.rising.sh). It is a small
 service for Cloudflare Workers that you deploy on your own domain. It mails you
 once for each cause: when a computer goes down, all its bots are in one mail.
 
@@ -125,7 +125,7 @@ Set these in each bot. The alerts are then on, and you install nothing:
 The bot reports every minute that it runs, whether it is connected, whether its
 last three answers or more all failed, and how many things failed in the last
 day. The service decides
-[what becomes a mail](https://github.com/risinghq/alerts.rising.sh/blob/master/docs/incidents.md),
+[what becomes a mail](https://github.com/risinghq/status.rising.sh/blob/master/docs/incidents.md),
 so the table above does not apply. To see that the mail reaches you, open
 **Features**, then **Alerts**, and press **Send a test**.
 

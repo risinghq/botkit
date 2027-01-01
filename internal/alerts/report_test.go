@@ -14,7 +14,7 @@ import (
 
 const serviceToken = "the-token-of-the-alert-service"
 
-// alertService takes reports only of bots it knows, as alerts.rising.sh does.
+// alertService takes reports only of bots it knows, as status.rising.sh does.
 type alertService struct {
 	*httptest.Server
 
