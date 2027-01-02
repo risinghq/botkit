@@ -122,9 +122,10 @@ already on their way can take it a little over.
 
 ## The conversation
 
-A chat has one conversation. The bot keeps its last 10 to 20 questions and
-answers, with no end date: at 21 it drops all but the last 10. Anyone starts
-over by tagging the bot with `/reset`.
+A chat has one conversation. The bot reads its last 10 to 20 questions and
+answers: at 21 it drops all but the last 10. After six hours in which nobody
+asked it anything, it starts a new conversation. Anyone starts over sooner by
+tagging the bot with `/reset`.
 
 People can go on asking about the last picture of the chat for 30 minutes. The
 bot keeps that picture only in memory, so a restart or a `/reset` ends it too.

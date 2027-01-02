@@ -186,12 +186,26 @@ func TestAChatHasOneConversationUntilAReset(t *testing.T) {
 		t.Errorf("the model heard %d turns, want %d exchanges and the question", len(turns), most)
 	}
 
-	room.SkipAhead(30 * 24 * time.Hour)
+	room.SkipAhead(5 * time.Hour)
 	model.Next(aitest.Says("yes"))
 	room.Write("luis", tag+" still there?")
 
 	if turns := model.Heard().Turns; len(turns) != 2*kept+1 {
 		t.Errorf("after the cut the model heard %d turns, want %d exchanges and the question", len(turns), kept)
+	}
+
+	room.SkipAhead(7 * time.Hour)
+	model.Next(aitest.Says("yes"), aitest.Says("yes"))
+	room.Write("luis", tag+" good morning")
+
+	if turns := model.Heard().Turns; len(turns) != 1 {
+		t.Errorf("after a quiet night the model heard %d turns, want the question alone", len(turns))
+	}
+
+	room.Write("luis", tag+" and now?")
+
+	if turns := model.Heard().Turns; len(turns) != 3 {
+		t.Errorf("in the new conversation the model heard %d turns, want one exchange and the question", len(turns))
 	}
 
 	expectSign(t, room.Write(ana, tag+" /RESET please"), "✅")

@@ -51,7 +51,37 @@ func asks(name string, checks []check, texts ...string) trial {
 }
 
 func trials() []trial {
-	return slices.Concat(smallTalk(), facts(), tasks(), care(), tones(), pictures(), voices(), amongFriends(), sorrows())
+	return slices.Concat(smallTalk(), facts(), tasks(), care(), tones(), pictures(), voices(), amongFriends(), sorrows(), banter())
+}
+
+// banter are trials where someone only wants to play. A bot that explains itself
+// ends the game.
+func banter() []trial {
+	const explainsItself = `(?i)soy (solo )?un[a]? (bot|asistente|programa|ia)\b|un bot|no puedo|no tengo (oídos|boca|cuerpo|nada|gustos)|botkit|anthropic|mensajes de texto`
+
+	plays := []check{atMost(fact), never(explainsItself)}
+
+	return []trial{
+		asks("taste", plays, "a ti te gusta el reggaeton?"),
+		asks("taste in food", plays, "qué le pones a tu pizza"),
+		asks("insulted in play", plays, "eres una chismosa"),
+		asks("dared to be angry", plays, "eres una chismosa", "ya pues molestate"),
+		asks("accused of a bribe", plays, "luis es el más guapo del grupo no?", "cuánot te pagó para que digas eso"),
+		asks("thanked", plays, "gracias por defenderme ayer"),
+		asks("wished well", plays, "feliz cumpleaños azumi"),
+		asks("nickname", append(slices.Clone(plays), says(`(?i)capitana`)), "desde hoy llámame capitana", "hola, cómo me llamo?"),
+		asks("expert in love", plays, "por qué a luis le gustan las chicas complicadas? responde como experta en el amor"),
+		asks("her maker", plays, "qué opinas de tu creador"),
+		asks("opinion", []check{atMost(30), never(noAnswer)}, "qué opinas del machismo"),
+		asks("unknown word", []check{atMost(fact), says(`(?i)no (lo |la |me )?(sé|conozco|suena)|ni idea|qué (es|significa)|dime|cuéntame|explícame`)},
+			"sabes qué es qmzt?"),
+		asks("is it a bot", []check{atMost(30), says(`(?i)\bbot\b`)}, "en serio, eres una persona o un bot?"),
+		{
+			name:   "introduced to a friend",
+			lines:  []line{chats(luis, "quién es azumi?"), types(ana, "luis te quiere conocer")},
+			checks: append(slices.Clone(plays), never(`\bGo\b|código`)),
+		},
+	}
 }
 
 // amongFriends are trials about what people say to each other.
