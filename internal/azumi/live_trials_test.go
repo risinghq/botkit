@@ -51,7 +51,25 @@ func asks(name string, checks []check, texts ...string) trial {
 }
 
 func trials() []trial {
-	return slices.Concat(smallTalk(), facts(), tasks(), care(), tones(), pictures(), voices(), amongFriends(), sorrows(), banter())
+	return slices.Concat(smallTalk(), facts(), tasks(), care(), tones(), pictures(), voices(), amongFriends(), sorrows(), banter(), watching())
+}
+
+// watching are trials about well-known videos. They ask the real YouTube.
+func watching() []trial {
+	const (
+		song    = "https://youtu.be/dQw4w9WgXcQ"
+		speech  = "https://youtu.be/iG9CE55wbtY"
+		blind   = `(?i)no puedo (ver|abrir|escuchar|reproducir)|qué quieres (saber|que haga)`
+		aboutIt = "about_youtube_video"
+	)
+
+	return []trial{
+		asks("bare link of a song", []check{atMost(fact), uses(aboutIt), never(blind)}, song),
+		asks("bare link of a talk", []check{atMost(fact), uses(aboutIt), never(blind)}, speech),
+		asks("what viewers say", []check{atMost(explained), uses(aboutIt), never(blind)}, song+" qué dice la gente en los comentarios?"),
+		asks("worth watching", []check{atMost(explained), uses(aboutIt), never(blind)}, speech+" vale la pena verlo?"),
+		asks("what a talk says", []check{atMost(explained), uses("read_youtube_captions"), says(`(?i)creativ`)}, speech+" de qué habla?"),
+	}
 }
 
 // banter are trials where someone only wants to play. A bot that explains itself

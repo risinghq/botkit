@@ -72,7 +72,7 @@ func using(path string, host module.Host) (module.Module, error) {
 	}, {
 		Name:        "read_youtube_video",
 		Unasked:     true,
-		Description: "Read what a YouTube video is about and what is said in it, to answer a question or to sum it up.",
+		Description: "Read what a YouTube video is about, what is said in it and its top comments, to answer a question or to sum it up.",
 		Place:       module.InBoth,
 		Run:         module.Takes(made.read),
 	}, {
@@ -117,7 +117,7 @@ func (f *feature) find(ctx context.Context, _ module.Request, asked search) (str
 }
 
 func (f *feature) read(ctx context.Context, _ module.Request, asked choice) (string, error) {
-	found, err := f.videos.Look(ctx, asked.Video)
+	found, err := f.videos.LookWithComments(ctx, asked.Video)
 	if err != nil {
 		return "", err
 	}
@@ -133,8 +133,9 @@ func (f *feature) read(ctx context.Context, _ module.Request, asked choice) (str
 		spoken = youtube.Shorten(said.String(), maxTranscript)
 	}
 
-	return fmt.Sprintf("%sTitle: %s\nChannel: %s\nUploaded: %s\nLength: %s\nDescription: %s\n\nTranscript: %s", youtube.Untrusted,
-		found.Title, found.Channel, found.Uploaded, found.Length(), youtube.Shorten(found.Description, maxDescription), spoken), nil
+	return fmt.Sprintf("%sTitle: %s\nChannel: %s\nUploaded: %s\nLength: %s\nDescription: %s\n\nTop comments:\n%s\n\nTranscript: %s",
+		youtube.Untrusted, found.Title, found.Channel, found.Uploaded, found.Length(),
+		youtube.Shorten(found.Description, maxDescription), found.CommentList(), spoken), nil
 }
 
 func (f *feature) send(ctx context.Context, req module.Request, asked delivery) (string, error) {

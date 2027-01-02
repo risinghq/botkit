@@ -24,7 +24,7 @@ case "$*" in
 *v=aaaaaaaaaaa)
 	echo '{"id": "aaaaaaaaaaa", "title": "Cats", "duration": 65, "language": "es",
 		"subtitles": {"live_chat": [], "en": []}, "automatic_captions": {"de": [], "es-orig": [], "es": []}}' ;;
-*v=bbbbbbbbbbb) echo '{"id": "bbbbbbbbbbb", "title": "Long", "duration": 1000}' ;;
+*v=bbbbbbbbbbb) echo '{"id": "bbbbbbbbbbb", "title": "Long", "duration": 1000, "comments": [{"text": "Too long", "like_count": 3}]}' ;;
 *v=ccccccccccc) echo '{"id": "ccccccccccc", "title": "Now", "live_status": "is_live"}' ;;
 *v=ddddddddddd) echo 'ERROR: [youtube] ddddddddddd: Private video' >&2; exit 1 ;;
 *"--sub-langs es-orig "*)
@@ -61,7 +61,7 @@ func TestAnAIFindsAndReadsVideos(t *testing.T) {
 		`search_youtube {"query": "cats"}`:                                       "Cats | Ana | 1m5s | https://www.youtube.com/watch?v=aaaaaaaaaaa",
 		`search_youtube {"query": "nothing"}`:                                    "error: YouTube found nothing.",
 		`read_youtube_video {"video": "https://youtu.be/aaaaaaaaaaa?t=3"}`:       "Transcript: hola a todos",
-		`read_youtube_video {"video": "bbbbbbbbbbb"}`:                            "(The video has no subtitles, so nobody can read what is said in it.)",
+		`read_youtube_video {"video": "bbbbbbbbbbb"}`:                            "- (3 likes) Too long\n\nTranscript: (The video has no subtitles, so nobody can read what is said in it.)",
 		`read_youtube_video {"video": "https://youtube.com/shorts/ddddddddddd"}`: "Private video",
 		`read_youtube_video {"video": "http://localhost/secret"}`:                "error: That is not the link of a YouTube video.",
 	} {

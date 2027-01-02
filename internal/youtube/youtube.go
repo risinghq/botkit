@@ -74,6 +74,8 @@ type Video struct {
 	Likes       int64     `json:"like_count"`
 	Live        string    `json:"live_status"`
 	Chapters    []Chapter `json:"chapters"`
+	// Comments are there only after LookWithComments.
+	Comments []Comment `json:"comments"`
 	// Language is the one that is spoken, when YouTube knows it.
 	Language string `json:"language"`
 	// Written are the subtitles that a person wrote, and Automatic those of YouTube.
@@ -140,24 +142,7 @@ func (c *Client) Search(ctx context.Context, query string, most int) ([]Video, e
 
 // Look asks what there is to know of the video at link, which can be an ID.
 func (c *Client) Look(ctx context.Context, link string) (*Video, error) {
-	id, err := IDOf(link)
-	if err != nil {
-		return nil, err
-	}
-
-	raw, err := c.run(ctx, lookTimeout, "", "--dump-single-json", "--", watch+id)
-	if err != nil {
-		return nil, err
-	}
-
-	found := &Video{told: raw}
-
-	err = json.Unmarshal(raw, found)
-	if err != nil {
-		return nil, fmt.Errorf("read the video of yt-dlp: %w", err)
-	}
-
-	return found, nil
+	return c.look(ctx, link)
 }
 
 // unpack makes a folder with what yt-dlp knows of the video. The caller removes it.
@@ -201,6 +186,27 @@ func (c *Client) Clip(ctx context.Context, of *Video, format Format, start, seco
 	part := fmt.Sprintf("*%d-%d", start, start+seconds)
 
 	return c.fetch(ctx, of, append(format.options(), "--download-sections", part, "--force-keyframes-at-cuts")...)
+}
+
+func (c *Client) look(ctx context.Context, link string, options ...string) (*Video, error) {
+	id, err := IDOf(link)
+	if err != nil {
+		return nil, err
+	}
+
+	raw, err := c.run(ctx, lookTimeout, "", append(options, "--dump-single-json", "--", watch+id)...)
+	if err != nil {
+		return nil, err
+	}
+
+	found := &Video{told: raw}
+
+	err = json.Unmarshal(raw, found)
+	if err != nil {
+		return nil, fmt.Errorf("read the video of yt-dlp: %w", err)
+	}
+
+	return found, nil
 }
 
 func (c *Client) fetch(ctx context.Context, of *Video, options ...string) (data []byte, err error) {
