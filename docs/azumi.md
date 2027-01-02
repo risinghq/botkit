@@ -341,6 +341,10 @@ The bot knows what a video says from its captions. It reads up to 48,000 bytes
 as they are. The model first makes notes of longer ones, one call for every
 30,000 bytes, which the usage report names "reading long videos".
 
+It also reads the description and the 20 top comments, without the names of who
+wrote them. It goes by these when a video has no captions, when someone asks
+what people think of it, and when a message is only its link.
+
 It sends a video of up to 10 minutes, and the audio of one of up to an hour,
 both in at most 16 MB or what the platform takes. It also makes a sticker of a
 moment. Each person gets 6 of these an hour, and a restart starts the hour anew.

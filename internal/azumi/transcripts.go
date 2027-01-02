@@ -75,7 +75,8 @@ func (v *videos) read(ctx context.Context, req module.Request, asked captions) (
 func withoutCaptions(of *youtube.Video) error {
 	languages := of.Languages()
 	if len(languages) == 0 {
-		return messaging.Refuse("The video has no captions, so nobody can read what is said in it. Say so, and do not guess.")
+		return messaging.Refuse("The video has no captions, so nobody can read what is said in it. " +
+			"Look it up with about_youtube_video and go by its description and comments. Do not guess what is said.")
 	}
 
 	return messaging.Refuse("The video has no captions in that language. It has them in: %s.", strings.Join(languages, ", "))

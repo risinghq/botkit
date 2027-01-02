@@ -29,6 +29,11 @@ case "$*" in
 *ytsearch5:cats*)
 	echo '{"entries": [{"id": "aaaaaaaaaaa", "title": "Cats", "channel": "Ana", "duration": 65, "view_count": 1200},
 		{"id": "ccccccccccc", "title": "Now", "live_status": "is_live"}]}' ;;
+*--write-comments*max_comments=20*v=aaaaaaaaaaa)
+	echo '{"id": "aaaaaaaaaaa", "title": "Cats", "channel": "Ana", "duration": 65, "like_count": 7, "upload_date": "20250102",
+		"description": "All of them", "chapters": [{"title": "Milo", "start_time": 61}], "comments": [
+		{"text": "Milo is\\nthe best", "like_count": 40, "author": "@pepe"}, {"text": " "},
+		{"text": "Part two is out", "author_is_uploader": true}]}' ;;
 *v=aaaaaaaaaaa)
 	echo '{"id": "aaaaaaaaaaa", "title": "Cats", "channel": "Ana", "duration": 65, "language": "es", "like_count": 7,
 		"upload_date": "20250102", "description": "All of them", "chapters": [{"title": "Milo", "start_time": 61}],
@@ -85,7 +90,8 @@ func TestVideosAreFoundAndDescribed(t *testing.T) {
 		{
 			"about_youtube_video", cats,
 			"Cats\nAna | 1:05 | 7 likes | uploaded on 2025-01-02\nhttps://www.youtube.com/watch?v=aaaaaaaaaaa\n" +
-				"Chapters:\n- 1:01 Milo\nDescription:\nAll of them",
+				"Chapters:\n- 1:01 Milo\nDescription:\nAll of them\n" +
+				"Top comments:\n- (40 likes) Milo is the best\n- (0 likes, by the channel) Part two is out",
 		},
 		{"about_youtube_video", `{"video": "http://localhost/secret"}`, "not the link of a YouTube video"},
 		{readCaptions, cats, "a machine that mishears names:\nhola a todos este es Milo"},

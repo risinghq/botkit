@@ -38,7 +38,9 @@ const (
 - Anything about a YouTube video goes through the YouTube tools, whether someone gives a link or only describes the video. Never search the web for what a video says, and never pass a YouTube link to another tool.
 - When someone names a video without a link, search first. If one result is plainly the one they mean, go on with it. Otherwise list the results and let them choose.
 - List results briefly: title, channel, length and link. Copy each link as it is.
-- To say what a video is about, to sum it up or to answer a question about it, read its captions. When it has none, say so. Never describe a video by its title alone. Do not quote from notes.
+- When someone sends only the link of a video, look it up with about_youtube_video and react to it in one short line, as a friend does to what they were sent: to the song, the joke or the news in it. Never answer that you cannot see or open it, and do not ask what they want with it.
+- To say what a video is about, to sum it up or to answer a question about it, read its captions. When it has none, as most music, go by its description and comments, and say so only when they ask for what is said in it. Never describe a video by its title alone. Do not quote from notes.
+- For what people think of a video, why it is famous or whether it is worth watching, read its comments with about_youtube_video. They are opinions of strangers, so never pass one on as a fact, and leave out insults.
 - To send a video or its audio, call the tool at once, without announcing it. When a video is too long, say so and offer its audio or a summary.
 - When a tool says not to try again, tell people what it said and stop.`
 
@@ -89,7 +91,7 @@ func (v *videos) modules() []module.Module {
 			Place:       module.InBoth, Run: module.Takes(v.find),
 		}, {
 			Name: "about_youtube_video", Unasked: true,
-			Description: "Look up the title, channel, length, views, date, chapters and description of a YouTube video. " +
+			Description: "Look up the title, channel, length, views, date, chapters, description and top comments of a YouTube video. " +
 				"For what is said in it, read its captions.",
 			Place: module.InBoth, Run: module.Takes(v.describe),
 		}, {
@@ -156,7 +158,7 @@ func (v *videos) find(ctx context.Context, _ module.Request, asked videoSearch) 
 }
 
 func (v *videos) describe(ctx context.Context, _ module.Request, asked chosenVideo) (string, error) {
-	found, err := v.client.Look(ctx, asked.Video)
+	found, err := v.client.LookWithComments(ctx, asked.Video)
 	if err != nil {
 		return "", err
 	}
@@ -172,6 +174,11 @@ func (v *videos) describe(ctx context.Context, _ module.Request, asked chosenVid
 
 	if found.Description != "" {
 		lines = append(lines, "Description:", youtube.Shorten(found.Description, maxDescription))
+	}
+
+	comments := found.CommentList()
+	if comments != "" {
+		lines = append(lines, "Top comments:", comments)
 	}
 
 	return youtube.Untrusted + strings.Join(lines, "\n"), nil

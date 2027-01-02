@@ -168,8 +168,9 @@ Without `yt-dlp` the bot has none of it. Update `yt-dlp` when YouTube starts to
 refuse it.
 
 Finding videos costs no search fee. The bot reads what is said from the
-subtitles, up to 12,000 characters. It sends videos of up to 5 minutes and audio
-of up to 20, in files of up to 10 MB, and up to 6 an hour to each person.
+subtitles, up to 12,000 characters, and the 20 top comments. It sends videos of
+up to 5 minutes and audio of up to 20, in files of up to 10 MB, and up to 6 an
+hour to each person.
 
 The terms of YouTube forbid downloads unless YouTube or the owner of the video
 allows them. Leave `youtube.New` out of the bot if that matters where you run
