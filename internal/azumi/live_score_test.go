@@ -53,7 +53,9 @@ func (c *scorecard) publish(t *testing.T) {
 
 	name := os.Getenv("AZUMI_EVAL_NAME")
 
-	for file, text := range map[string]string{name + ".json": string(scores), name + ".txt": c.report(&before)} {
+	files := map[string]string{name + ".json": string(scores), name + ".txt": c.report(&before), name + "-said.txt": c.transcript()}
+
+	for file, text := range files {
 		err = dir.WriteFile(file, []byte(text), 0o600)
 		if err != nil {
 			t.Fatal(err)
@@ -78,6 +80,21 @@ func (c *scorecard) report(before *scorecard) string {
 
 	fmt.Fprintf(&text, "%-22s %-8s %s\n", "all", c.total(), before.total())
 	fmt.Fprintf(&text, "%-22s $%-7s $%s\n", "cost", c.Cost, before.Cost)
+
+	return text.String()
+}
+
+// transcript lists every answer under the name of its trial.
+func (c *scorecard) transcript() string {
+	var text strings.Builder
+
+	for _, name := range slices.Sorted(maps.Keys(c.Trials)) {
+		fmt.Fprintf(&text, "%s\n", name)
+
+		for _, said := range c.Trials[name].Said {
+			fmt.Fprintf(&text, "    %s\n", strings.Join(strings.Fields(said), " "))
+		}
+	}
 
 	return text.String()
 }

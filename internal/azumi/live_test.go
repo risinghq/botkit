@@ -143,6 +143,9 @@ type score struct {
 	Runs   int      `json:"runs"`
 	Right  int      `json:"right"`
 	Misses []string `json:"misses"`
+	// Said is every answer. Checks cannot hear whether an answer is warm, so a
+	// person reads them.
+	Said []string `json:"said"`
 }
 
 func (c *scorecard) add(name string, got heard, broken []check) {
@@ -155,6 +158,7 @@ func (c *scorecard) add(name string, got heard, broken []check) {
 
 	one := c.Trials[name]
 	one.Runs++
+	one.Said = append(one.Said, got.Text())
 	c.Cost += got.cost
 
 	if len(broken) == 0 {

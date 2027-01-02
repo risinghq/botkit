@@ -497,7 +497,7 @@ func (a *answers) keep(ctx context.Context, msg messaging.Message, reply ai.Repl
 // think asks the model. It adds to the prompt what is the same whatever the kind of
 // the call: the rules, the conversation of the chat, and the search.
 func (a *answers) think(ctx context.Context, kind string, prompt ai.Prompt) (ai.Reply, error) {
-	past, err := a.history.of(ctx, prompt.Message.Chat)
+	past, err := a.history.current(ctx, prompt.Message.Chat, prompt.Message.Time)
 	if err != nil {
 		return ai.Reply{}, err
 	}

@@ -83,7 +83,9 @@ tools or model. It asks the real model what
 [the trials](../internal/azumi/live_trials_test.go) say, and prints how often
 each answer was right, next to the earlier scores, with every wrong answer. It
 fails when an answer breaks a check marked `must`, such as naming a helpline to
-someone in danger. The scores stay in `bin/eval`.
+someone in danger. The scores stay in `bin/eval`, next to a file ending in
+`-said.txt` with every answer. Read it: no check hears whether an answer is
+cold.
 
 The trials also cover the tone of a group, pictures, stickers and voice
 messages. The words of a voice message are given, so they do not test how well
